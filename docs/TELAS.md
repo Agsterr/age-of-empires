@@ -1,0 +1,44 @@
+# Telas e artes
+
+Toda a arte (territórios, castelos, o Leo, ícone, céu) é desenhada em código, com a fonte **Fredoka** (licença OFL,
+`app/assets/fontes/OFL.txt`). Não há imagens para manter.
+
+## Regerar as capturas (`docs/telas/`) e as artes (`docs/artes/`, `docs/play-store/`)
+```bash
+cd app
+flutter test --dart-define=CAPTURAS=true
+```
+Os testes de tela rodam sempre (e falham se algo estourar o layout); só salvam PNG com `CAPTURAS=true`.
+Tamanhos testados: celular comum (360×780), **celular pequeno com fonte 1,3×** (320×600) e tablet (800×1280).
+O banner aparece como uma faixa cinza "Anúncio (banner)" nas capturas, para mostrar o espaço que ele ocupa.
+
+| Arquivo | O que mostra |
+|---|---|
+| `01-inicio` | Tela inicial |
+| `02-fases` | Fases por era |
+| `03-partida`, `04-escolhido`, `05-conselho` | Partida, território escolhido, conselho do Leo |
+| `06-vitoria`, `07-derrota` | Resultado |
+| `08-tesouro` | Loja de poderes |
+| `09-como-jogar-1..5` | Como jogar |
+| `10-tutorial-*`, `11-dica-*` | Tutorial passo a passo da fase 1 e dicas |
+| `12-medieval`, `13-imperial` | Eras mais adiante |
+| `14-inicio-en`, `15-partida-es` | Inglês e espanhol |
+| `20..25-pequena-*` | Celular pequeno com fonte grande |
+| `30-tablet-partida`, `31-tablet-inicio` | Tablet |
+
+Artes da loja (`test/artes_test.dart`): `docs/artes/icone-512.png`, `icone-adaptativo-frente.png`,
+`destaque-1024x500-{pt,en,es}.png` e `docs/play-store/{pt,en,es}/1..6.png` (1080×1920).
+
+## Ícones do Android
+Depois de regerar as artes, atualize os mipmaps e a imagem da abertura:
+```bash
+cd app/android/app/src/main/res && python3 - <<'PY'
+from PIL import Image
+base = Image.open('../../../../../../docs/artes/icone-512.png').convert('RGBA')
+frente = Image.open('../../../../../../docs/artes/icone-adaptativo-frente.png').convert('RGBA')
+for d, px in {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}.items():
+    base.resize((px, px), Image.LANCZOS).save(f'mipmap-{d}/ic_launcher.png')
+    frente.resize((px * 9 // 4, px * 9 // 4), Image.LANCZOS).save(f'mipmap-{d}/ic_launcher_foreground.png')
+frente.resize((288, 288), Image.LANCZOS).save('drawable-nodpi/abertura_icone.png')
+PY
+```

@@ -1,0 +1,34 @@
+name: reinos_max
+description: "Reinos Max: conquiste territórios, era por era"
+publish_to: 'none'
+# O número depois do + é trocado pelo CI a cada envio (versionCode). Suba o nome (1.0.0) a cada versão grande.
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  material_ui: ^1.1.0
+  shared_preferences: ^2.5.6
+  google_mobile_ads: ^9.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true
+  fonts:
+    - family: Fredoka
+      fonts:
+        - asset: assets/fontes/Fredoka-Medium.ttf
+          weight: 500
+        - asset: assets/fontes/Fredoka-Bold.ttf
+          weight: 700

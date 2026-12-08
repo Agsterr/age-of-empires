@@ -1,0 +1,288 @@
+{
+  "@@locale": "pt",
+  "nomeDoJogo": "Reinos Max",
+  "logoReinos": "REINOS",
+  "jogar": "JOGAR",
+  "fases": "Fases",
+  "tesouro": "Tesouro",
+  "tesouroSub": "Poderes, baú e moedas",
+  "comoJogar": "Como jogar",
+  "ajustes": "Ajustes",
+  "voltar": "Voltar",
+  "fechar": "Fechar",
+  "entendi": "Entendi!",
+  "anuncio": "Anúncio",
+  "anuncioFalhou": "O anúncio não carregou. Tente de novo daqui a pouco.",
+  "faseN": "Fase {n}",
+  "@faseN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "todasVencidas": "Todas as fases vencidas!",
+  "estrelasDe": "{n} de {total} estrelas",
+  "@estrelasDe": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "idioma": "Idioma",
+  "idiomaAutomatico": "Do aparelho",
+  "vibracao": "Vibração",
+  "reverTutorial": "Rever o tutorial",
+  "tutorialVolta": "O Leo vai explicar tudo de novo.",
+  "eraPedra": "Idade da Pedra",
+  "eraBronze": "Idade do Bronze",
+  "eraMedieval": "Idade Média",
+  "eraImperial": "Era Imperial",
+  "eraPedraTexto": "Cabanas, lanças e muita coragem. Aqui você aprende o básico.",
+  "eraBronzeTexto": "Bem-vindo ao deserto! O Reino Vermelho ficou mais esperto: agora ele treina e protege o castelo.",
+  "eraMedievalTexto": "Castelos com torres e muralhas! Logo um segundo reino vai entrar na guerra.",
+  "eraImperialTexto": "A neve chegou e os mapas são enormes. Mostre que você é o maior imperador!",
+  "reinoAzul": "Reino Azul",
+  "reinoVermelho": "Reino Vermelho",
+  "reinoLaranja": "Reino Laranja",
+  "neutro": "Ninguém",
+  "aldeia": "Aldeia",
+  "fazenda": "Fazenda",
+  "castelo": "Castelo",
+  "poder": "Poder",
+  "pausa": "Pausa",
+  "continuar": "Continuar",
+  "recomecar": "Recomeçar a fase",
+  "sairDaFase": "Sair para as fases",
+  "turnoMeta": "Turno {turno} · 3 estrelas até o {meta}",
+  "@turnoMeta": {
+    "placeholders": {
+      "turno": {
+        "type": "int"
+      },
+      "meta": {
+        "type": "int"
+      }
+    }
+  },
+  "vezDe": "Vez do {reino}…",
+  "@vezDe": {
+    "placeholders": {
+      "reino": {
+        "type": "String"
+      }
+    }
+  },
+  "reinoCaiu": "O castelo do {reino} caiu!",
+  "@reinoCaiu": {
+    "placeholders": {
+      "reino": {
+        "type": "String"
+      }
+    }
+  },
+  "toqueNoSeu": "Toque num território seu (azul) para escolher.",
+  "toqueVizinho": "Toque num vizinho. Selo verde: você vence. Vermelho: não vence.",
+  "descansando": "Já agiu neste turno: descansa até o próximo.",
+  "infoSeu": "{tipo} · nível {nivel}",
+  "@infoSeu": {
+    "placeholders": {
+      "tipo": {
+        "type": "String"
+      },
+      "nivel": {
+        "type": "int"
+      }
+    }
+  },
+  "tropasPorTurno": "tropas por turno",
+  "ouroPorTurno": "ouro por turno",
+  "muralha": "de muralha",
+  "defesa": "de defesa",
+  "tropas": "tropas",
+  "enviarTodas": "Todas\n{n}",
+  "@enviarTodas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "enviarMetade": "Metade\n{n}",
+  "@enviarMetade": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "treinar": "Treinar +{n}",
+  "@treinar": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "evoluir": "Evoluir",
+  "nivelMaximo": "Nível máx.",
+  "conselho": "Conselho",
+  "reforco": "Reforço",
+  "catapulta": "Catapulta",
+  "fimDoTurno": "Fim do turno",
+  "reforcoOnde": "Reforço: toque num território seu.",
+  "catapultaOnde": "Catapulta: toque num território que não é seu.",
+  "conselhoAtacar": "Conselho do Leo: ataque esta {alvo}!",
+  "@conselhoAtacar": {
+    "placeholders": {
+      "alvo": {
+        "type": "String"
+      }
+    }
+  },
+  "conselhoMarchar": "Conselho do Leo: leve tropas para esta {alvo}.",
+  "@conselhoMarchar": {
+    "placeholders": {
+      "alvo": {
+        "type": "String"
+      }
+    }
+  },
+  "conselhoTreinar": "Conselho do Leo: treine tropas aqui (botão Treinar).",
+  "conselhoEvoluir": "Conselho do Leo: evolua este território (botão Evoluir).",
+  "conselhoPassar": "Conselho do Leo: tudo pronto! Toque em Fim do turno.",
+  "vitoria": "VITÓRIA!",
+  "derrota": "O castelo caiu!",
+  "derrotaTexto": "Não desanime: proteja melhor o seu castelo e tente de novo.",
+  "venceuEmTurnos": "Venceu em {turnos} turnos (3 estrelas até {meta})",
+  "@venceuEmTurnos": {
+    "placeholders": {
+      "turnos": {
+        "type": "int"
+      },
+      "meta": {
+        "type": "int"
+      }
+    }
+  },
+  "dobrarMoedas": "Dobrar moedas",
+  "proximaFase": "Próxima fase",
+  "zerouOJogo": "Você conquistou todas as eras!",
+  "segundaChance": "Segunda chance",
+  "segundaChanceTexto": "volta ao começo do turno com +{n} tropas",
+  "@segundaChanceTexto": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tentarDeNovo": "Tentar de novo",
+  "mapaDeFases": "Mapa de fases",
+  "tutOlaTitulo": "Olá, Majestade!",
+  "tutOlaTexto": "Eu sou o Leo, seu conselheiro. Vou te ensinar a conquistar terras. É fácil!",
+  "tutCasteloTitulo": "Este é o seu castelo",
+  "tutCasteloTexto": "Azul é a sua cor. O número embaixo são as suas tropas: 10 soldados prontos!",
+  "tutPasso1": "Toque no seu castelo.",
+  "tutPasso2": "Agora toque na aldeia. O selo verde quer dizer que você vence!",
+  "tutPasso3": "Conquistou! Toque em Fim do turno para os outros jogarem.",
+  "tutTurnoTitulo": "Novo turno!",
+  "tutTurnoTexto": "Seus territórios ganharam tropas novas. Para vencer, conquiste o castelo vermelho!",
+  "tutPasso4": "Toque na sua aldeia…",
+  "tutPasso4b": "…e agora no castelo vermelho!",
+  "novTreinarTitulo": "Ouro!",
+  "novTreinarTexto": "Todo turno você ganha ouro. Escolha um território seu e toque em Treinar: +{tropas} tropas por {ouro} de ouro.",
+  "@novTreinarTexto": {
+    "placeholders": {
+      "tropas": {
+        "type": "int"
+      },
+      "ouro": {
+        "type": "int"
+      }
+    }
+  },
+  "novConselhoTitulo": "Na dúvida, me chame!",
+  "novConselhoTexto": "Toque em Conselho e eu mostro a melhor jogada.",
+  "novFazendasTitulo": "Fazendas",
+  "novFazendasTexto": "Fazendas não fazem tropas, mas dão 3 de ouro por turno. Conquiste fazendas para treinar mais!",
+  "novEvoluirTitulo": "Evoluir",
+  "novEvoluirTexto": "Escolha um território seu e toque em Evoluir. Cada nível dá +1 tropa, +1 ouro por turno e +1 de muralha.",
+  "novPoderesTitulo": "Poderes!",
+  "novPoderesTexto": "Reforço: +{n} tropas num território seu. Catapulta: derruba metade das tropas de um inimigo. Ganhe 1 de cada!",
+  "@novPoderesTexto": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "novMetadeTitulo": "Todas ou metade",
+  "novMetadeTexto": "Com um território escolhido, toque em Metade para mandar só metade das tropas e deixar guarda em casa.",
+  "novEspertoTitulo": "Inimigo mais esperto",
+  "novEspertoTexto": "Agora o inimigo treina, protege o castelo e ataca o que estiver fraco. Deixe guarda no seu castelo!",
+  "novDoisTitulo": "Dois inimigos!",
+  "novDoisTexto": "O Reino Laranja também quer o mundo. Eles brigam entre si: aproveite!",
+  "novImperadorTitulo": "O Imperador",
+  "novImperadorTexto": "Inteligência máxima: ele junta vários ataques e caça o seu castelo. Proteja-o bem!",
+  "ajuda1Titulo": "Seu reino",
+  "ajuda1Texto": "Azul é você. O número embaixo de cada lugar são as tropas. Há castelos, aldeias e fazendas.",
+  "ajuda2Titulo": "Atacar",
+  "ajuda2Texto": "Toque num território seu e depois num vizinho. Vence quem tem mais tropas (o castelo tem +2 de muralha). Selo verde = vitória.",
+  "ajuda3Titulo": "Ouro",
+  "ajuda3Texto": "Todo turno você ganha ouro. Treinar dá +{tropas} tropas por {ouro} de ouro. Evoluir deixa o lugar mais forte (as estrelinhas).",
+  "@ajuda3Texto": {
+    "placeholders": {
+      "tropas": {
+        "type": "int"
+      },
+      "ouro": {
+        "type": "int"
+      }
+    }
+  },
+  "ajuda4Titulo": "Fim do turno",
+  "ajuda4Texto": "Cada território age uma vez por turno (quem marchou descansa: zz). No fim do turno todos ganham tropas e os inimigos jogam.",
+  "ajuda5Titulo": "Vencer",
+  "ajuda5Texto": "Conquiste os castelos inimigos. Vença rápido para ganhar 3 estrelas. Na dúvida, toque em Conselho.",
+  "proximo": "Próximo",
+  "vamosJogar": "Vamos lá!",
+  "bauDoDia": "Baú do dia",
+  "bauTexto": "Grátis uma vez por dia: {n} moedas e 1 Reforço.",
+  "@bauTexto": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "abrir": "Abrir",
+  "volteAmanha": "Volte amanhã",
+  "bauAberto": "Baú aberto! Volte amanhã para outro.",
+  "reforcoTexto": "+{n} tropas num território seu, na hora.",
+  "@reforcoTexto": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "catapultaTexto": "Derruba metade das tropas de um inimigo.",
+  "moedasGratis": "Moedas grátis",
+  "moedasGratisTexto": "Assista a um anúncio e ganhe {n} moedas.",
+  "@moedasGratisTexto": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "assistir": "Assistir",
+  "gratis": "Grátis",
+  "faltamMoedas": "Faltam moedas. Vença fases ou abra o baú do dia!",
+  "comprado": "Comprado!"
+}

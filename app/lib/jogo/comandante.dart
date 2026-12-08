@@ -207,62 +207,66 @@ class Conselheiro {
 
   static const lado = Lado.jogador;
 
-  Conselho olhar(Mundo m) {
+  /// O conselho mais importante agora.
+  Conselho olhar(Mundo m) => todos(m).firstOrNull ?? Conselho.tudoCerto;
+
+  /// Todos os conselhos que valem agora, do mais importante para o menos (o modo automático usa os que estão ligados).
+  Iterable<Conselho> todos(Mundo m) sync* {
     ajustarPesos(m);
     final centro = m.centroDe(lado);
-    if (centro == null) return Conselho.tudoCerto;
+    if (centro == null) return;
     final invasores = m.unidades.values.where(
       (u) => u.lado != lado && m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 6),
     );
     final soldados = m.soldadosDe(lado).toList();
     if (invasores.isNotEmpty && soldados.any((s) => s.tarefa == Tarefa.parado || s.tarefa == Tarefa.mover)) {
-      return Conselho.defender;
+      yield Conselho.defender;
     }
     final obras = m.prediosDe(lado).where((p) => !p.pronto).toList();
     if (obras.any((o) => !m.unidades.values.any((u) => u.tarefa == Tarefa.construir && u.alvo == o.id))) {
-      return Conselho.obraParada;
+      yield Conselho.obraParada;
     }
     bool paga(TipoPredio t) => m.podePagar(lado, dadosDoPredio[t]!.custo) && m.prediosLiberados.contains(t);
     // Acabou a comida do mapa: fazenda (uma para cada aldeão que deveria estar na comida).
     final semComida = m.fonteMaisPerto(lado, Recurso.comida) == null;
     final fazendas = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.fazenda).length;
     final querFazendas = (m.aldeoesDe(lado).length * (m.pesos[lado]![Recurso.comida]! + 0.05)).ceil();
-    if (semComida && fazendas < querFazendas && paga(TipoPredio.fazenda) && obras.isEmpty) return Conselho.fazenda;
+    if (semComida && fazendas < querFazendas && paga(TipoPredio.fazenda) && obras.isEmpty) yield Conselho.fazenda;
     if (m.aldeoesDe(lado).any(m.ocioso) && Recurso.values.any((r) => m.fonteMaisPerto(lado, r) != null)) {
-      return Conselho.aldeoesParados;
+      yield Conselho.aldeoesParados;
     }
     final pop = m.populacao(lado), limite = m.limitePopulacao(lado);
     final casaEmObra = obras.any((p) => p.tipo == TipoPredio.casa);
     if (pop >= limite - 1 && limite < populacaoMaxima && !casaEmObra && paga(TipoPredio.casa)) {
-      return Conselho.casa;
+      yield Conselho.casa;
     }
     final aldeoes = m.aldeoesDe(lado).length + centro.fila.length;
     if (aldeoes < aldeoesAlvo && centro.fila.isEmpty && pop < limite && m.recurso(lado, Recurso.comida) >= 50) {
-      return Conselho.aldeao;
+      yield Conselho.aldeao;
     }
     final quartel = m.prediosDe(lado).any((p) => p.tipo == TipoPredio.quartel);
     final precisaExercito = m.objetivo != Objetivo.juntar || m.lados.length > 1;
     if (!quartel && precisaExercito && paga(TipoPredio.quartel) && obras.isEmpty) {
-      return Conselho.quartel;
+      yield Conselho.quartel;
     }
     final q = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.quartel && p.pronto).firstOrNull;
     final podeTreinar = q != null && q.fila.length < 2 && melhorSoldado(m, q) != null;
-    if (precisaExercito && podeTreinar && soldados.length < 4 + m.lados.length) return Conselho.treinar;
+    if (precisaExercito && podeTreinar && soldados.length < 4 + m.lados.length) yield Conselho.treinar;
     if (m.objetivo == Objetivo.juntar) {
       for (final e in m.meta.entries) {
         if (m.coletado[lado]![e.key]! < e.value && m.oficios(lado)[e.key]! < 3) {
-          return e.key == Recurso.ouro ? Conselho.ouro : Conselho.juntar;
+          yield e.key == Recurso.ouro ? Conselho.ouro : Conselho.juntar;
+          break;
         }
       }
     }
     final paraAtacar = exercitoParaAtacar(m);
     if (m.objetivo == Objetivo.destruir && soldados.length >= paraAtacar) {
       final emCasa = soldados.where((s) => s.tarefa != Tarefa.atacarMovendo && s.tarefa != Tarefa.atacar);
-      if (emCasa.length >= paraAtacar ~/ 2) return Conselho.atacar;
+      if (emCasa.length >= paraAtacar ~/ 2) yield Conselho.atacar;
     }
-    if (podeTreinar) return Conselho.treinar;
-    if (m.objetivo == Objetivo.juntar) return Conselho.juntar;
-    return Conselho.tudoCerto;
+    if (podeTreinar) yield Conselho.treinar;
+    if (m.objetivo == Objetivo.juntar) yield Conselho.juntar;
   }
 
   /// Soldado que dá para pagar agora (o mais forte liberado).
@@ -368,5 +372,35 @@ class Conselheiro {
       }
     }
     m.pesos[lado] = peso;
+  }
+}
+
+/// Ajudante que o jogador liga no botão "Auto": faz sozinho as partes que ele escolheu.
+/// Usa os conselhos do Leo; atacar e defender continuam com o jogador.
+class Automatico {
+  bool aldeoes = false, construcoes = false, soldados = false;
+  final _leo = Conselheiro();
+  double _espera = 0;
+
+  bool get ligado => aldeoes || construcoes || soldados;
+
+  bool _pode(Conselho c) => switch (c) {
+    Conselho.aldeao || Conselho.aldeoesParados || Conselho.ouro || Conselho.juntar => aldeoes,
+    Conselho.casa || Conselho.fazenda || Conselho.quartel || Conselho.obraParada => construcoes,
+    Conselho.treinar => soldados,
+    Conselho.defender || Conselho.atacar || Conselho.tudoCerto => false,
+  };
+
+  /// Chamado a cada passo do jogo; age uma vez por segundo, até 3 coisas de cada vez.
+  void passo(Mundo m, double dt) {
+    if (!ligado || m.fim != Fim.emAndamento) return;
+    _espera -= dt;
+    if (_espera > 0) return;
+    _espera = 1;
+    for (var i = 0; i < 3; i++) {
+      final c = _leo.todos(m).where(_pode).firstOrNull;
+      if (c == null) return;
+      _leo.fazer(m, c);
+    }
   }
 }

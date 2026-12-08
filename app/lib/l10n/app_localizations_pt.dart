@@ -543,4 +543,34 @@ class TextosPt extends Textos {
 
   @override
   String get comprado => 'Comprado!';
+
+  @override
+  String get auto => 'Auto';
+
+  @override
+  String get autoLigado => 'Auto ligado';
+
+  @override
+  String get autoTitulo => 'Modo automático';
+
+  @override
+  String get autoTexto => 'Ligue o que a vila faz sozinha. Atacar continua com você.';
+
+  @override
+  String get autoAldeoes => 'Aldeões';
+
+  @override
+  String get autoAldeoesTexto => 'Cria aldeões e põe os parados para trabalhar';
+
+  @override
+  String get autoConstrucoes => 'Construções';
+
+  @override
+  String get autoConstrucoesTexto => 'Casas, fazendas e quartel quando precisar';
+
+  @override
+  String get autoSoldados => 'Soldados';
+
+  @override
+  String get autoSoldadosTexto => 'Treina soldados no quartel';
 }

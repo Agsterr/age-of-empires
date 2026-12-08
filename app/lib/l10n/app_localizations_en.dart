@@ -543,4 +543,34 @@ class TextosEn extends Textos {
 
   @override
   String get comprado => 'Bought!';
+
+  @override
+  String get auto => 'Auto';
+
+  @override
+  String get autoLigado => 'Auto on';
+
+  @override
+  String get autoTitulo => 'Auto mode';
+
+  @override
+  String get autoTexto => 'Turn on what your town does by itself. Attacking is still up to you.';
+
+  @override
+  String get autoAldeoes => 'Villagers';
+
+  @override
+  String get autoAldeoesTexto => 'Makes villagers and puts idle ones to work';
+
+  @override
+  String get autoConstrucoes => 'Buildings';
+
+  @override
+  String get autoConstrucoesTexto => 'Houses, farms and barracks when needed';
+
+  @override
+  String get autoSoldados => 'Soldiers';
+
+  @override
+  String get autoSoldadosTexto => 'Trains soldiers at the barracks';
 }

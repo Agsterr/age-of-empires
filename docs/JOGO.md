@@ -43,6 +43,15 @@ nunca em cima de árvore, mina ou outro prédio. Os aldeões escolhidos (ou o ma
   todos do tipo) ou arraste para escolher um grupo; depois toque no mapa (ir) ou num inimigo (atacar).
 - Soldado parado guarda o lugar: briga com quem chega perto e volta.
 
+## Modo automático (botão Auto, a partir da fase 2)
+A barra acima do mapa tem velocidade (1x/2x), **Auto** e os poderes. No Auto o jogador liga o que a vila faz sozinha:
+- **Aldeões**: cria aldeões (até 16) e põe os parados para trabalhar onde falta recurso.
+- **Construções**: casa quando a população vai lotar, fazenda quando a comida acaba, quartel, retoma obra parada.
+- **Soldados**: treina no quartel o melhor soldado que dá para pagar.
+
+Atacar e defender continuam com o jogador. A escolha fica salva para as próximas fases e não vale no tutorial.
+Código: `Automatico` em `comandante.dart`, que usa a lista de conselhos do Leo (`Conselheiro.todos`).
+
 ## Objetivos
 - **Derrubar o Centro**: destrua o Centro da Vila de todos os reinos inimigos.
 - **Sobreviver**: ondas chegam pela borda de cima; vença quando todas acabarem.

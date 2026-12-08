@@ -146,20 +146,25 @@ jobs:
           "$AAPT2" dump xmltree --file AndroidManifest.xml build/app/outputs/flutter-apk/app-release.apk \
             | grep -A2 'com.google.android.gms.ads.APPLICATION_ID' | tee /dev/stderr | grep -q 'ca-app-pub-'
 
-      # O AdMob e o Firebase pedem o SHA-1 da chave que assina o app (é público, não é segredo).
-      - name: SHA-1 da chave de assinatura
-        env:
-          SENHA: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      # Lê do próprio APK quem o assinou. Se o SHA-256 mudar de um build para outro, o celular não aceita
+      # atualizar (tem de desinstalar e perde o progresso). O AdMob e o Firebase pedem o SHA-1 (é público).
+      - name: Assinatura do APK
         run: |
+          set -euo pipefail
+          FERRAMENTAS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           {
-            echo "### SHA-1 da chave de assinatura deste build"
+            echo "### Assinatura deste APK"
             if [ "${{ steps.assinatura.outputs.ok }}" = "true" ]; then
-              echo "Chave de upload (segredos do GitHub). Na Play, a chave final é a do Google (Assinatura de apps)."
-              keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ALIAS" -storepass "$SENHA" | grep -E "SHA1:|SHA256:" || echo "(não consegui ler a chave)"
+              echo "Chave de upload (segredos do GitHub): a mesma sempre, o celular atualiza sem desinstalar."
             else
-              echo "Chave de teste (debug), a mesma em todas as execuções: serve para instalar no celular, não para a Play."
+              echo "Chave de teste (debug, guardada no cache do branch). Muda em outra sessão ou depois de 7 dias"
+              echo "sem build: aí o celular pede para desinstalar. Para nunca mudar, rode ferramentas/criar-chave.ps1"
+              echo "e ferramentas/definir-segredos.ps1 (veja docs/PUBLICAR.md)."
             fi
+            echo '```'
+            "$FERRAMENTAS/apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk \
+              | grep -E "SHA-256|SHA-1" || echo "(não consegui ler a assinatura)"
+            echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Guardar AAB e APK

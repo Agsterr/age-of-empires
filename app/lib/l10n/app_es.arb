@@ -166,5 +166,15 @@
   "assistir": "Ver",
   "gratis": "Gratis",
   "faltamMoedas": "Faltan monedas. ¡Gana niveles o abre el cofre del día!",
-  "comprado": "¡Comprado!"
+  "comprado": "¡Comprado!",
+  "auto": "Auto",
+  "autoLigado": "Auto activo",
+  "autoTitulo": "Modo automático",
+  "autoTexto": "Enciende lo que tu pueblo hace solo. Atacar sigue siendo cosa tuya.",
+  "autoAldeoes": "Aldeanos",
+  "autoAldeoesTexto": "Crea aldeanos y pone a trabajar a los parados",
+  "autoConstrucoes": "Construcciones",
+  "autoConstrucoesTexto": "Casas, granjas y cuartel cuando haga falta",
+  "autoSoldados": "Soldados",
+  "autoSoldadosTexto": "Entrena soldados en el cuartel"
 }

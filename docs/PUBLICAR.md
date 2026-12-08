@@ -17,12 +17,19 @@ A pipeline (`.github/workflows/android.yml`) faz quase tudo sozinha. O que é pr
    `app-release.aab` do artefato `reinos-max-android` de uma execução **assinada** do workflow e envie em
    Teste interno. Depois disso, os próximos sobem sozinhos.
 
-## 2. Chave de assinatura
-```bash
-keytool -genkey -v -keystore reinos-max.jks -keyalg RSA -keysize 2048 -validity 10000 -alias reinosmax
-base64 -w0 reinos-max.jks   # vai para o segredo ANDROID_KEYSTORE_BASE64
+## 2. Chave de assinatura (faça logo: sem ela o celular pede para desinstalar)
+Sem os segredos da chave, o APK sai com uma chave de teste guardada no cache do GitHub, que muda a cada sessão nova
+do agente (branch novo) ou depois de 7 dias sem build. Quando a assinatura muda, o Android não deixa atualizar: tem de
+desinstalar e o progresso se perde. Com a chave nos segredos, todo APK (e todo envio para a Play) sai igual.
+
+No Windows, na pasta do repositório (precisa do Java `keytool` e do GitHub CLI `gh` logado):
+```powershell
+powershell -ExecutionPolicy Bypass -File ferramentas\criar-chave.ps1      # cria %USERPROFILE%\chaves-reinosmax
+powershell -ExecutionPolicy Bypass -File ferramentas\definir-segredos.ps1 # grava os 4 segredos ANDROID_KEY*
 ```
-Guarde o `.jks` e as senhas fora do repositório. Ative o **Play App Signing**.
+Guarde uma cópia da pasta `chaves-reinosmax` e a senha fora do repositório. Ative o **Play App Signing**.
+O resumo de cada execução do workflow mostra o SHA-256 da assinatura do APK: se for igual ao do APK instalado, o
+celular atualiza por cima.
 
 ## 3. AdMob
 Crie o app no AdMob e **três blocos**: banner, intersticial e premiado. Ligue o AdMob ao app no Play Console.

@@ -63,6 +63,9 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   Offset? _arrasteInicio, _arrasteFim;
 
   final conselheiro = Conselheiro();
+
+  /// Modo automático (botão Auto). Fica desligado no tutorial.
+  final auto = Automatico();
   Conselho conselho = Conselho.tudoCerto;
 
   bool _registrado = false;
@@ -90,6 +93,12 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     _ticker = createTicker(_quadro);
     if (!widget.parado) _ticker.start();
     conselho = conselheiro.olhar(m);
+    if (!fase.tutorial) {
+      auto
+        ..aldeoes = s.progresso.autoLigado('aldeoes')
+        ..construcoes = s.progresso.autoLigado('construcoes')
+        ..soldados = s.progresso.autoLigado('soldados');
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _abertura());
   }
 
@@ -115,6 +124,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     var resta = segundos;
     while (resta > 0 && m.fim == Fim.emAndamento) {
       final dt = min(0.05, resta);
+      auto.passo(m, dt);
       jogo.passo(dt);
       resta -= dt;
     }
@@ -723,6 +733,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
                         onTap: instrucao == null && conselho != Conselho.tudoCerto ? seguirConselho : null,
                       ),
                     ),
+                  if (!terminou) _ferramentas(t),
                   Expanded(
                     child: Stack(
                       children: [
@@ -776,44 +787,6 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
                             ),
                           ),
                         ),
-                        if (!terminou)
-                          Positioned(
-                            right: 8,
-                            bottom: 8,
-                            child: Column(
-                              key: _chavePoderes,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _BotaoRedondinho(
-                                  icone: Icons.fast_forward_rounded,
-                                  texto: '${velocidade}x',
-                                  cor: velocidade > 1 ? Cores.ouro : Colors.white,
-                                  dica: t.velocidade,
-                                  onTap: () => setState(() => velocidade = velocidade == 1 ? 2 : 1),
-                                ),
-                                if (fase.numero >= 5) ...[
-                                  const SizedBox(height: 8),
-                                  _BotaoRedondinho(
-                                    icone: Icons.add_moderator_rounded,
-                                    texto: '${s.progresso.reforcos}',
-                                    cor: Cores.turquesa,
-                                    dica: t.reforco,
-                                    anuncio: s.progresso.reforcos == 0,
-                                    onTap: () => _poder(true),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  _BotaoRedondinho(
-                                    icone: Icons.local_shipping_rounded,
-                                    texto: '${s.progresso.carrocas}',
-                                    cor: Cores.ouro,
-                                    dica: t.carroca,
-                                    anuncio: s.progresso.carrocas == 0,
-                                    onTap: () => _poder(false),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
                       ],
                     ),
                   ),
@@ -825,6 +798,141 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
               if (terminou) Positioned.fill(child: _resultado(t)),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Barra entre o Leo e o mapa: velocidade, modo automático e poderes (fora do mapa para não tapar nada).
+  Widget _ferramentas(Textos t) => Padding(
+    key: _chavePoderes,
+    padding: const EdgeInsets.fromLTRB(8, 2, 8, 4),
+    child: Row(
+      children: [
+        _Ferramenta(
+          icone: Icons.fast_forward_rounded,
+          texto: '${velocidade}x',
+          cor: velocidade > 1 ? Cores.ouro : Colors.white,
+          dica: t.velocidade,
+          ativo: velocidade > 1,
+          onTap: () => setState(() => velocidade = velocidade == 1 ? 2 : 1),
+        ),
+        if (!fase.tutorial) ...[
+          const SizedBox(width: 6),
+          _Ferramenta(
+            icone: Icons.smart_toy_rounded,
+            texto: auto.ligado ? t.autoLigado : t.auto,
+            cor: Cores.menta,
+            dica: t.autoTitulo,
+            ativo: auto.ligado,
+            onTap: abrirAuto,
+          ),
+        ],
+        const Spacer(),
+        if (fase.numero >= 5) ...[
+          _Ferramenta(
+            icone: Icons.add_moderator_rounded,
+            texto: '${s.progresso.reforcos}',
+            cor: Cores.turquesa,
+            dica: t.reforco,
+            anuncio: s.progresso.reforcos == 0,
+            onTap: () => _poder(true),
+          ),
+          const SizedBox(width: 6),
+          _Ferramenta(
+            icone: Icons.local_shipping_rounded,
+            texto: '${s.progresso.carrocas}',
+            cor: Cores.ouro,
+            dica: t.carroca,
+            anuncio: s.progresso.carrocas == 0,
+            onTap: () => _poder(false),
+          ),
+        ],
+      ],
+    ),
+  );
+
+  /// Painel do modo automático: o jogador liga o que a vila faz sozinha.
+  Future<void> abrirAuto() async {
+    final t = context.t;
+    final p = s.progresso;
+    await _pausado(
+      () => showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Cores.painel,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        builder: (context) => StatefulBuilder(
+          builder: (context, refazer) {
+            Widget chave(
+              String parte,
+              IconData icone,
+              String titulo,
+              String texto,
+              bool valor,
+              void Function(bool) mudar,
+            ) => SwitchListTile(
+              key: ValueKey('auto_$parte'),
+              value: valor,
+              activeThumbColor: Cores.menta,
+              secondary: Icon(icone, color: Cores.ouro, size: 30),
+              title: Text(titulo, style: estilo(18)),
+              subtitle: Text(
+                texto,
+                style: estilo(13.5, cor: Cores.textoSuave, peso: FontWeight.w500),
+              ),
+              onChanged: (v) {
+                mudar(v);
+                p.setAuto(parte, v);
+                refazer(() {});
+                setState(() {});
+              },
+            );
+            return SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(8, 16, 8, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(t.autoTitulo, style: estilo(22, cor: Cores.ouro)),
+                    const SizedBox(height: 4),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        t.autoTexto,
+                        textAlign: TextAlign.center,
+                        style: estilo(14, cor: Cores.textoSuave, peso: FontWeight.w500),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    chave(
+                      'aldeoes',
+                      Icons.agriculture_rounded,
+                      t.autoAldeoes,
+                      t.autoAldeoesTexto,
+                      auto.aldeoes,
+                      (v) => auto.aldeoes = v,
+                    ),
+                    chave(
+                      'construcoes',
+                      Icons.home_work_rounded,
+                      t.autoConstrucoes,
+                      t.autoConstrucoesTexto,
+                      auto.construcoes,
+                      (v) => auto.construcoes = v,
+                    ),
+                    chave(
+                      'soldados',
+                      Icons.shield_rounded,
+                      t.autoSoldados,
+                      t.autoSoldadosTexto,
+                      auto.soldados,
+                      (v) => auto.soldados = v,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -1719,13 +1827,15 @@ class _Custo extends StatelessWidget {
   );
 }
 
-class _BotaoRedondinho extends StatelessWidget {
-  const _BotaoRedondinho({
+/// Botão pequeno da barra de cima do mapa (ícone + texto; selo de anúncio quando o poder acabou).
+class _Ferramenta extends StatelessWidget {
+  const _Ferramenta({
     required this.icone,
     required this.texto,
     required this.cor,
     required this.dica,
     required this.onTap,
+    this.ativo = false,
     this.anuncio = false,
   });
   final IconData icone;
@@ -1733,44 +1843,40 @@ class _BotaoRedondinho extends StatelessWidget {
   final Color cor;
   final String dica;
   final VoidCallback onTap;
+  final bool ativo;
   final bool anuncio;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: dica,
+    label: '$dica $texto',
     child: GestureDetector(
       onTap: onTap,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: const Color(0xCC1A1446),
-              shape: BoxShape.circle,
-              border: Border.all(color: cor, width: 2),
-              boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 2))],
-            ),
-            child: Icon(icone, color: cor, size: 24),
+      child: Container(
+        height: 38,
+        padding: const EdgeInsets.only(left: 8, right: 10),
+        decoration: BoxDecoration(
+          color: ativo ? cor.withValues(alpha: 0.25) : const Color(0x55000000),
+          borderRadius: BorderRadius.circular(19),
+          border: Border.all(color: cor.withValues(alpha: ativo ? 1 : 0.7), width: 2),
+        ),
+        child: ExcludeSemantics(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icone, color: cor, size: 22),
+              const SizedBox(width: 4),
+              if (anuncio)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                  decoration: BoxDecoration(color: Cores.rosa, borderRadius: BorderRadius.circular(8)),
+                  child: const Icon(Icons.play_circle_fill_rounded, size: 14, color: Colors.white),
+                )
+              else
+                Text(texto, maxLines: 1, style: estilo(15, cor: Colors.white)),
+            ],
           ),
-          Positioned(
-            right: -4,
-            bottom: -4,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(
-                color: anuncio ? Cores.rosa : cor,
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: Colors.white, width: 1.2),
-              ),
-              child: anuncio
-                  ? const Icon(Icons.play_circle_fill_rounded, size: 12, color: Colors.white)
-                  : Text(texto, style: estilo(11, cor: const Color(0xFF1A1446))),
-            ),
-          ),
-        ],
+        ),
       ),
     ),
   );

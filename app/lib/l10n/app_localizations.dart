@@ -1094,6 +1094,66 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'Comprado!'**
   String get comprado;
+
+  /// No description provided for @auto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Auto'**
+  String get auto;
+
+  /// No description provided for @autoLigado.
+  ///
+  /// In pt, this message translates to:
+  /// **'Auto ligado'**
+  String get autoLigado;
+
+  /// No description provided for @autoTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo automático'**
+  String get autoTitulo;
+
+  /// No description provided for @autoTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ligue o que a vila faz sozinha. Atacar continua com você.'**
+  String get autoTexto;
+
+  /// No description provided for @autoAldeoes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aldeões'**
+  String get autoAldeoes;
+
+  /// No description provided for @autoAldeoesTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cria aldeões e põe os parados para trabalhar'**
+  String get autoAldeoesTexto;
+
+  /// No description provided for @autoConstrucoes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Construções'**
+  String get autoConstrucoes;
+
+  /// No description provided for @autoConstrucoesTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Casas, fazendas e quartel quando precisar'**
+  String get autoConstrucoesTexto;
+
+  /// No description provided for @autoSoldados.
+  ///
+  /// In pt, this message translates to:
+  /// **'Soldados'**
+  String get autoSoldados;
+
+  /// No description provided for @autoSoldadosTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Treina soldados no quartel'**
+  String get autoSoldadosTexto;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

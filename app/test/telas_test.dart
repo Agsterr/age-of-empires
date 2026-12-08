@@ -132,6 +132,28 @@ void main() {
       await abrirPartida(tester, s, f, j, '06-ataque');
     });
 
+    testWidgets('modo automático: ligar aldeões e construções', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = faseNumero(14);
+      final estado = await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 150), '', ms: 300);
+      await tester.tap(find.text('Auto'));
+      await esperar(tester, 600);
+      expect(find.text('Modo automático'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('auto_aldeoes')));
+      await tester.tap(find.byKey(const ValueKey('auto_construcoes')));
+      await esperar(tester, 400);
+      await capturar(tester, '18-auto');
+      expect(s.progresso.autoLigado('aldeoes'), isTrue);
+      expect(s.progresso.autoLigado('construcoes'), isTrue);
+      expect(s.progresso.autoLigado('soldados'), isFalse);
+      expect(estado.auto.aldeoes && estado.auto.construcoes, isTrue);
+      await tester.tapAt(const Offset(180, 100));
+      await esperar(tester, 600);
+      expect(find.text('Auto ligado'), findsOneWidget);
+      await capturar(tester, '19-auto-ligado');
+    });
+
     testWidgets('vitória', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);

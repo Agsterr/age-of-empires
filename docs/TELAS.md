@@ -24,6 +24,7 @@ O banner aparece como uma faixa cinza "Anúncio (banner)" nas capturas, para mos
 | `12-medieval`, `13-imperial` | Eras mais adiante (dois inimigos, neve) |
 | `14-inicio-en`, `15-partida-es` | Inglês e espanhol |
 | `16-dica-poderes`, `17-dica-bronze` | Balões de novidade do Leo |
+| `18-auto`, `19-auto-ligado` | Painel do modo automático e a barra com ele ligado |
 | `20..27-pequena-*` | Celular pequeno com fonte grande |
 | `30-tablet-partida`, `31-tablet-inicio` | Tablet |
 

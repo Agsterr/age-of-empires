@@ -274,4 +274,48 @@ void main() {
       expect(Conselheiro().olhar(m), Conselho.defender);
     });
   });
+
+  group('modo automático', () {
+    (int, int, bool, int) jogarSo(Automatico auto, {double segundos = 300}) {
+      final j = faseNumero(4).nova();
+      final m = j.mundo;
+      while (m.tempo < segundos && m.fim == Fim.emAndamento) {
+        auto.passo(m, 0.1);
+        j.passo(0.1);
+      }
+      final casas = m.prediosDe(Lado.jogador).where((p) => p.tipo == TipoPredio.casa).length;
+      final quartel = m.prediosDe(Lado.jogador).any((p) => p.tipo == TipoPredio.quartel);
+      return (m.aldeoesDe(Lado.jogador).length, casas, quartel, m.soldadosDe(Lado.jogador).length);
+    }
+
+    test('desligado não faz nada', () {
+      final j = faseNumero(4).nova();
+      final antes = j.mundo.aldeoesDe(Lado.jogador).length;
+      final (aldeoes, casas, quartel, soldados) = jogarSo(Automatico(), segundos: 120);
+      expect(aldeoes, antes);
+      expect(casas, 0);
+      expect(quartel, isFalse);
+      expect(soldados, 0);
+    });
+
+    test('só aldeões: cria e põe para trabalhar, mas não constrói', () {
+      final antes = faseNumero(4).nova().mundo.aldeoesDe(Lado.jogador).length;
+      final (aldeoes, casas, quartel, _) = jogarSo(Automatico()..aldeoes = true, segundos: 200);
+      expect(aldeoes, greaterThan(antes));
+      expect(casas, 0);
+      expect(quartel, isFalse);
+    });
+
+    test('tudo ligado: a vila cresce sozinha, com casas, quartel e soldados (mas não ataca)', () {
+      final auto = Automatico()
+        ..aldeoes = true
+        ..construcoes = true
+        ..soldados = true;
+      final (aldeoes, casas, quartel, soldados) = jogarSo(auto);
+      expect(aldeoes, greaterThanOrEqualTo(10));
+      expect(casas, greaterThan(0));
+      expect(quartel, isTrue);
+      expect(soldados, greaterThan(0));
+    });
+  });
 }

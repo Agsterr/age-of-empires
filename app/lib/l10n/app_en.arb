@@ -166,5 +166,15 @@
   "assistir": "Watch",
   "gratis": "Free",
   "faltamMoedas": "Not enough coins. Win levels or open the daily chest!",
-  "comprado": "Bought!"
+  "comprado": "Bought!",
+  "auto": "Auto",
+  "autoLigado": "Auto on",
+  "autoTitulo": "Auto mode",
+  "autoTexto": "Turn on what your town does by itself. Attacking is still up to you.",
+  "autoAldeoes": "Villagers",
+  "autoAldeoesTexto": "Makes villagers and puts idle ones to work",
+  "autoConstrucoes": "Buildings",
+  "autoConstrucoesTexto": "Houses, farms and barracks when needed",
+  "autoSoldados": "Soldiers",
+  "autoSoldadosTexto": "Trains soldiers at the barracks"
 }

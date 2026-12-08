@@ -544,4 +544,34 @@ class TextosEs extends Textos {
 
   @override
   String get comprado => '¡Comprado!';
+
+  @override
+  String get auto => 'Auto';
+
+  @override
+  String get autoLigado => 'Auto activo';
+
+  @override
+  String get autoTitulo => 'Modo automático';
+
+  @override
+  String get autoTexto => 'Enciende lo que tu pueblo hace solo. Atacar sigue siendo cosa tuya.';
+
+  @override
+  String get autoAldeoes => 'Aldeanos';
+
+  @override
+  String get autoAldeoesTexto => 'Crea aldeanos y pone a trabajar a los parados';
+
+  @override
+  String get autoConstrucoes => 'Construcciones';
+
+  @override
+  String get autoConstrucoesTexto => 'Casas, granjas y cuartel cuando haga falta';
+
+  @override
+  String get autoSoldados => 'Soldados';
+
+  @override
+  String get autoSoldadosTexto => 'Entrena soldados en el cuartel';
 }

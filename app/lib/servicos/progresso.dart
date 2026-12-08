@@ -34,6 +34,10 @@ class Progresso {
   bool get vibrar => _prefs.getBool('vibrar') ?? true;
   Future<void> setVibrar(bool v) => _prefs.setBool('vibrar', v);
 
+  /// Modo automático (botão Auto da partida): o que o jogador deixou ligado vale para as próximas fases.
+  bool autoLigado(String parte) => _prefs.getBool('auto_$parte') ?? false;
+  Future<void> setAuto(String parte, bool v) => _prefs.setBool('auto_$parte', v);
+
   /// Idioma escolhido ('pt', 'en', 'es'), ou `null` para seguir o do aparelho.
   String? get idioma => _prefs.getString('idioma');
   Future<void> setIdioma(String? codigo) =>

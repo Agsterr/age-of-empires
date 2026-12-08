@@ -262,5 +262,15 @@
   "assistir": "Assistir",
   "gratis": "Grátis",
   "faltamMoedas": "Faltam moedas. Vença fases ou abra o baú do dia!",
-  "comprado": "Comprado!"
+  "comprado": "Comprado!",
+  "auto": "Auto",
+  "autoLigado": "Auto ligado",
+  "autoTitulo": "Modo automático",
+  "autoTexto": "Ligue o que a vila faz sozinha. Atacar continua com você.",
+  "autoAldeoes": "Aldeões",
+  "autoAldeoesTexto": "Cria aldeões e põe os parados para trabalhar",
+  "autoConstrucoes": "Construções",
+  "autoConstrucoesTexto": "Casas, fazendas e quartel quando precisar",
+  "autoSoldados": "Soldados",
+  "autoSoldadosTexto": "Treina soldados no quartel"
 }

@@ -1,17 +1,19 @@
 # Reinos Max
 
-Jogo de estratégia por turnos para Android, em Flutter: conquiste o mapa território por território, treine tropas,
-evolua aldeias, fazendas e castelos e derrube o castelo dos reinos rivais. 40 fases em 4 eras (Pedra, Bronze, Idade
-Média e Imperial), reinos inimigos com 4 níveis de inteligência, tutorial passo a passo com o Leo (o leão conselheiro),
+Jogo de estratégia **em tempo real** para Android, em Flutter: aldeões juntam comida, madeira e ouro, você constrói
+casas, fazendas, quartel e torres, treina guerreiros, arqueiros, cavaleiros e catapultas e derruba o Centro da Vila
+inimigo. Sem turnos: tudo acontece sozinho e você só dá as ordens com toques. 40 fases em 4 eras (Pedra, Bronze,
+Idade Média e Imperial), objetivos de derrubar, sobreviver a ondas e juntar recursos, reinos inimigos com 4 níveis de
+inteligência, tutorial passo a passo com o Leo (o leão conselheiro, que também dá conselhos com o botão "Fazer"),
 3 idiomas (português, inglês e espanhol) e anúncios (banner, intersticial de 3 em 3 fases e premiados).
 
 > O repositório se chama `age-of-empires`, mas o jogo se chama **Reinos Max**: "Age of Empires" é marca registrada
-> (Microsoft) e a Play Store recusa apps com nome ou arte de outro jogo. O jogo é original: mapa de territórios,
-> regras, arte e personagens próprios.
+> (Microsoft) e a Play Store recusa apps com nome ou arte de outro jogo. O jogo é original: usa só as ideias comuns ao
+> gênero (aldeões, recursos, quartel, exército), com regras, arte e personagens próprios.
 
 | Início | Partida | Tutorial | Vitória |
 |---|---|---|---|
-| ![](docs/telas/01-inicio.png) | ![](docs/telas/03-partida.png) | ![](docs/telas/10-tutorial-4-aldeia.png) | ![](docs/telas/06-vitoria.png) |
+| ![](docs/telas/01-inicio.png) | ![](docs/telas/03-partida.png) | ![](docs/telas/10-tutorial-07-lugar.png) | ![](docs/telas/07-vitoria.png) |
 
 - Regras, fases e inteligência dos reinos: [docs/JOGO.md](docs/JOGO.md)
 - Anúncios e moedas: [docs/MONETIZACAO.md](docs/MONETIZACAO.md)

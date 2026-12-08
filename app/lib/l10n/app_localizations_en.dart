@@ -22,7 +22,7 @@ class TextosEn extends Textos {
   String get fases => 'Levels';
 
   @override
-  String get tesouro => 'Treasury';
+  String get tesouro => 'Treasure';
 
   @override
   String get tesouroSub => 'Powers, chest and coins';
@@ -46,7 +46,7 @@ class TextosEn extends Textos {
   String get anuncio => 'Ad';
 
   @override
-  String get anuncioFalhou => 'The ad didn\'t load. Try again in a moment.';
+  String get anuncioFalhou => 'The ad did not load. Try again in a moment.';
 
   @override
   String faseN(int n) {
@@ -89,41 +89,18 @@ class TextosEn extends Textos {
   String get eraImperial => 'Imperial Age';
 
   @override
-  String get eraPedraTexto => 'Huts, spears and lots of courage. Here you learn the basics.';
+  String get eraPedraTexto =>
+      'Huts, spears and lots of courage. Here you learn the basics: villagers, houses and warriors.';
 
   @override
-  String get eraBronzeTexto =>
-      'Welcome to the desert! The Red Kingdom got smarter: now it trains and guards its castle.';
+  String get eraBronzeTexto => 'Welcome to the desert! Knights have arrived: fast and strong against archers.';
 
   @override
-  String get eraMedievalTexto => 'Castles with towers and walls! Soon a second kingdom will join the war.';
+  String get eraMedievalTexto => 'Castles, catapults and two enemy kingdoms at once. Take good care of your town!';
 
   @override
-  String get eraImperialTexto => 'Snow has arrived and the maps are huge. Show you are the greatest emperor!';
-
-  @override
-  String get reinoAzul => 'Blue Kingdom';
-
-  @override
-  String get reinoVermelho => 'Red Kingdom';
-
-  @override
-  String get reinoLaranja => 'Orange Kingdom';
-
-  @override
-  String get neutro => 'Nobody';
-
-  @override
-  String get aldeia => 'Village';
-
-  @override
-  String get fazenda => 'Farm';
-
-  @override
-  String get castelo => 'Castle';
-
-  @override
-  String get poder => 'Power';
+  String get eraImperialTexto =>
+      'Snow has come and the enemies are smarter than ever. Show you are the greatest emperor!';
 
   @override
   String get pausa => 'Pause';
@@ -138,119 +115,229 @@ class TextosEn extends Textos {
   String get sairDaFase => 'Back to levels';
 
   @override
-  String turnoMeta(int turno, int meta) {
-    return 'Turn $turno · 3 stars by turn $meta';
+  String get comida => 'Food';
+
+  @override
+  String get madeira => 'Wood';
+
+  @override
+  String get ouro => 'Gold';
+
+  @override
+  String get populacao => 'Population';
+
+  @override
+  String get aldeoes => 'Villagers (tap + to send more)';
+
+  @override
+  String parados(int n) {
+    return '$n idle!';
   }
 
   @override
-  String vezDe(String reino) {
-    return '$reino is playing…';
-  }
+  String get aldeao => 'Villager';
 
   @override
-  String reinoCaiu(String reino) {
-    return 'The $reino castle has fallen!';
-  }
+  String get guerreiro => 'Warrior';
 
   @override
-  String get toqueNoSeu => 'Tap one of your (blue) lands to pick it.';
+  String get arqueiro => 'Archer';
 
   @override
-  String get toqueVizinho => 'Tap a neighbor. Green badge: you win. Red: you don\'t.';
-
-  @override
-  String get descansando => 'Already moved this turn: resting until next turn.';
-
-  @override
-  String infoSeu(String tipo, int nivel) {
-    return '$tipo · level $nivel';
-  }
-
-  @override
-  String get tropasPorTurno => 'troops per turn';
-
-  @override
-  String get ouroPorTurno => 'gold per turn';
-
-  @override
-  String get muralha => 'walls';
-
-  @override
-  String get defesa => 'defense';
-
-  @override
-  String get tropas => 'troops';
-
-  @override
-  String enviarTodas(int n) {
-    return 'All\n$n';
-  }
-
-  @override
-  String enviarMetade(int n) {
-    return 'Half\n$n';
-  }
-
-  @override
-  String treinar(int n) {
-    return 'Train +$n';
-  }
-
-  @override
-  String get evoluir => 'Upgrade';
-
-  @override
-  String get nivelMaximo => 'Max level';
-
-  @override
-  String get conselho => 'Advice';
-
-  @override
-  String get reforco => 'Reinforce';
+  String get cavaleiro => 'Knight';
 
   @override
   String get catapulta => 'Catapult';
 
   @override
-  String get fimDoTurno => 'End turn';
+  String get descAldeao => 'Gathers resources and builds.';
 
   @override
-  String get reforcoOnde => 'Reinforce: tap one of your lands.';
+  String get descGuerreiro => 'Fights up close. Strong against knights.';
 
   @override
-  String get catapultaOnde => 'Catapult: tap a land that isn\'t yours.';
+  String get descArqueiro => 'Shoots from afar. Strong against warriors.';
 
   @override
-  String conselhoAtacar(String alvo) {
-    return 'Leo\'s advice: attack this $alvo!';
+  String get descCavaleiro => 'Fast. Strong against archers and catapults.';
+
+  @override
+  String get descCatapulta => 'Knocks down buildings from afar.';
+
+  @override
+  String get centro => 'Town Center';
+
+  @override
+  String get casa => 'House';
+
+  @override
+  String get fazenda => 'Farm';
+
+  @override
+  String get quartel => 'Barracks';
+
+  @override
+  String get torre => 'Tower';
+
+  @override
+  String get descCentro => 'Makes villagers and stores resources. Shoots arrows at enemies.';
+
+  @override
+  String get descCasa => '+5 population.';
+
+  @override
+  String get descFazenda => 'Food that never runs out (1 villager works it).';
+
+  @override
+  String get descQuartel => 'Trains soldiers.';
+
+  @override
+  String get descTorre => 'Shoots arrows at enemies that come close.';
+
+  @override
+  String get doInimigo => 'Enemy. Tap Attack to send your army.';
+
+  @override
+  String construindo(int p) {
+    return 'Building… $p%';
   }
 
   @override
-  String conselhoMarchar(String alvo) {
-    return 'Leo\'s advice: move troops to this $alvo.';
+  String get construir => 'Build';
+
+  @override
+  String get atacar => 'Attack!';
+
+  @override
+  String get defender => 'Go home';
+
+  @override
+  String get exercito => 'Army';
+
+  @override
+  String get cancelar => 'Cancel';
+
+  @override
+  String get escolhaPredio => 'Choose what to build.';
+
+  @override
+  String get colocarOnde => 'Tap the map where you want to build, or use the glowing spot.';
+
+  @override
+  String get lugarSugerido => 'Use the glowing spot';
+
+  @override
+  String get aquiNao => 'Not here: pick a free spot near your town.';
+
+  @override
+  String get faltaRecurso => 'Not enough resources. Send more villagers to gather!';
+
+  @override
+  String get populacaoCheia => 'Population full: build a house!';
+
+  @override
+  String liberaNaFase(int n) {
+    return 'Unlocks at level $n.';
   }
 
   @override
-  String get conselhoTreinar => 'Leo\'s advice: train troops here (Train button).';
+  String get semSoldados => 'You have no soldiers yet. Build barracks and train!';
 
   @override
-  String get conselhoEvoluir => 'Leo\'s advice: upgrade this land (Upgrade button).';
+  String get semAldeao => 'No villager available.';
 
   @override
-  String get conselhoPassar => 'Leo\'s advice: all set! Tap End turn.';
+  String semFonte(String recurso) {
+    return 'No $recurso nearby.';
+  }
+
+  @override
+  String selecionados(int n) {
+    return '$n selected';
+  }
+
+  @override
+  String get dicaAldeaoSelecionado => 'Tap a tree, berries, mine or building site to send them.';
+
+  @override
+  String get dicaSoldadoSelecionado => 'Tap the map to move or an enemy to attack.';
+
+  @override
+  String get velocidade => 'Speed';
+
+  @override
+  String get fazer => 'Do it';
+
+  @override
+  String get reforco => 'Reinforce';
+
+  @override
+  String get carroca => 'Wagon';
+
+  @override
+  String get objDestruir => 'Destroy the enemy Town Center';
+
+  @override
+  String objSobreviver(int atual, int total, int seg) {
+    return 'Waves $atual/$total · next in ${seg}s';
+  }
+
+  @override
+  String get objUltimaOnda => 'Defeat the last wave!';
+
+  @override
+  String objJuntar(String lista) {
+    return 'Gather: $lista';
+  }
+
+  @override
+  String get cDefender => 'Enemies in your town! Tap here to defend.';
+
+  @override
+  String get cObraParada => 'A building site has nobody. Send a villager.';
+
+  @override
+  String get cAldeoesParados => 'A villager is idle! Put them to work.';
+
+  @override
+  String get cCasa => 'Population almost full: build a house.';
+
+  @override
+  String get cAldeao => 'Make more villagers: more villagers, more resources.';
+
+  @override
+  String get cQuartel => 'Build barracks to train soldiers.';
+
+  @override
+  String get cFazenda => 'Food ran out nearby: build a farm.';
+
+  @override
+  String get cOuro => 'Send villagers to the gold mine.';
+
+  @override
+  String get cTreinar => 'Train soldiers at the barracks.';
+
+  @override
+  String get cAtacar => 'Your army is strong: time to attack!';
+
+  @override
+  String get cJuntar => 'Send more villagers to gather what is missing.';
+
+  @override
+  String get cTudoCerto => 'All good! Keep it up.';
 
   @override
   String get vitoria => 'VICTORY!';
 
   @override
-  String get derrota => 'Your castle fell!';
+  String get derrota => 'Your town fell!';
 
   @override
-  String get derrotaTexto => 'Don\'t give up: guard your castle better and try again.';
+  String get derrotaTexto => 'Don\'t give up: train soldiers earlier and protect your Town Center.';
 
   @override
-  String venceuEmTurnos(int turnos, int meta) {
-    return 'Won in $turnos turns (3 stars by $meta)';
+  String venceuEm(String tempo, String meta) {
+    return 'Won in $tempo (3 stars up to $meta)';
   }
 
   @override
@@ -266,9 +353,7 @@ class TextosEn extends Textos {
   String get segundaChance => 'Second chance';
 
   @override
-  String segundaChanceTexto(int n) {
-    return 'back to the start of the turn with +$n troops';
-  }
+  String get segundaChanceTexto => 'your town comes back, with 3 soldiers';
 
   @override
   String get tentarDeNovo => 'Try again';
@@ -280,129 +365,135 @@ class TextosEn extends Textos {
   String get tutOlaTitulo => 'Hello, Your Majesty!';
 
   @override
-  String get tutOlaTexto => 'I\'m Leo, your advisor. I\'ll teach you how to conquer lands. It\'s easy!';
+  String get tutOlaTexto =>
+      'I am Leo, your advisor. I will teach you to build a town, raise an army and knock down the enemy castle. It\'s easy!';
 
   @override
-  String get tutCasteloTitulo => 'This is your castle';
+  String get tut1 => 'This is your Town Center. Tap it!';
 
   @override
-  String get tutCasteloTexto => 'Blue is your color. The number below is your troops: 10 soldiers ready!';
+  String get tut2 => 'Tap Villager to make one more (costs food).';
 
   @override
-  String get tutPasso1 => 'Tap your castle.';
+  String get tut3 => 'Now tap a tree: a villager will chop wood.';
 
   @override
-  String get tutPasso2 => 'Now tap the village. The green badge means you win!';
+  String get tut4 => 'Tap the red berries: a villager will gather food.';
 
   @override
-  String get tutPasso3 => 'Conquered! Tap End turn so the others can play.';
+  String get tut5 => 'Houses let your town grow. Tap Build and choose House.';
 
   @override
-  String get tutTurnoTitulo => 'New turn!';
+  String get tut6 => 'Now Barracks, to train soldiers: Build, then Barracks.';
 
   @override
-  String get tutTurnoTexto => 'Your lands got new troops. To win, conquer the red castle!';
+  String get tut7 => 'When the barracks are ready, tap them.';
 
   @override
-  String get tutPasso4 => 'Tap your village…';
+  String get tut8 => 'Train 4 warriors (tap Warrior 4 times).';
 
   @override
-  String get tutPasso4b => '…and now the red castle!';
+  String get tut9 => 'Army ready! Tap Attack!';
 
   @override
-  String get novTreinarTitulo => 'Gold!';
+  String get tut10 => 'Your warriors will knock down the red castle. Go!';
 
   @override
-  String novTreinarTexto(int tropas, int ouro) {
-    return 'You earn gold every turn. Pick one of your lands and tap Train: +$tropas troops for $ouro gold.';
-  }
+  String get novFazendaTitulo => 'Farms';
 
   @override
-  String get novConselhoTitulo => 'Not sure? Ask me!';
+  String get novFazendaTexto => 'Berries run out. Build farms: they give food forever!';
 
   @override
-  String get novConselhoTexto => 'Tap Advice and I\'ll show you the best move.';
+  String get novJuntarTitulo => 'Mission: gather';
 
   @override
-  String get novFazendasTitulo => 'Farms';
+  String get novJuntarTexto =>
+      'In this level you win by gathering the resources shown at the top. Put lots of villagers to work!';
 
   @override
-  String get novFazendasTexto => 'Farms don\'t make troops, but they give 3 gold per turn. Take farms to train more!';
+  String get novTorreTitulo => 'Towers';
 
   @override
-  String get novEvoluirTitulo => 'Upgrade';
+  String get novTorreTexto => 'Towers shoot arrows at enemies by themselves. Build them near your town.';
 
   @override
-  String get novEvoluirTexto =>
-      'Pick one of your lands and tap Upgrade. Each level gives +1 troop, +1 gold per turn and +1 wall.';
+  String get novSobreviverTitulo => 'Mission: hold on';
 
   @override
-  String get novPoderesTitulo => 'Powers!';
+  String get novSobreviverTexto =>
+      'Waves of enemies will come from the top of the map. Train soldiers and hold them all off!';
 
   @override
-  String novPoderesTexto(int n) {
-    return 'Reinforce: +$n troops on one of your lands. Catapult: knocks out half of an enemy\'s troops. Here\'s 1 of each!';
-  }
+  String get novArqueiroTitulo => 'Archers';
 
   @override
-  String get novMetadeTitulo => 'All or half';
+  String get novArqueiroTexto => 'Archers shoot from afar and beat warriors. They need wood and gold.';
 
   @override
-  String get novMetadeTexto => 'With a land picked, tap Half to send only half of the troops and keep guards at home.';
+  String get novCavaleiroTitulo => 'Knights';
 
   @override
-  String get novEspertoTitulo => 'Smarter enemy';
+  String get novCavaleiroTexto => 'Knights are fast and strong against archers. Warriors are good against them.';
 
   @override
-  String get novEspertoTexto =>
-      'Now the enemy trains, guards its castle and attacks weak spots. Keep guards in your castle!';
+  String get novCatapultaTitulo => 'Catapults';
 
   @override
-  String get novDoisTitulo => 'Two enemies!';
+  String get novCatapultaTexto => 'Catapults knock down buildings from afar. Protect them from knights!';
 
   @override
-  String get novDoisTexto => 'The Orange Kingdom wants the world too. They fight each other: take advantage!';
+  String get novDoisInimigosTitulo => 'Two enemies!';
+
+  @override
+  String get novDoisInimigosTexto => 'The Orange Kingdom wants your town too. Destroy both Town Centers!';
 
   @override
   String get novImperadorTitulo => 'The Emperor';
 
   @override
-  String get novImperadorTexto => 'Top intelligence: he combines attacks and hunts your castle. Guard it well!';
+  String get novImperadorTexto => 'Maximum intelligence: he attacks early with mixed armies. Defend well!';
 
   @override
-  String get ajuda1Titulo => 'Your kingdom';
+  String get novPoderesTitulo => 'Powers!';
+
+  @override
+  String get novPoderesTexto =>
+      'Reinforce: 3 soldiers appear in your town. Wagon: +100 of each resource. You got 1 of each!';
+
+  @override
+  String get ajuda1Titulo => 'Villagers';
 
   @override
   String get ajuda1Texto =>
-      'Blue is you. The number under each place is its troops. There are castles, villages and farms.';
+      'Villagers gather food (berries and farms), wood (trees) and gold (mines). Tap a resource and a villager goes for it.';
 
   @override
-  String get ajuda2Titulo => 'Attack';
+  String get ajuda2Titulo => 'Build';
 
   @override
   String get ajuda2Texto =>
-      'Tap one of your lands, then a neighbor. More troops wins (castles get +2 walls). Green badge = victory.';
+      'Tap Build, choose a building and tap the map. Houses raise population; barracks train soldiers.';
 
   @override
-  String get ajuda3Titulo => 'Gold';
+  String get ajuda3Titulo => 'Army';
 
   @override
-  String ajuda3Texto(int tropas, int ouro) {
-    return 'You earn gold every turn. Train gives +$tropas troops for $ouro gold. Upgrade makes a place stronger (the little stars).';
-  }
+  String get ajuda3Texto =>
+      'Tap the barracks to train. Warrior beats knight, knight beats archer, archer beats warrior.';
 
   @override
-  String get ajuda4Titulo => 'End turn';
+  String get ajuda4Titulo => 'Attack';
 
   @override
-  String get ajuda4Texto =>
-      'Each land acts once per turn (marched troops rest: zz). At the end of the turn everyone gets troops and the enemies play.';
+  String get ajuda4Texto => 'Tap Attack! and the whole army marches to the enemy. Or tap a soldier and then an enemy.';
 
   @override
-  String get ajuda5Titulo => 'Winning';
+  String get ajuda5Titulo => 'Win';
 
   @override
-  String get ajuda5Texto => 'Conquer the enemy castles. Win fast for 3 stars. Not sure? Tap Advice.';
+  String get ajuda5Texto =>
+      'Complete the mission at the top. Win fast for 3 stars. When in doubt, tap Leo\'s bubble: he does it for you!';
 
   @override
   String get proximo => 'Next';
@@ -428,12 +519,10 @@ class TextosEn extends Textos {
   String get bauAberto => 'Chest opened! Come back tomorrow for another.';
 
   @override
-  String reforcoTexto(int n) {
-    return '+$n troops on one of your lands, right away.';
-  }
+  String get reforcoTexto => '3 soldiers appear in your town, right away.';
 
   @override
-  String get catapultaTexto => 'Knocks out half of an enemy\'s troops.';
+  String get carrocaTexto => '+100 food, wood and gold.';
 
   @override
   String get moedasGratis => 'Free coins';

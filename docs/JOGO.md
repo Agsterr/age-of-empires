@@ -1,83 +1,135 @@
-# Como o jogo funciona
+# Reinos Max — como o jogo funciona
 
-## Regras (`app/lib/jogo/mapa.dart`, `partida.dart`)
-- O mapa é feito de **territórios** ligados por **estradas**. Cada território tem dono (você em azul, reino vermelho,
-  reino laranja ou ninguém, em cinza) e um número de **tropas**.
-- Três tipos de território:
+Estratégia **em tempo real** (sem turnos), no celular em pé. Você cuida da sua vila: aldeões juntam recursos,
+você constrói, treina um exército e derruba o Centro da Vila inimigo. Tudo acontece sozinho; você só dá as ordens.
+Regras em `app/lib/jogo/` (Dart puro): `regras.dart` (números), `mundo.dart` (simulação), `comandante.dart`
+(reinos inimigos e o Leo), `fases.dart` (40 fases e mapas).
 
-| Tipo | Tropas por turno | Ouro por turno | Muralha (defesa extra) |
-|---|---|---|---|
-| Aldeia | 1 | 1 | 0 |
-| Fazenda | 0 | 3 | 0 |
-| Castelo | 2 | 2 | +2 |
-
-  Evoluir (nível 2 e 3) soma +1 em tudo. Custa 8 ouro (nível 1→2) e 12 (2→3).
-- **Marchar**: toque num território seu e depois num vizinho. Vão todas as tropas menos uma (ou **metade**, com o
-  alternador). Se forem mais que a defesa (tropas + muralha), conquista e fica com a diferença; senão, só enfraquece.
-  Território que recebeu ou mandou tropas fica cansado até o próximo turno (um movimento por território por turno).
-- **Treinar**: +3 tropas num território seu por 5 ouro (máximo 99).
-- **Vencer**: tome o castelo de todos os reinos inimigos. Castelo tomado = reino eliminado (as terras dele ficam sem dono).
-  Perdeu o seu castelo, perdeu a fase.
-- **Estrelas** pelo número de turnos: 3 até a meta da fase, 2 até meta + metade, 1 só por vencer.
-- **Moedas** da vitória: `20 + 10 × era` (+30 no chefe) + 5 por estrela. O anúncio premiado dobra.
-- **Segunda chance** (anúncio premiado, uma vez por partida): volta ao começo do seu último turno com +5 tropas no castelo.
-
-## Poderes
-| Poder | Libera na fase | O que faz | Preço no Tesouro |
-|---|---|---|---|
-| Reforço | 5 | +5 tropas num território seu, na hora | 40 moedas ou 1 anúncio |
-| Catapulta | 5 | Um território inimigo ou neutro perde metade das tropas | 60 moedas ou 1 anúncio |
-
-Começa com 1 de cada. Quando acaba, o botão oferece um grátis por anúncio.
-
-## Conselho do Leo
-O botão **Conselho** usa o mesmo robô do nível mais esperto para sugerir a melhor jogada do jogador e mostra no mapa.
-É o "jogo inteligente que ensina": dá para vencer qualquer fase só seguindo os conselhos (teste `equilibrio_test.dart`).
-
-## Os reinos inimigos (`app/lib/jogo/robo.dart`)
-O robô dá nota a cada jogada possível (atacar com tudo ou metade, mandar socorro, levar tropas do interior para a
-fronteira, treinar, evoluir) e escolhe a melhor, com um pouco de sorte para não ser previsível.
-
-| Nível | Nome | Como joga |
+## Recursos e aldeões
+| Recurso | De onde vem | Ritmo |
 |---|---|---|
-| 0 | Aprendiz | Um movimento por turno, só em terras sem dono e com folga; nunca ataca você |
-| 1 | Guerreiro | Ataca quando vence, defende o que está ameaçado, treina |
-| 2 | General | Também evolui fazendas/castelos, protege o castelo de ameaças a 2 estradas, guarda ouro |
-| 3 | Imperador | Soma todas as ameaças, combina ataques de vários territórios e mira o último castelo rival |
+| Comida | Frutinhas (150 cada moita) e **fazendas** (não acabam) | 0,9 por segundo |
+| Madeira | Árvores (70 cada) | 0,75 por segundo |
+| Ouro | Minas (250 cada) | 0,6 por segundo |
 
-## Fases (`app/lib/jogo/fases.dart`)
-Fases 1 e 2 são feitas à mão (tutorial); as outras são geradas por semente (grade com buracos, estradas e castelos
-afastados). `ajusteSemente` e `metaSimulada` saíram da simulação (`equilibrio_test.dart --dart-define=PROCURAR=true`):
-o Conselheiro vence toda fase em pelo menos 5 de 6 partidas, e a meta de 3 estrelas é o que ele consegue.
+- O aldeão carrega até 10 e leva até o Centro da Vila; volta sozinho para a mesma fonte (ou a mais perto do mesmo tipo).
+- **Toque numa fonte** e o aldeão mais perto vai buscar. No painel de baixo, o **+** de cada recurso manda mais um.
+- Aldeão parado aparece como "parados!" em rosa; o Leo avisa e o botão **Fazer** põe todos para trabalhar.
+- Fontes perto de prédios inimigos são perigosas: o Leo e os aldeões automáticos evitam.
 
-| Fase | Era | Nível do robô | Inimigos | Territórios | Ouro inicial | Meta (3★) | Novidade |
-|---|---|---|---|---|---|---|---|
-| 1 | Pedra | 0 | 1 | 4 | 0 | 3 | Conquistar (tutorial guiado) |
-| 2 | Pedra | 0 | 1 | 6 | 10 | 5 | Treinar |
-| 3 | Pedra | 0 | 1 | 11 | 8 | 4 | Fazendas |
-| 4 | Pedra | 0 | 1 | 11 | 8 | 5 | Evoluir |
-| 5 | Pedra | 0 | 1 | 11 | 8 | 4 | Poderes |
-| 6 | Pedra | 0 | 1 | 14 | 8 | 6 | Mandar metade |
-| 7–9 | Pedra | 1 | 1 | 14–15 | 8 | 6–11 | |
-| 10 | Pedra | 1 | 1 | 16 | 8 | 7 | Chefe |
-| 11 | Bronze | 1 | 1 | 16 | 10 | 7 | Inimigo esperto |
-| 12–15 | Bronze | 1 | 1 | 17–19 | 10 | 7–8 | |
-| 16–19 | Bronze | 2 | 1 | 15–19 | 10 | 8–13 | |
-| 20 | Bronze | 2 | 1 | 19 | 10 | 6 | Chefe |
-| 21–22 | Medieval | 2 | 1 | 18–20 | 12 | 9–10 | |
-| 23 | Medieval | 2 | 2 | 20 | 12 | 13 | Dois inimigos |
-| 24–29 | Medieval | 2 | 2 | 19–24 | 12 | 11–14 | |
-| 30 | Medieval | 2 | 2 | 19 | 12 | 12 | Chefe |
-| 31–33 | Imperial | 2 | 1 | 26–27 | 14 | 5–13 | |
-| 34–35 | Imperial | 2 | 2 | 24–27 | 14 | 14–15 | |
-| 36 | Imperial | 3 | 2 | 26 | 14 | 7 | Imperador |
-| 37–39 | Imperial | 3 | 2 | 23–27 | 14 | 13–19 | |
-| 40 | Imperial | 3 | 2 | 26 | 14 | 13 | Chefe final |
+## Prédios
+| Prédio | Custo | Tempo | O que faz |
+|---|---|---|---|
+| Centro da Vila | — | — | Treina aldeões, guarda recursos, +5 de população, atira flechas (alcance 5,5) |
+| Casa | 30 madeira | curto | +5 de população (máximo 50) |
+| Fazenda | 40 madeira | 7 s | Comida sem fim, 1 aldeão |
+| Quartel | 100 madeira | médio | Treina os soldados |
+| Torre | 60 madeira + 30 ouro | médio | Atira nos inimigos perto |
 
-Tropas iniciais: você `9 + 2 × era`; inimigo `3 + era + fase_na_era ÷ 3` (+3 no chefe).
+Construir: **Construir → prédio → toque no mapa** (ou "Pôr no lugar que brilha"). Só perto do seu Centro (9 casas),
+nunca em cima de árvore, mina ou outro prédio. Os aldeões escolhidos (ou o mais perto) vão erguer o prédio.
 
-## Tutorial
-- Fase 1: passo a passo com o Leo (toque no castelo → aldeia → fim do turno → castelo vermelho). Só os toques certos
-  funcionam, com a mãozinha apontando.
-- Cada novidade (tabela acima) e cada era nova mostra uma dica uma vez. "Rever tutorial" nos Ajustes mostra de novo.
-- "Como jogar" (5 páginas com mapas de exemplo) fica no Início.
+## Unidades
+| Unidade | Custo | Vida | Ataque | Forte contra |
+|---|---|---|---|---|
+| Aldeão | 50 comida | 25 | 2 | — (trabalha) |
+| Guerreiro | 50 comida + 20 madeira | 60 | 6 | Cavaleiro (×1,7) |
+| Arqueiro | 40 madeira + 20 ouro | 35 | 4,5 (alcance 4,5) | Guerreiro (×1,5) |
+| Cavaleiro | 70 comida + 50 ouro | 100 | 8 (rápido) | Arqueiro e catapulta (×2) |
+| Catapulta | 120 madeira + 80 ouro | 70 | 18 (alcance 6) | Prédios (×4) |
+
+- O treino cobra na hora e a unidade sai quando a barra enche (quem está na fila já conta na população).
+- **Atacar!** manda todo o exército ao Centro inimigo, lutando com quem aparecer. Toque num soldado (duas vezes =
+  todos do tipo) ou arraste para escolher um grupo; depois toque no mapa (ir) ou num inimigo (atacar).
+- Soldado parado guarda o lugar: briga com quem chega perto e volta.
+
+## Objetivos
+- **Derrubar o Centro**: destrua o Centro da Vila de todos os reinos inimigos.
+- **Sobreviver**: ondas chegam pela borda de cima; vença quando todas acabarem.
+- **Juntar**: colete a quantidade pedida (conta tudo que foi coletado, não o que sobrou no estoque).
+- Perder o seu Centro da Vila é derrota. **Segunda chance** (anúncio premiado, uma vez): o Centro volta no mesmo lugar,
+  os inimigos em volta fogem e chegam 3 soldados.
+- **Estrelas** pelo tempo: 3 até a meta da fase, 2 até meta + metade, 1 só por vencer.
+
+## Poderes (a partir da fase 5)
+| Poder | O que faz | Preço no Tesouro |
+|---|---|---|
+| Reforço | 3 soldados aparecem no Centro (cavaleiros, se já liberados) | 40 moedas ou 1 anúncio |
+| Carroça | +100 de comida, madeira e ouro | 60 moedas ou 1 anúncio |
+
+## O Leo (conselheiro) e os reinos inimigos (`comandante.dart`)
+O **Conselheiro** olha a vila e diz a coisa mais importante a fazer, nesta ordem: defender quando há inimigo perto,
+retomar obra parada, fazer fazenda quando a comida acabar, pôr parados para trabalhar, casa quando a população lotar,
+mais aldeões (até 16), quartel, soldados, ouro, atacar quando o exército é maior que o do inimigo (contando as torres).
+O botão **Fazer** executa. O mesmo Conselheiro é o **piloto automático** dos testes.
+
+O **Comandante** joga pelos reinos inimigos com os mesmos comandos que você: põe aldeões para trabalhar, treina mais,
+constrói casa, quartel, fazendas e torres, guarda um exército em casa e, de tempos em tempos, manda uma leva contra você.
+
+| Nível | Aldeões | Comportamento |
+|---|---|---|
+| 0 | 4 | Quase parado; no tutorial nunca ataca |
+| 1 | 6 | Ataques pequenos e espaçados |
+| 2 | 9 | Ataques maiores, mais tipos de soldado, torres |
+| 3 (imperador) | 12 | Exército misto, ataques frequentes |
+
+## Fases (`fases.dart`)
+Mapa de 20×28 casas, sua vila embaixo, inimigos em cima (ou nos cantos, com dois rivais). Cada base tem frutinhas,
+mina e mata; há mais madeira e ouro no meio. O mesmo número de fase sempre gera o mesmo mapa.
+Libera: fazenda na fase 2, torre na 3, arqueiro na 6, cavaleiro na 11, catapulta na 21. Fase 10 de cada era é o chefe
+(inimigo com quartel, guardas e torre).
+
+| Fase | Era | Objetivo | Inimigos (nível) | Meta 3★ | Novidade |
+|---|---|---|---|---|---|
+| 1 | pedra | Derrubar o Centro | n0 | 4:40 | tutorial |
+| 2 | pedra | Juntar 300 comida + 200 madeira | — | 2:20 | juntar, fazenda |
+| 3 | pedra | Sobreviver a 3 ondas | — | 5:30 | sobreviver, torre |
+| 4 | pedra | Derrubar o Centro | n0 | 5:50 |  |
+| 5 | pedra | Juntar 200 ouro + 200 madeira | n1 | 2:40 | poderes |
+| 6 | pedra | Derrubar o Centro | n1 | 6:10 | arqueiro |
+| 7 | pedra | Sobreviver a 3 ondas | — | 5:30 |  |
+| 8 | pedra | Derrubar o Centro | n1 | 6:30 |  |
+| 9 | pedra | Sobreviver a 3 ondas | — | 5:30 |  |
+| 10 | pedra | Derrubar o Centro | n1 | 9:30 | chefe |
+| 11 | bronze | Derrubar o Centro | n1 | 5:10 | cavaleiro |
+| 12 | bronze | Juntar 500 comida + 380 madeira | n1 | 3:00 |  |
+| 13 | bronze | Sobreviver a 4 ondas | — | 6:30 |  |
+| 14 | bronze | Derrubar o Centro | n1 | 5:10 |  |
+| 15 | bronze | Juntar 280 ouro + 280 madeira | n1 | 3:00 |  |
+| 16 | bronze | Derrubar o Centro | n2 | 9:20 |  |
+| 17 | bronze | Sobreviver a 4 ondas | — | 6:30 |  |
+| 18 | bronze | Derrubar o Centro | n2 | 7:00 |  |
+| 19 | bronze | Sobreviver a 4 ondas | — | 6:30 |  |
+| 20 | bronze | Derrubar o Centro | n2 | 15:40 | chefe |
+| 21 | medieval | Derrubar o Centro | n2 | 10:10 | catapulta |
+| 22 | medieval | Juntar 600 comida + 460 madeira | n1 | 3:30 |  |
+| 23 | medieval | Sobreviver a 4 ondas | — | 6:20 |  |
+| 24 | medieval | Derrubar o Centro | n2 | 5:10 |  |
+| 25 | medieval | Juntar 360 ouro + 360 madeira | n1 | 3:40 |  |
+| 26 | medieval | Derrubar o Centro | n2, n2 | 5:20 | dois inimigos |
+| 27 | medieval | Sobreviver a 4 ondas | — | 7:30 |  |
+| 28 | medieval | Derrubar o Centro | n2, n2 | 7:10 |  |
+| 29 | medieval | Sobreviver a 4 ondas | — | 6:30 |  |
+| 30 | medieval | Derrubar o Centro | n2, n2 | 6:10 | chefe |
+| 31 | imperial | Derrubar o Centro | n2 | 4:50 |  |
+| 32 | imperial | Juntar 700 comida + 540 madeira | n1 | 3:30 |  |
+| 33 | imperial | Sobreviver a 5 ondas | — | 8:00 |  |
+| 34 | imperial | Derrubar o Centro | n2, n2 | 6:10 |  |
+| 35 | imperial | Juntar 440 ouro + 440 madeira | n1, n1 | 4:00 |  |
+| 36 | imperial | Derrubar o Centro | n3, n3 | 6:10 | imperador |
+| 37 | imperial | Sobreviver a 5 ondas | — | 7:20 |  |
+| 38 | imperial | Derrubar o Centro | n3, n3 | 7:10 |  |
+| 39 | imperial | Sobreviver a 5 ondas | — | 9:20 |  |
+| 40 | imperial | Derrubar o Centro | n3 | 16:40 | chefe |
+
+A meta de 3 estrelas vem da simulação (`metaSimulada` em `fases.dart`): o maior tempo do piloto automático seguindo o
+Leo a cada 1,5 s e a cada 4 s, mais 15%. Recalcular depois de mexer em regra, fase ou inteligência:
+`flutter test test/equilibrio_test.dart --dart-define=PROCURAR=true` e copiar a lista impressa.
+`test/equilibrio_test.dart` confere que toda fase é vencida seguindo o Leo e que as 3 estrelas são alcançáveis.
+
+## Tutorial (fase 1)
+O Leo guia 10 passos, com a mãozinha apontando no mapa ou no botão: tocar no Centro → criar aldeão → tocar numa árvore
+→ tocar nas frutinhas → Construir → Casa → Construir → Quartel → tocar no quartel → treinar 4 guerreiros → Atacar!
+O inimigo da fase 1 tem só 2 aldeões e um Centro mais fraco, e nunca ataca. Cada novidade (fazenda, torre, ondas,
+juntar, arqueiro, cavaleiro, catapulta, dois inimigos, imperador, poderes, nova era) aparece num balão do Leo, uma vez,
+com o tempo parado.

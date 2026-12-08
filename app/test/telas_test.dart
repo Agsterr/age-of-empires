@@ -1,8 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reinos_max/jogo/fases.dart';
-import 'package:reinos_max/jogo/mapa.dart';
-import 'package:reinos_max/jogo/partida.dart';
+import 'package:reinos_max/jogo/mundo.dart';
 import 'package:reinos_max/servicos/servicos.dart';
 import 'package:reinos_max/telas/ajuda_tela.dart';
 import 'package:reinos_max/telas/loja_tela.dart';
@@ -16,24 +15,49 @@ final progressoDeExemplo = <String, Object>{
   'faseLiberada': 15,
   'moedas': 345,
   'reforco': 3,
-  'catapulta': 2,
+  'carroca': 2,
   for (var n = 1; n < 15; n++) 'estrelas_$n': [3, 2, 3, 1][n % 4],
 };
 
-/// Partida vencida pelo robô (para a tela de vitória).
-Partida partidaVencida(Fase f) {
-  final p = f.nova();
-  jogarAteOFim(p, f);
-  expect(p.estado, Estado.vitoria);
-  return p;
+/// Partida vencida pelo piloto automático (para a tela de vitória).
+Jogo jogoVencido(Fase f) {
+  final j = f.nova();
+  jogarAteOFim(j);
+  expect(j.mundo.fim, Fim.vitoria);
+  return j;
 }
 
-/// Partida perdida (o jogador não faz nada).
-Partida partidaPerdida(Fase f) {
-  final p = f.nova();
-  jogarAteOFim(p, f, nivelJogador: 0);
-  expect(p.estado, Estado.derrota);
-  return p;
+/// Partida perdida: o centro do jogador cai.
+Jogo jogoPerdido(Fase f) {
+  final j = jogoDeExemplo(f, segundos: 60);
+  final c = j.mundo.centroDe(Lado.jogador)!;
+  j.mundo.predios.remove(c.id);
+  j.passo(0.1);
+  expect(j.mundo.fim, Fim.derrota);
+  return j;
+}
+
+/// Abre a partida parada (o tempo só anda quando o teste manda).
+Future<PartidaTelaState> abrirPartida(
+  WidgetTester tester,
+  Servicos s,
+  Fase f,
+  Jogo j,
+  String nome, {
+  int ms = 900,
+}) async {
+  await tester.pumpWidget(
+    appDeTeste(
+      s,
+      tela: PartidaTela(servicos: s, fase: f, jogo: j, parado: true),
+    ),
+  );
+  await esperar(tester, 300);
+  final estado = tester.state<PartidaTelaState>(find.byType(PartidaTela));
+  estado.avancar(0.05);
+  await esperar(tester, ms);
+  if (nome.isNotEmpty) await capturar(tester, nome);
+  return estado;
 }
 
 Future<void> abrir(WidgetTester tester, Servicos s, Widget tela, String nome, {int ms = 900}) async {
@@ -52,7 +76,6 @@ void main() {
       await tester.pumpWidget(appDeTeste(s));
       await esperar(tester);
       expect(find.text('JOGAR'), findsOneWidget);
-      expect(find.text('Fase 1 · Idade da Pedra'), findsOneWidget);
       await capturar(tester, '01-inicio');
     });
 
@@ -63,58 +86,57 @@ void main() {
       expect(find.text('Idade do Bronze'), findsOneWidget);
     });
 
-    testWidgets('partida no meio', (tester) async {
+    testWidgets('partida no meio: aldeões trabalhando', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
       final f = faseNumero(14);
-      final p = partidaDeExemplo(f);
-      await abrir(tester, s, PartidaTela(servicos: s, fase: f, partida: p), '03-partida');
-      expect(find.text('Fim do turno'), findsOneWidget);
+      await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 150), '03-partida');
+      expect(find.text('Construir'), findsOneWidget);
+      expect(find.text('Fim do turno'), findsNothing);
     });
 
-    testWidgets('partida: castelo escolhido mostra os alvos e as ações', (tester) async {
+    testWidgets('partida: centro escolhido mostra o treino', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
       final f = faseNumero(14);
-      final p = partidaDeExemplo(f);
-      await tester.pumpWidget(
-        appDeTeste(
-          s,
-          tela: PartidaTela(servicos: s, fase: f, partida: p),
-        ),
-      );
-      await esperar(tester);
-      final estado = tester.state<PartidaTelaState>(find.byType(PartidaTela));
-      final pronto = p.mapa.doDono(Dono.jogador).firstWhere((t) => !t.cansada && t.podeEnviar > 0);
-      await estado.tocar(pronto.id);
+      final j = jogoDeExemplo(f, segundos: 150);
+      final estado = await abrirPartida(tester, s, f, j, '04-centro', ms: 300);
+      final c = j.mundo.centroDe(Lado.jogador)!;
+      estado.tocarEm(c.cx, c.cy);
       await esperar(tester, 500);
-      expect(find.textContaining('Treinar'), findsOneWidget);
-      await capturar(tester, '04-escolhido');
+      expect(estado.predioSelecionado, c.id);
+      expect(find.text('Aldeão'), findsWidgets);
+      await capturar(tester, '04-centro');
     });
 
-    testWidgets('conselho do Leo', (tester) async {
+    testWidgets('partida: menu de construir', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
       final f = faseNumero(14);
-      final p = partidaDeExemplo(f);
-      await tester.pumpWidget(
-        appDeTeste(
-          s,
-          tela: PartidaTela(servicos: s, fase: f, partida: p),
-        ),
-      );
-      await esperar(tester);
-      await tester.tap(find.text('Conselho'));
+      await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 150), '05-construir', ms: 300);
+      await tester.tap(find.text('Construir'));
       await esperar(tester, 500);
-      expect(find.textContaining('Conselho do Leo'), findsOneWidget);
-      await capturar(tester, '05-conselho');
+      expect(find.text('Quartel'), findsWidgets);
+      await capturar(tester, '05-construir');
+    });
+
+    testWidgets('partida: exército atacando', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = faseNumero(16);
+      final j = jogoDeExemplo(f, segundos: 200);
+      j.mundo.atacarBase(Lado.jogador);
+      for (var i = 0; i < 120; i++) {
+        j.passo(0.1);
+      }
+      await abrirPartida(tester, s, f, j, '06-ataque');
     });
 
     testWidgets('vitória', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
-      final f = faseNumero(12);
-      await abrir(tester, s, PartidaTela(servicos: s, fase: f, partida: partidaVencida(f)), '06-vitoria', ms: 1500);
+      final f = faseNumero(4);
+      await abrirPartida(tester, s, f, jogoVencido(f), '07-vitoria', ms: 1500);
       expect(find.text('VITÓRIA!'), findsOneWidget);
     });
 
@@ -122,14 +144,14 @@ void main() {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
       final f = faseNumero(12);
-      await abrir(tester, s, PartidaTela(servicos: s, fase: f, partida: partidaPerdida(f)), '07-derrota', ms: 1500);
+      await abrirPartida(tester, s, f, jogoPerdido(f), '08-derrota', ms: 1500);
       expect(find.text('Segunda chance'), findsOneWidget);
     });
 
     testWidgets('tesouro', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
-      await abrir(tester, s, LojaTela(servicos: s), '08-tesouro');
+      await abrir(tester, s, LojaTela(servicos: s), '09-tesouro');
       expect(find.text('Baú do dia'), findsOneWidget);
     });
 
@@ -137,7 +159,7 @@ void main() {
       telaDeCelular(tester);
       final s = await servicosDeTeste();
       for (var i = 0; i < AjudaTela.paginas; i++) {
-        await abrir(tester, s, AjudaTela(key: ValueKey(i), servicos: s, paginaInicial: i), '09-como-jogar-${i + 1}');
+        await abrir(tester, s, AjudaTela(key: ValueKey(i), servicos: s, paginaInicial: i), '11-como-jogar-${i + 1}');
       }
     });
 
@@ -145,14 +167,14 @@ void main() {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
       final f = faseNumero(26);
-      await abrir(tester, s, PartidaTela(servicos: s, fase: f, partida: partidaDeExemplo(f, turnos: 4)), '12-medieval');
+      await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 180), '12-medieval');
     });
 
-    testWidgets('era imperial (mapa grande)', (tester) async {
+    testWidgets('era imperial', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
       final f = faseNumero(38);
-      await abrir(tester, s, PartidaTela(servicos: s, fase: f, partida: partidaDeExemplo(f, turnos: 2)), '13-imperial');
+      await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 180), '13-imperial');
     });
   });
 
@@ -170,18 +192,12 @@ void main() {
       telaDeCelular(tester);
       final s = await servicosDeTeste(idioma: 'es', valores: progressoDeExemplo);
       final f = faseNumero(14);
-      final p = partidaDeExemplo(f);
-      await tester.pumpWidget(
-        appDeTeste(
-          s,
-          tela: PartidaTela(servicos: s, fase: f, partida: p),
-        ),
-      );
-      await esperar(tester);
-      final estado = tester.state<PartidaTelaState>(find.byType(PartidaTela));
-      await estado.tocar(p.mapa.castelo(Dono.jogador)!.id);
+      final j = jogoDeExemplo(f, segundos: 150);
+      final estado = await abrirPartida(tester, s, f, j, '15-partida-es', ms: 300);
+      final q = j.mundo.prediosDe(Lado.jogador).firstWhere((p) => p.tipo == TipoPredio.quartel);
+      estado.tocarEm(q.cx, q.cy);
       await esperar(tester, 500);
-      expect(find.text('Fin del turno'), findsOneWidget);
+      expect(find.text('Construir'), findsNothing);
       await capturar(tester, '15-partida-es');
     });
   });
@@ -197,53 +213,58 @@ void main() {
       await capturar(tester, '20-pequena-inicio');
     });
 
-    testWidgets('partida com território escolhido', (tester) async {
+    testWidgets('partida', (tester) async {
       telaDeCelular(tester, tamanho: pequena, fonte: 1.3);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
       final f = faseNumero(14);
-      final p = partidaDeExemplo(f);
-      await tester.pumpWidget(
-        appDeTeste(
-          s,
-          tela: PartidaTela(servicos: s, fase: f, partida: p),
-        ),
-      );
-      await esperar(tester);
-      final estado = tester.state<PartidaTelaState>(find.byType(PartidaTela));
-      await estado.tocar(p.mapa.castelo(Dono.jogador)!.id);
+      await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 150), '21-pequena-partida');
+    });
+
+    testWidgets('partida: quartel escolhido', (tester) async {
+      telaDeCelular(tester, tamanho: pequena, fonte: 1.3);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = faseNumero(14);
+      final j = jogoDeExemplo(f, segundos: 150);
+      final estado = await abrirPartida(tester, s, f, j, '22-pequena-quartel', ms: 300);
+      final q = j.mundo.prediosDe(Lado.jogador).firstWhere((p) => p.tipo == TipoPredio.quartel);
+      estado.tocarEm(q.cx, q.cy);
       await esperar(tester, 500);
-      await capturar(tester, '21-pequena-partida');
+      await capturar(tester, '22-pequena-quartel');
+    });
+
+    testWidgets('partida: construir', (tester) async {
+      telaDeCelular(tester, tamanho: pequena, fonte: 1.3);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = faseNumero(14);
+      await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 150), '23-pequena-construir', ms: 300);
+      await tester.tap(find.text('Construir'));
+      await esperar(tester, 500);
+      await capturar(tester, '23-pequena-construir');
     });
 
     testWidgets('vitória', (tester) async {
       telaDeCelular(tester, tamanho: pequena, fonte: 1.3);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
-      final f = faseNumero(12);
-      await abrir(
-        tester,
-        s,
-        PartidaTela(servicos: s, fase: f, partida: partidaVencida(f)),
-        '22-pequena-vitoria',
-        ms: 1500,
-      );
+      final f = faseNumero(4);
+      await abrirPartida(tester, s, f, jogoVencido(f), '24-pequena-vitoria', ms: 1500);
     });
 
     testWidgets('fases', (tester) async {
       telaDeCelular(tester, tamanho: pequena, fonte: 1.3);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
-      await abrir(tester, s, MapaTela(servicos: s), '23-pequena-fases');
+      await abrir(tester, s, MapaTela(servicos: s), '25-pequena-fases');
     });
 
     testWidgets('tesouro', (tester) async {
       telaDeCelular(tester, tamanho: pequena, fonte: 1.3);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
-      await abrir(tester, s, LojaTela(servicos: s), '24-pequena-tesouro');
+      await abrir(tester, s, LojaTela(servicos: s), '26-pequena-tesouro');
     });
 
     testWidgets('como jogar', (tester) async {
       telaDeCelular(tester, tamanho: pequena, fonte: 1.3);
       final s = await servicosDeTeste();
-      await abrir(tester, s, AjudaTela(servicos: s, paginaInicial: 1), '25-pequena-como-jogar');
+      await abrir(tester, s, AjudaTela(servicos: s, paginaInicial: 1), '27-pequena-como-jogar');
     });
   });
 
@@ -252,12 +273,7 @@ void main() {
       telaDeCelular(tester, tamanho: const Size(800, 1280), dpr: 2);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
       final f = faseNumero(26);
-      await abrir(
-        tester,
-        s,
-        PartidaTela(servicos: s, fase: f, partida: partidaDeExemplo(f, turnos: 4)),
-        '30-tablet-partida',
-      );
+      await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 180), '30-tablet-partida');
     });
 
     testWidgets('início', (tester) async {

@@ -1,6 +1,6 @@
 # Telas e artes
 
-Toda a arte (territórios, castelos, o Leo, ícone, céu) é desenhada em código, com a fonte **Fredoka** (licença OFL,
+Toda a arte (mapa, aldeões, soldados, prédios, o Leo, ícone, céu) é desenhada em código, com a fonte **Fredoka** (licença OFL,
 `app/assets/fontes/OFL.txt`). Não há imagens para manter.
 
 ## Regerar as capturas (`docs/telas/`) e as artes (`docs/artes/`, `docs/play-store/`)
@@ -16,14 +16,15 @@ O banner aparece como uma faixa cinza "Anúncio (banner)" nas capturas, para mos
 |---|---|
 | `01-inicio` | Tela inicial |
 | `02-fases` | Fases por era |
-| `03-partida`, `04-escolhido`, `05-conselho` | Partida, território escolhido, conselho do Leo |
-| `06-vitoria`, `07-derrota` | Resultado |
-| `08-tesouro` | Loja de poderes |
-| `09-como-jogar-1..5` | Como jogar |
-| `10-tutorial-*`, `11-dica-*` | Tutorial passo a passo da fase 1 e dicas |
-| `12-medieval`, `13-imperial` | Eras mais adiante |
+| `03-partida`, `04-centro`, `05-construir`, `06-ataque` | Partida em tempo real, Centro escolhido, menu Construir, exército atacando |
+| `07-vitoria`, `08-derrota` | Resultado |
+| `09-tesouro` | Loja de poderes |
+| `10-tutorial-01..12` | Tutorial passo a passo da fase 1 (do "Olá" até a vitória) |
+| `11-como-jogar-1..5` | Como jogar |
+| `12-medieval`, `13-imperial` | Eras mais adiante (dois inimigos, neve) |
 | `14-inicio-en`, `15-partida-es` | Inglês e espanhol |
-| `20..25-pequena-*` | Celular pequeno com fonte grande |
+| `16-dica-poderes`, `17-dica-bronze` | Balões de novidade do Leo |
+| `20..27-pequena-*` | Celular pequeno com fonte grande |
 | `30-tablet-partida`, `31-tablet-inicio` | Tablet |
 
 Artes da loja (`test/artes_test.dart`): `docs/artes/icone-512.png`, `icone-adaptativo-frente.png`,

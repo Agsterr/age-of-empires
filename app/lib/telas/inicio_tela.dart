@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../jogo/fases.dart';
-import '../jogo/mapa.dart';
+import '../jogo/regras.dart';
 import '../l10n/l10n.dart';
 import '../servicos/servicos.dart';
 import '../tema.dart';
@@ -373,9 +373,15 @@ class _Colina extends CustomPainter {
         ).createShader(Offset.zero & size),
     );
     final r = h * 0.3;
-    pintarTerra(canvas, Offset(w * 0.32, h * 0.42), r, tipo: Tipo.castelo, dono: Dono.jogador, era: Era.medieval);
-    pintarTerra(canvas, Offset(w * 0.08, h * 0.78), r * 0.55, tipo: Tipo.aldeia, dono: Dono.jogador, era: Era.medieval);
-    pintarTerra(canvas, Offset(w * 0.56, h * 0.86), r * 0.5, tipo: Tipo.fazenda, dono: Dono.jogador, era: Era.medieval);
+    pintarPredio(
+      canvas,
+      Rect.fromCenter(center: Offset(w * 0.56, h * 0.86), width: r * 0.9, height: r * 0.9),
+      TipoPredio.fazenda,
+      Lado.jogador,
+      Era.medieval,
+    );
+    pintarCasa(canvas, Offset(w * 0.1, h * 0.92), r * 0.6, Lado.jogador, Era.medieval);
+    pintarCastelo(canvas, Offset(w * 0.32, h * 0.5), r * 0.75, Lado.jogador, Era.medieval);
   }
 
   @override

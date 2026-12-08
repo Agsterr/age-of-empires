@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../jogo/partida.dart';
 import '../l10n/l10n.dart';
 import '../servicos/servicos.dart';
 import '../tema.dart';
@@ -15,7 +14,7 @@ class LojaTela extends StatefulWidget {
   final Servicos servicos;
 
   static const precoReforco = 40;
-  static const precoCatapulta = 60;
+  static const precoCarroca = 60;
   static const moedasDoBau = 30;
   static const moedasDoAnuncio = 25;
 
@@ -101,7 +100,7 @@ class _LojaTelaState extends State<LojaTela> {
                             icone: Icons.add_moderator_rounded,
                             cor: const Color(0xFF3BE08A),
                             titulo: t.reforco,
-                            texto: t.reforcoTexto(Partida.tropasReforco),
+                            texto: t.reforcoTexto,
                             quantidade: p.reforcos,
                             botao: _Compra(
                               preco: LojaTela.precoReforco,
@@ -110,15 +109,15 @@ class _LojaTelaState extends State<LojaTela> {
                             ),
                           ),
                           _Cartao(
-                            icone: Icons.local_fire_department_rounded,
+                            icone: Icons.shopping_cart_rounded,
                             cor: const Color(0xFFFF6B4A),
-                            titulo: t.catapulta,
-                            texto: t.catapultaTexto,
-                            quantidade: p.catapultas,
+                            titulo: t.carroca,
+                            texto: t.carrocaTexto,
+                            quantidade: p.carrocas,
                             botao: _Compra(
-                              preco: LojaTela.precoCatapulta,
-                              onComprar: () => _comprar(LojaTela.precoCatapulta, () => p.somarCatapulta(1)),
-                              onAnuncio: () => _anuncio(() => p.somarCatapulta(1)),
+                              preco: LojaTela.precoCarroca,
+                              onComprar: () => _comprar(LojaTela.precoCarroca, () => p.somarCarroca(1)),
+                              onAnuncio: () => _anuncio(() => p.somarCarroca(1)),
                             ),
                           ),
                           _Cartao(

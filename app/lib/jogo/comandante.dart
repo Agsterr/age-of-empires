@@ -1,0 +1,372 @@
+import 'dart:math';
+
+import 'mundo.dart';
+
+/// O que o Leo sugere (e faz, se o jogador tocar em "Conselho").
+enum Conselho {
+  defender,
+  obraParada,
+  aldeoesParados,
+  casa,
+  aldeao,
+  quartel,
+  fazenda,
+  ouro,
+  treinar,
+  atacar,
+  juntar,
+  tudoCerto,
+}
+
+/// Cérebro de um lado. Os reinos inimigos usam a cada segundo; o jogador usa no botão Conselho
+/// (e os testes usam como "piloto automático" para provar que toda fase dá para vencer).
+class Comandante {
+  Comandante(
+    this.lado, {
+    this.nivel = 1,
+    this.primeiroAtaque,
+    this.intervalo = 60,
+    this.onda = 3,
+    this.crescimento = 2,
+    this.tipos = const [TipoUnidade.guerreiro],
+    this.renda = 0,
+    this.aldeoesAlvo,
+    this.torres = 0,
+  }) : _proximoAtaque = primeiroAtaque;
+
+  final Lado lado;
+
+  /// 0 = quase parado, 3 = imperador.
+  final int nivel;
+
+  /// Segundos até o primeiro ataque (null = nunca ataca).
+  final double? primeiroAtaque;
+  final double intervalo;
+  int onda;
+  final int crescimento;
+  final List<TipoUnidade> tipos;
+
+  /// Recursos extras por segundo (deixa o inimigo dos níveis altos mais rico).
+  final double renda;
+  final int? aldeoesAlvo;
+  final int torres;
+
+  double? _proximoAtaque;
+  double _pensar = 0;
+  int _tipo = 0;
+  int ataques = 0;
+
+  int get _metaDeAldeoes => aldeoesAlvo ?? const [4, 6, 9, 12][nivel.clamp(0, 3)];
+
+  /// Chamado a cada passo do mundo.
+  void passo(Mundo m, double dt) {
+    if (renda > 0) {
+      for (final r in Recurso.values) {
+        m.estoque[lado]![r] = m.recurso(lado, r) + renda * dt * (r == Recurso.ouro ? 0.6 : 1);
+      }
+    }
+    _pensar -= dt;
+    if (_pensar > 0) return;
+    _pensar = 1;
+    pensar(m);
+  }
+
+  void pensar(Mundo m) {
+    if (m.fim != Fim.emAndamento) return;
+    final centro = m.centroDe(lado);
+    if (centro == null) {
+      m.atacarBase(lado);
+      return;
+    }
+    _defender(m, centro);
+    _economia(m, centro);
+    _exercito(m);
+    _atacar(m);
+  }
+
+  void _economia(Mundo m, Predio centro) {
+    // Ninguém parado.
+    for (final u in m.aldeoesDe(lado).where(m.ocioso).toList()) {
+      m.aldeaoPara(lado, _recursoQueFalta(m));
+      if (m.ocioso(u)) break;
+    }
+    final aldeoes = m.aldeoesDe(lado).length + centro.fila.length;
+    if (aldeoes < _metaDeAldeoes && centro.fila.isEmpty) m.treinar(centro.id, TipoUnidade.aldeao);
+    _obras(m);
+  }
+
+  void _obras(Mundo m) {
+    final obras = m.prediosDe(lado).where((p) => !p.pronto).length;
+    if (obras > 0) return;
+    final pop = m.populacao(lado), limite = m.limitePopulacao(lado);
+    if (pop >= limite - 2 && limite < populacaoMaxima) {
+      _construir(m, TipoPredio.casa);
+      return;
+    }
+    final quarteis = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.quartel).length;
+    if (quarteis == 0 && m.aldeoesDe(lado).length >= 4) {
+      _construir(m, TipoPredio.quartel);
+      return;
+    }
+    if (_semFrutas(m)) {
+      final fazendas = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.fazenda).length;
+      final querem = (m.aldeoesDe(lado).length * 0.4).ceil();
+      if (fazendas < querem) {
+        _construir(m, TipoPredio.fazenda);
+        return;
+      }
+    }
+    final torresFeitas = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.torre).length;
+    if (torresFeitas < torres && m.aldeoesDe(lado).length >= 6) {
+      _construir(m, TipoPredio.torre, frente: true);
+      return;
+    }
+    if (nivel >= 2 && quarteis == 1 && m.aldeoesDe(lado).length >= 12) {
+      _construir(m, TipoPredio.quartel, frente: true);
+    }
+  }
+
+  bool _semFrutas(Mundo m) {
+    final c = m.centroDe(lado);
+    if (c == null) return false;
+    return !m.fontes.values.any((f) => f.tipo == TipoFonte.frutas && c.distancia(f.cx, f.cy) < 10);
+  }
+
+  bool _construir(Mundo m, TipoPredio tipo, {bool frente = false}) {
+    final p = m.lugarPara(lado, tipo, frente: frente);
+    if (p == null) return false;
+    final quem = m.aldeaoMaisPerto(lado, p.x + 1.0, p.y + 1.0, menos: Recurso.comida);
+    if (quem == null) return false;
+    return m.construir(lado, tipo, p.x, p.y, construtores: [quem.id]) != null;
+  }
+
+  Recurso _recursoQueFalta(Mundo m) {
+    final ouro = tipos.any((t) => dadosDaUnidade[t]!.custo.ouro > 0);
+    m.pesos[lado] = {Recurso.comida: 0.45, Recurso.madeira: 0.35, Recurso.ouro: ouro ? 0.25 : 0.0};
+    return m.recursoQueFalta(lado);
+  }
+
+  void _exercito(Mundo m) {
+    if (tipos.isEmpty) return;
+    for (final q in m.prediosDe(lado).where((p) => p.tipo == TipoPredio.quartel && p.pronto)) {
+      if (q.fila.length >= 2) continue;
+      // Guarda comida para aldeões enquanto a economia cresce.
+      final aldeoes = m.aldeoesDe(lado).length;
+      if (aldeoes < _metaDeAldeoes && m.recurso(lado, Recurso.comida) < 100) continue;
+      // Exército em casa só até o tamanho do próximo ataque (mais um pouco para defender).
+      final emCasa = m.soldadosDe(lado).where((s) => s.tarefa != Tarefa.atacarMovendo).length;
+      if (emCasa >= onda + 1 + nivel) continue;
+      for (var i = 0; i < tipos.length; i++) {
+        final t = tipos[(_tipo + i) % tipos.length];
+        if (m.treinar(q.id, t)) {
+          _tipo = (_tipo + i + 1) % tipos.length;
+          break;
+        }
+      }
+    }
+  }
+
+  void _defender(Mundo m, Predio centro) {
+    final invasor = m.unidades.values
+        .where((u) => u.lado != lado && m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 6))
+        .firstOrNull;
+    if (invasor == null) return;
+    final perto = m.soldadosDe(lado).where((s) => s.tarefa == Tarefa.parado || s.tarefa == Tarefa.mover);
+    m.moverPara(perto.map((s) => s.id).toList(), invasor.x, invasor.y, atacando: true);
+  }
+
+  void _atacar(Mundo m) {
+    final quando = _proximoAtaque;
+    if (quando == null || m.tempo < quando) return;
+    final emCasa = m.soldadosDe(lado).where((s) => s.tarefa != Tarefa.atacarMovendo && s.tarefa != Tarefa.atacar);
+    final prontos = emCasa.length;
+    if (prontos < onda && m.tempo < quando + intervalo) return;
+    if (prontos == 0) return;
+    // Manda só o tamanho da onda; o resto fica defendendo.
+    final grupo = emCasa.take(onda).map((s) => s.id).toList();
+    final alvo = m.centroDe(Lado.jogador) ?? m.prediosDe(Lado.jogador).firstOrNull;
+    if (alvo == null) return;
+    m.moverPara(grupo, alvo.cx, alvo.cy, atacando: true);
+    ataques++;
+    onda += crescimento;
+    _proximoAtaque = m.tempo + intervalo;
+  }
+}
+
+/// O Leo olha a partida do jogador e diz a coisa mais importante a fazer agora.
+class Conselheiro {
+  Conselheiro({this.aldeoesAlvo = 16});
+  final int aldeoesAlvo;
+
+  /// Ataca quando tem mais soldados que o inimigo (com folga).
+  int exercitoParaAtacar(Mundo m) {
+    final deles = m.unidades.values.where((u) => u.lado != lado && u.soldado).length;
+    final torres = m.predios.values.where((p) => p.lado != lado && p.tipo == TipoPredio.torre).length;
+    return max(4, (deles * 1.3).ceil() + 2 + torres * 2);
+  }
+
+  static const lado = Lado.jogador;
+
+  Conselho olhar(Mundo m) {
+    ajustarPesos(m);
+    final centro = m.centroDe(lado);
+    if (centro == null) return Conselho.tudoCerto;
+    final invasores = m.unidades.values.where(
+      (u) => u.lado != lado && m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 6),
+    );
+    final soldados = m.soldadosDe(lado).toList();
+    if (invasores.isNotEmpty && soldados.any((s) => s.tarefa == Tarefa.parado || s.tarefa == Tarefa.mover)) {
+      return Conselho.defender;
+    }
+    final obras = m.prediosDe(lado).where((p) => !p.pronto).toList();
+    if (obras.any((o) => !m.unidades.values.any((u) => u.tarefa == Tarefa.construir && u.alvo == o.id))) {
+      return Conselho.obraParada;
+    }
+    bool paga(TipoPredio t) => m.podePagar(lado, dadosDoPredio[t]!.custo) && m.prediosLiberados.contains(t);
+    // Acabou a comida do mapa: fazenda (uma para cada aldeão que deveria estar na comida).
+    final semComida = m.fonteMaisPerto(lado, Recurso.comida) == null;
+    final fazendas = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.fazenda).length;
+    final querFazendas = (m.aldeoesDe(lado).length * (m.pesos[lado]![Recurso.comida]! + 0.05)).ceil();
+    if (semComida && fazendas < querFazendas && paga(TipoPredio.fazenda) && obras.isEmpty) return Conselho.fazenda;
+    if (m.aldeoesDe(lado).any(m.ocioso) && Recurso.values.any((r) => m.fonteMaisPerto(lado, r) != null)) {
+      return Conselho.aldeoesParados;
+    }
+    final pop = m.populacao(lado), limite = m.limitePopulacao(lado);
+    final casaEmObra = obras.any((p) => p.tipo == TipoPredio.casa);
+    if (pop >= limite - 1 && limite < populacaoMaxima && !casaEmObra && paga(TipoPredio.casa)) {
+      return Conselho.casa;
+    }
+    final aldeoes = m.aldeoesDe(lado).length + centro.fila.length;
+    if (aldeoes < aldeoesAlvo && centro.fila.isEmpty && pop < limite && m.recurso(lado, Recurso.comida) >= 50) {
+      return Conselho.aldeao;
+    }
+    final quartel = m.prediosDe(lado).any((p) => p.tipo == TipoPredio.quartel);
+    final precisaExercito = m.objetivo != Objetivo.juntar || m.lados.length > 1;
+    if (!quartel && precisaExercito && paga(TipoPredio.quartel) && obras.isEmpty) {
+      return Conselho.quartel;
+    }
+    final q = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.quartel && p.pronto).firstOrNull;
+    final podeTreinar = q != null && q.fila.length < 2 && melhorSoldado(m, q) != null;
+    if (precisaExercito && podeTreinar && soldados.length < 4 + m.lados.length) return Conselho.treinar;
+    if (m.objetivo == Objetivo.juntar) {
+      for (final e in m.meta.entries) {
+        if (m.coletado[lado]![e.key]! < e.value && m.oficios(lado)[e.key]! < 3) {
+          return e.key == Recurso.ouro ? Conselho.ouro : Conselho.juntar;
+        }
+      }
+    }
+    final paraAtacar = exercitoParaAtacar(m);
+    if (m.objetivo == Objetivo.destruir && soldados.length >= paraAtacar) {
+      final emCasa = soldados.where((s) => s.tarefa != Tarefa.atacarMovendo && s.tarefa != Tarefa.atacar);
+      if (emCasa.length >= paraAtacar ~/ 2) return Conselho.atacar;
+    }
+    if (podeTreinar) return Conselho.treinar;
+    if (m.objetivo == Objetivo.juntar) return Conselho.juntar;
+    return Conselho.tudoCerto;
+  }
+
+  /// Soldado que dá para pagar agora (o mais forte liberado).
+  TipoUnidade? melhorSoldado(Mundo m, Predio quartel) {
+    const ordem = [TipoUnidade.cavaleiro, TipoUnidade.arqueiro, TipoUnidade.guerreiro];
+    final tipos = ordem.where((t) => m.unidadesLiberadas.contains(t)).toList();
+    // Mistura arqueiros com quem luta de perto.
+    final arqueiros = m.soldadosDe(lado).where((s) => s.tipo == TipoUnidade.arqueiro).length;
+    final perto = m.soldadosDe(lado).length - arqueiros;
+    if (arqueiros > perto) tipos.remove(TipoUnidade.arqueiro);
+    if (m.objetivo == Objetivo.destruir &&
+        m.unidadesLiberadas.contains(TipoUnidade.catapulta) &&
+        m.soldadosDe(lado).where((s) => s.tipo == TipoUnidade.catapulta).length < 2 &&
+        m.soldadosDe(lado).length >= 6) {
+      tipos.insert(0, TipoUnidade.catapulta);
+    }
+    for (final t in tipos) {
+      if (m.podePagar(lado, dadosDaUnidade[t]!.custo)) return t;
+    }
+    return null;
+  }
+
+  /// Faz o que aconselhou. Devolve onde aconteceu (para a tela mostrar), se der.
+  Point<double>? fazer(Mundo m, Conselho c) {
+    final centro = m.centroDe(lado);
+    if (centro == null) return null;
+    switch (c) {
+      case Conselho.defender:
+        final invasor = m.unidades.values
+            .where((u) => u.lado != lado && m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 6))
+            .firstOrNull;
+        if (invasor == null) return null;
+        m.moverPara(m.soldadosDe(lado).map((s) => s.id).toList(), invasor.x, invasor.y, atacando: true);
+        return Point(invasor.x, invasor.y);
+      case Conselho.obraParada:
+        for (final o in m.prediosDe(lado).where((p) => !p.pronto)) {
+          if (m.unidades.values.any((u) => u.tarefa == Tarefa.construir && u.alvo == o.id)) continue;
+          final quem = m.aldeaoMaisPerto(lado, o.cx, o.cy, menos: Recurso.comida);
+          if (quem != null) m.mandar([quem.id], o.id);
+          return Point(o.cx, o.cy);
+        }
+        return null;
+      case Conselho.aldeoesParados:
+        final parados = m.aldeoesDe(lado).where(m.ocioso).toList();
+        for (final _ in parados) {
+          final r = recursoQueFalta(m);
+          if (!m.aldeaoPara(lado, r)) {
+            for (final outro in Recurso.values) {
+              if (outro != r && m.pesos[lado]![outro]! > 0 && m.aldeaoPara(lado, outro)) break;
+            }
+          }
+        }
+        return parados.isEmpty ? null : Point(parados.first.x, parados.first.y);
+      case Conselho.casa || Conselho.quartel || Conselho.fazenda:
+        final tipo = switch (c) {
+          Conselho.casa => TipoPredio.casa,
+          Conselho.quartel => TipoPredio.quartel,
+          _ => TipoPredio.fazenda,
+        };
+        final p = m.lugarPara(lado, tipo);
+        if (p == null) return null;
+        final quem = m.aldeaoMaisPerto(lado, p.x + 1.0, p.y + 1.0, menos: Recurso.comida);
+        final feito = m.construir(lado, tipo, p.x, p.y, construtores: [?quem?.id]);
+        return feito == null ? null : Point(feito.cx, feito.cy);
+      case Conselho.aldeao:
+        m.treinar(centro.id, TipoUnidade.aldeao);
+        return Point(centro.cx, centro.cy);
+      case Conselho.ouro:
+        m.aldeaoPara(lado, Recurso.ouro);
+        return null;
+      case Conselho.juntar:
+        final falta = m.meta.entries.where((e) => m.coletado[lado]![e.key]! < e.value).firstOrNull;
+        m.aldeaoPara(lado, falta?.key ?? recursoQueFalta(m));
+        return null;
+      case Conselho.treinar:
+        final q = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.quartel && p.pronto).firstOrNull;
+        if (q == null) return null;
+        final t = melhorSoldado(m, q);
+        if (t != null) m.treinar(q.id, t);
+        return Point(q.cx, q.cy);
+      case Conselho.atacar:
+        m.atacarBase(lado);
+        return null;
+      case Conselho.tudoCerto:
+        return null;
+    }
+  }
+
+  /// Atualiza os pesos do jogador (ouro só quando serve para algo) e diz o que falta.
+  Recurso recursoQueFalta(Mundo m) {
+    ajustarPesos(m);
+    return m.recursoQueFalta(lado);
+  }
+
+  static void ajustarPesos(Mundo m) {
+    final ouro = m.unidadesLiberadas.any(
+      (t) => t != TipoUnidade.aldeao && t != TipoUnidade.guerreiro && dadosDaUnidade[t]!.custo.ouro > 0,
+    );
+    final peso = {Recurso.comida: 0.45, Recurso.madeira: 0.38, Recurso.ouro: ouro ? 0.22 : 0.0};
+    if (m.objetivo == Objetivo.juntar) {
+      for (final e in m.meta.entries) {
+        if (m.coletado[lado]![e.key]! < e.value) peso[e.key] = peso[e.key]! + 0.3;
+      }
+    }
+    m.pesos[lado] = peso;
+  }
+}

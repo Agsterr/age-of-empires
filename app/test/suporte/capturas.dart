@@ -8,9 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reinos_max/app.dart';
 import 'package:reinos_max/jogo/fases.dart';
-import 'package:reinos_max/jogo/mapa.dart';
-import 'package:reinos_max/jogo/partida.dart';
-import 'package:reinos_max/jogo/robo.dart';
+import 'package:reinos_max/jogo/mundo.dart';
 import 'package:reinos_max/servicos/anuncios.dart';
 import 'package:reinos_max/servicos/progresso.dart';
 import 'package:reinos_max/servicos/servicos.dart';
@@ -19,7 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Salva PNG só com `--dart-define=CAPTURAS=true` (veja docs/TELAS.md).
 const salvarCapturas = bool.fromEnvironment('CAPTURAS');
 
-final _raiz = GlobalKey();
+final chaveRaiz = GlobalKey();
 
 /// Carrega a fonte do jogo e os ícones de verdade (sem isso o teste mostra caixinhas).
 Future<void> carregarFontes() async {
@@ -99,7 +97,7 @@ void telaDeCelular(WidgetTester tester, {Size tamanho = const Size(360, 780), do
 
 /// O app inteiro (ou uma tela), envolto para poder virar imagem.
 Widget appDeTeste(Servicos servicos, {Widget? tela}) => RepaintBoundary(
-  key: _raiz,
+  key: chaveRaiz,
   child: ReinosApp(servicos: servicos, home: tela),
 );
 
@@ -113,7 +111,7 @@ Future<void> esperar(WidgetTester tester, [int ms = 900]) async {
 Future<void> capturar(WidgetTester tester, String nome, {String pasta = '../docs/telas'}) async {
   if (!salvarCapturas) return;
   await tester.runAsync(() async {
-    final caixa = _raiz.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final caixa = chaveRaiz.currentContext!.findRenderObject()! as RenderRepaintBoundary;
     final imagem = await caixa.toImage(pixelRatio: tester.view.devicePixelRatio);
     final png = await imagem.toByteData(format: ui.ImageByteFormat.png);
     File('$pasta/$nome.png')
@@ -122,34 +120,22 @@ Future<void> capturar(WidgetTester tester, String nome, {String pasta = '../docs
   });
 }
 
-/// Uma partida no meio: robôs jogam [turnos] turnos dos dois lados (sempre igual).
-Partida partidaDeExemplo(Fase fase, {int turnos = 3, int nivelJogador = 3}) {
-  final p = fase.nova();
-  final sorte = Random(4);
-  final eu = Robo(nivelJogador, sorte: sorte);
-  final ia = Robo(fase.nivelIa, sorte: sorte);
-  while (p.emAndamento && p.turno <= turnos) {
-    final robo = p.vez == Dono.jogador ? eu : ia;
-    for (var i = 0; i < 200; i++) {
-      final a = robo.proxima(p, p.vez);
-      if (a == null || p.aplicar(a) == null || !p.emAndamento) break;
-    }
-    p.passarVez();
+/// Uma partida já andando: o piloto automático joga [segundos] pelo jogador (sempre igual).
+Jogo jogoDeExemplo(Fase fase, {double segundos = 120}) {
+  final j = fase.nova();
+  final piloto = PilotoAutomatico();
+  while (j.mundo.tempo < segundos && j.mundo.fim == Fim.emAndamento) {
+    piloto.passo(j.mundo, 0.1);
+    j.passo(0.1);
   }
-  return p;
+  return j;
 }
 
-/// Joga como robô até o fim (vitória ou derrota).
-void jogarAteOFim(Partida p, Fase fase, {int nivelJogador = 3, int semente = 1}) {
-  final sorte = Random(semente);
-  final eu = Robo(nivelJogador, sorte: sorte);
-  final ia = Robo(fase.nivelIa, sorte: sorte);
-  while (p.emAndamento && p.turno < 80) {
-    final robo = p.vez == Dono.jogador ? eu : ia;
-    for (var i = 0; i < 200; i++) {
-      final a = robo.proxima(p, p.vez);
-      if (a == null || p.aplicar(a) == null || !p.emAndamento) break;
-    }
-    if (p.emAndamento) p.passarVez();
+/// Joga a fase até acabar (ou o limite de tempo).
+void jogarAteOFim(Jogo j, {double limite = 1500}) {
+  final piloto = PilotoAutomatico();
+  while (j.mundo.tempo < limite && j.mundo.fim == Fim.emAndamento) {
+    piloto.passo(j.mundo, 0.1);
+    j.passo(0.1);
   }
 }

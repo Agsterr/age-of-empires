@@ -246,74 +246,26 @@ abstract class Textos {
   /// No description provided for @eraPedraTexto.
   ///
   /// In pt, this message translates to:
-  /// **'Cabanas, lanças e muita coragem. Aqui você aprende o básico.'**
+  /// **'Cabanas, lanças e muita coragem. Aqui você aprende o básico: aldeões, casas e guerreiros.'**
   String get eraPedraTexto;
 
   /// No description provided for @eraBronzeTexto.
   ///
   /// In pt, this message translates to:
-  /// **'Bem-vindo ao deserto! O Reino Vermelho ficou mais esperto: agora ele treina e protege o castelo.'**
+  /// **'Bem-vindo ao deserto! Chegaram os cavaleiros, rápidos e fortes contra arqueiros.'**
   String get eraBronzeTexto;
 
   /// No description provided for @eraMedievalTexto.
   ///
   /// In pt, this message translates to:
-  /// **'Castelos com torres e muralhas! Logo um segundo reino vai entrar na guerra.'**
+  /// **'Castelos, catapultas e dois reinos inimigos ao mesmo tempo. Cuide bem da sua vila!'**
   String get eraMedievalTexto;
 
   /// No description provided for @eraImperialTexto.
   ///
   /// In pt, this message translates to:
-  /// **'A neve chegou e os mapas são enormes. Mostre que você é o maior imperador!'**
+  /// **'A neve chegou e os inimigos estão mais espertos do que nunca. Mostre que você é o maior imperador!'**
   String get eraImperialTexto;
-
-  /// No description provided for @reinoAzul.
-  ///
-  /// In pt, this message translates to:
-  /// **'Reino Azul'**
-  String get reinoAzul;
-
-  /// No description provided for @reinoVermelho.
-  ///
-  /// In pt, this message translates to:
-  /// **'Reino Vermelho'**
-  String get reinoVermelho;
-
-  /// No description provided for @reinoLaranja.
-  ///
-  /// In pt, this message translates to:
-  /// **'Reino Laranja'**
-  String get reinoLaranja;
-
-  /// No description provided for @neutro.
-  ///
-  /// In pt, this message translates to:
-  /// **'Ninguém'**
-  String get neutro;
-
-  /// No description provided for @aldeia.
-  ///
-  /// In pt, this message translates to:
-  /// **'Aldeia'**
-  String get aldeia;
-
-  /// No description provided for @fazenda.
-  ///
-  /// In pt, this message translates to:
-  /// **'Fazenda'**
-  String get fazenda;
-
-  /// No description provided for @castelo.
-  ///
-  /// In pt, this message translates to:
-  /// **'Castelo'**
-  String get castelo;
-
-  /// No description provided for @poder.
-  ///
-  /// In pt, this message translates to:
-  /// **'Poder'**
-  String get poder;
 
   /// No description provided for @pausa.
   ///
@@ -339,119 +291,65 @@ abstract class Textos {
   /// **'Sair para as fases'**
   String get sairDaFase;
 
-  /// No description provided for @turnoMeta.
+  /// No description provided for @comida.
   ///
   /// In pt, this message translates to:
-  /// **'Turno {turno} · 3 estrelas até o {meta}'**
-  String turnoMeta(int turno, int meta);
+  /// **'Comida'**
+  String get comida;
 
-  /// No description provided for @vezDe.
+  /// No description provided for @madeira.
   ///
   /// In pt, this message translates to:
-  /// **'Vez do {reino}…'**
-  String vezDe(String reino);
+  /// **'Madeira'**
+  String get madeira;
 
-  /// No description provided for @reinoCaiu.
+  /// No description provided for @ouro.
   ///
   /// In pt, this message translates to:
-  /// **'O castelo do {reino} caiu!'**
-  String reinoCaiu(String reino);
+  /// **'Ouro'**
+  String get ouro;
 
-  /// No description provided for @toqueNoSeu.
+  /// No description provided for @populacao.
   ///
   /// In pt, this message translates to:
-  /// **'Toque num território seu (azul) para escolher.'**
-  String get toqueNoSeu;
+  /// **'População'**
+  String get populacao;
 
-  /// No description provided for @toqueVizinho.
+  /// No description provided for @aldeoes.
   ///
   /// In pt, this message translates to:
-  /// **'Toque num vizinho. Selo verde: você vence. Vermelho: não vence.'**
-  String get toqueVizinho;
+  /// **'Aldeões (toque + para mandar mais)'**
+  String get aldeoes;
 
-  /// No description provided for @descansando.
+  /// No description provided for @parados.
   ///
   /// In pt, this message translates to:
-  /// **'Já agiu neste turno: descansa até o próximo.'**
-  String get descansando;
+  /// **'{n} parados!'**
+  String parados(int n);
 
-  /// No description provided for @infoSeu.
+  /// No description provided for @aldeao.
   ///
   /// In pt, this message translates to:
-  /// **'{tipo} · nível {nivel}'**
-  String infoSeu(String tipo, int nivel);
+  /// **'Aldeão'**
+  String get aldeao;
 
-  /// No description provided for @tropasPorTurno.
+  /// No description provided for @guerreiro.
   ///
   /// In pt, this message translates to:
-  /// **'tropas por turno'**
-  String get tropasPorTurno;
+  /// **'Guerreiro'**
+  String get guerreiro;
 
-  /// No description provided for @ouroPorTurno.
+  /// No description provided for @arqueiro.
   ///
   /// In pt, this message translates to:
-  /// **'ouro por turno'**
-  String get ouroPorTurno;
+  /// **'Arqueiro'**
+  String get arqueiro;
 
-  /// No description provided for @muralha.
+  /// No description provided for @cavaleiro.
   ///
   /// In pt, this message translates to:
-  /// **'de muralha'**
-  String get muralha;
-
-  /// No description provided for @defesa.
-  ///
-  /// In pt, this message translates to:
-  /// **'de defesa'**
-  String get defesa;
-
-  /// No description provided for @tropas.
-  ///
-  /// In pt, this message translates to:
-  /// **'tropas'**
-  String get tropas;
-
-  /// No description provided for @enviarTodas.
-  ///
-  /// In pt, this message translates to:
-  /// **'Todas\n{n}'**
-  String enviarTodas(int n);
-
-  /// No description provided for @enviarMetade.
-  ///
-  /// In pt, this message translates to:
-  /// **'Metade\n{n}'**
-  String enviarMetade(int n);
-
-  /// No description provided for @treinar.
-  ///
-  /// In pt, this message translates to:
-  /// **'Treinar +{n}'**
-  String treinar(int n);
-
-  /// No description provided for @evoluir.
-  ///
-  /// In pt, this message translates to:
-  /// **'Evoluir'**
-  String get evoluir;
-
-  /// No description provided for @nivelMaximo.
-  ///
-  /// In pt, this message translates to:
-  /// **'Nível máx.'**
-  String get nivelMaximo;
-
-  /// No description provided for @conselho.
-  ///
-  /// In pt, this message translates to:
-  /// **'Conselho'**
-  String get conselho;
-
-  /// No description provided for @reforco.
-  ///
-  /// In pt, this message translates to:
-  /// **'Reforço'**
-  String get reforco;
+  /// **'Cavaleiro'**
+  String get cavaleiro;
 
   /// No description provided for @catapulta.
   ///
@@ -459,53 +357,335 @@ abstract class Textos {
   /// **'Catapulta'**
   String get catapulta;
 
-  /// No description provided for @fimDoTurno.
+  /// No description provided for @descAldeao.
   ///
   /// In pt, this message translates to:
-  /// **'Fim do turno'**
-  String get fimDoTurno;
+  /// **'Coleta recursos e constrói.'**
+  String get descAldeao;
 
-  /// No description provided for @reforcoOnde.
+  /// No description provided for @descGuerreiro.
   ///
   /// In pt, this message translates to:
-  /// **'Reforço: toque num território seu.'**
-  String get reforcoOnde;
+  /// **'Luta de perto. Forte contra cavaleiros.'**
+  String get descGuerreiro;
 
-  /// No description provided for @catapultaOnde.
+  /// No description provided for @descArqueiro.
   ///
   /// In pt, this message translates to:
-  /// **'Catapulta: toque num território que não é seu.'**
-  String get catapultaOnde;
+  /// **'Atira de longe. Forte contra guerreiros.'**
+  String get descArqueiro;
 
-  /// No description provided for @conselhoAtacar.
+  /// No description provided for @descCavaleiro.
   ///
   /// In pt, this message translates to:
-  /// **'Conselho do Leo: ataque esta {alvo}!'**
-  String conselhoAtacar(String alvo);
+  /// **'Rápido. Forte contra arqueiros e catapultas.'**
+  String get descCavaleiro;
 
-  /// No description provided for @conselhoMarchar.
+  /// No description provided for @descCatapulta.
   ///
   /// In pt, this message translates to:
-  /// **'Conselho do Leo: leve tropas para esta {alvo}.'**
-  String conselhoMarchar(String alvo);
+  /// **'Derruba prédios de longe.'**
+  String get descCatapulta;
 
-  /// No description provided for @conselhoTreinar.
+  /// No description provided for @centro.
   ///
   /// In pt, this message translates to:
-  /// **'Conselho do Leo: treine tropas aqui (botão Treinar).'**
-  String get conselhoTreinar;
+  /// **'Centro da Vila'**
+  String get centro;
 
-  /// No description provided for @conselhoEvoluir.
+  /// No description provided for @casa.
   ///
   /// In pt, this message translates to:
-  /// **'Conselho do Leo: evolua este território (botão Evoluir).'**
-  String get conselhoEvoluir;
+  /// **'Casa'**
+  String get casa;
 
-  /// No description provided for @conselhoPassar.
+  /// No description provided for @fazenda.
   ///
   /// In pt, this message translates to:
-  /// **'Conselho do Leo: tudo pronto! Toque em Fim do turno.'**
-  String get conselhoPassar;
+  /// **'Fazenda'**
+  String get fazenda;
+
+  /// No description provided for @quartel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quartel'**
+  String get quartel;
+
+  /// No description provided for @torre.
+  ///
+  /// In pt, this message translates to:
+  /// **'Torre'**
+  String get torre;
+
+  /// No description provided for @descCentro.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cria aldeões e guarda os recursos. Atira flechas nos inimigos.'**
+  String get descCentro;
+
+  /// No description provided for @descCasa.
+  ///
+  /// In pt, this message translates to:
+  /// **'+5 de população.'**
+  String get descCasa;
+
+  /// No description provided for @descFazenda.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comida que nunca acaba (1 aldeão trabalha nela).'**
+  String get descFazenda;
+
+  /// No description provided for @descQuartel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Treina soldados.'**
+  String get descQuartel;
+
+  /// No description provided for @descTorre.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atira flechas nos inimigos que chegam perto.'**
+  String get descTorre;
+
+  /// No description provided for @doInimigo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Do inimigo. Toque em Atacar para mandar seu exército.'**
+  String get doInimigo;
+
+  /// No description provided for @construindo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Construindo… {p}%'**
+  String construindo(int p);
+
+  /// No description provided for @construir.
+  ///
+  /// In pt, this message translates to:
+  /// **'Construir'**
+  String get construir;
+
+  /// No description provided for @atacar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atacar!'**
+  String get atacar;
+
+  /// No description provided for @defender.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar para casa'**
+  String get defender;
+
+  /// No description provided for @exercito.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exército'**
+  String get exercito;
+
+  /// No description provided for @cancelar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cancelar'**
+  String get cancelar;
+
+  /// No description provided for @escolhaPredio.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha o que construir.'**
+  String get escolhaPredio;
+
+  /// No description provided for @colocarOnde.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque no mapa onde quer construir, ou use o lugar que brilha.'**
+  String get colocarOnde;
+
+  /// No description provided for @lugarSugerido.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pôr no lugar que brilha'**
+  String get lugarSugerido;
+
+  /// No description provided for @aquiNao.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aqui não dá: escolha um lugar livre perto da sua vila.'**
+  String get aquiNao;
+
+  /// No description provided for @faltaRecurso.
+  ///
+  /// In pt, this message translates to:
+  /// **'Faltam recursos. Mande mais aldeões coletar!'**
+  String get faltaRecurso;
+
+  /// No description provided for @populacaoCheia.
+  ///
+  /// In pt, this message translates to:
+  /// **'População cheia: construa uma casa!'**
+  String get populacaoCheia;
+
+  /// No description provided for @liberaNaFase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Libera na fase {n}.'**
+  String liberaNaFase(int n);
+
+  /// No description provided for @semSoldados.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você ainda não tem soldados. Construa um quartel e treine!'**
+  String get semSoldados;
+
+  /// No description provided for @semAldeao.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum aldeão livre.'**
+  String get semAldeao;
+
+  /// No description provided for @semFonte.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não há {recurso} por perto.'**
+  String semFonte(String recurso);
+
+  /// No description provided for @selecionados.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n} escolhidos'**
+  String selecionados(int n);
+
+  /// No description provided for @dicaAldeaoSelecionado.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque numa árvore, frutas, mina ou obra para mandar.'**
+  String get dicaAldeaoSelecionado;
+
+  /// No description provided for @dicaSoldadoSelecionado.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque no mapa para ir ou num inimigo para atacar.'**
+  String get dicaSoldadoSelecionado;
+
+  /// No description provided for @velocidade.
+  ///
+  /// In pt, this message translates to:
+  /// **'Velocidade'**
+  String get velocidade;
+
+  /// No description provided for @fazer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fazer'**
+  String get fazer;
+
+  /// No description provided for @reforco.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reforço'**
+  String get reforco;
+
+  /// No description provided for @carroca.
+  ///
+  /// In pt, this message translates to:
+  /// **'Carroça'**
+  String get carroca;
+
+  /// No description provided for @objDestruir.
+  ///
+  /// In pt, this message translates to:
+  /// **'Derrube o Centro da Vila inimigo'**
+  String get objDestruir;
+
+  /// No description provided for @objSobreviver.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ondas {atual}/{total} · próxima em {seg}s'**
+  String objSobreviver(int atual, int total, int seg);
+
+  /// No description provided for @objUltimaOnda.
+  ///
+  /// In pt, this message translates to:
+  /// **'Derrote a última onda!'**
+  String get objUltimaOnda;
+
+  /// No description provided for @objJuntar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Colete: {lista}'**
+  String objJuntar(String lista);
+
+  /// No description provided for @cDefender.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inimigos na sua vila! Toque aqui para defender.'**
+  String get cDefender;
+
+  /// No description provided for @cObraParada.
+  ///
+  /// In pt, this message translates to:
+  /// **'Uma obra ficou sem ninguém. Mande um aldeão.'**
+  String get cObraParada;
+
+  /// No description provided for @cAldeoesParados.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tem aldeão parado! Mande trabalhar.'**
+  String get cAldeoesParados;
+
+  /// No description provided for @cCasa.
+  ///
+  /// In pt, this message translates to:
+  /// **'População quase cheia: construa uma casa.'**
+  String get cCasa;
+
+  /// No description provided for @cAldeao.
+  ///
+  /// In pt, this message translates to:
+  /// **'Crie mais aldeões: mais aldeões, mais recursos.'**
+  String get cAldeao;
+
+  /// No description provided for @cQuartel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Construa um quartel para treinar soldados.'**
+  String get cQuartel;
+
+  /// No description provided for @cFazenda.
+  ///
+  /// In pt, this message translates to:
+  /// **'A comida acabou por perto: construa uma fazenda.'**
+  String get cFazenda;
+
+  /// No description provided for @cOuro.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mande aldeões para a mina de ouro.'**
+  String get cOuro;
+
+  /// No description provided for @cTreinar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Treine soldados no quartel.'**
+  String get cTreinar;
+
+  /// No description provided for @cAtacar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Seu exército está forte: hora de atacar!'**
+  String get cAtacar;
+
+  /// No description provided for @cJuntar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mande mais aldeões coletar o que falta.'**
+  String get cJuntar;
+
+  /// No description provided for @cTudoCerto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tudo certo! Continue assim.'**
+  String get cTudoCerto;
 
   /// No description provided for @vitoria.
   ///
@@ -516,20 +696,20 @@ abstract class Textos {
   /// No description provided for @derrota.
   ///
   /// In pt, this message translates to:
-  /// **'O castelo caiu!'**
+  /// **'A vila caiu!'**
   String get derrota;
 
   /// No description provided for @derrotaTexto.
   ///
   /// In pt, this message translates to:
-  /// **'Não desanime: proteja melhor o seu castelo e tente de novo.'**
+  /// **'Não desanime: treine soldados antes e proteja o Centro da Vila.'**
   String get derrotaTexto;
 
-  /// No description provided for @venceuEmTurnos.
+  /// No description provided for @venceuEm.
   ///
   /// In pt, this message translates to:
-  /// **'Venceu em {turnos} turnos (3 estrelas até {meta})'**
-  String venceuEmTurnos(int turnos, int meta);
+  /// **'Venceu em {tempo} (3 estrelas até {meta})'**
+  String venceuEm(String tempo, String meta);
 
   /// No description provided for @dobrarMoedas.
   ///
@@ -558,8 +738,8 @@ abstract class Textos {
   /// No description provided for @segundaChanceTexto.
   ///
   /// In pt, this message translates to:
-  /// **'volta ao começo do turno com +{n} tropas'**
-  String segundaChanceTexto(int n);
+  /// **'a vila volta inteira, com 3 soldados'**
+  String get segundaChanceTexto;
 
   /// No description provided for @tentarDeNovo.
   ///
@@ -582,158 +762,164 @@ abstract class Textos {
   /// No description provided for @tutOlaTexto.
   ///
   /// In pt, this message translates to:
-  /// **'Eu sou o Leo, seu conselheiro. Vou te ensinar a conquistar terras. É fácil!'**
+  /// **'Eu sou o Leo, seu conselheiro. Vou te ensinar a montar uma vila, criar um exército e derrubar o castelo inimigo. É fácil!'**
   String get tutOlaTexto;
 
-  /// No description provided for @tutCasteloTitulo.
+  /// No description provided for @tut1.
   ///
   /// In pt, this message translates to:
-  /// **'Este é o seu castelo'**
-  String get tutCasteloTitulo;
+  /// **'Este é o seu Centro da Vila. Toque nele!'**
+  String get tut1;
 
-  /// No description provided for @tutCasteloTexto.
+  /// No description provided for @tut2.
   ///
   /// In pt, this message translates to:
-  /// **'Azul é a sua cor. O número embaixo são as suas tropas: 10 soldados prontos!'**
-  String get tutCasteloTexto;
+  /// **'Toque em Aldeão para criar mais um (custa comida).'**
+  String get tut2;
 
-  /// No description provided for @tutPasso1.
+  /// No description provided for @tut3.
   ///
   /// In pt, this message translates to:
-  /// **'Toque no seu castelo.'**
-  String get tutPasso1;
+  /// **'Agora toque numa árvore: um aldeão vai cortar madeira.'**
+  String get tut3;
 
-  /// No description provided for @tutPasso2.
+  /// No description provided for @tut4.
   ///
   /// In pt, this message translates to:
-  /// **'Agora toque na aldeia. O selo verde quer dizer que você vence!'**
-  String get tutPasso2;
+  /// **'Toque nas frutinhas vermelhas: um aldeão vai buscar comida.'**
+  String get tut4;
 
-  /// No description provided for @tutPasso3.
+  /// No description provided for @tut5.
   ///
   /// In pt, this message translates to:
-  /// **'Conquistou! Toque em Fim do turno para os outros jogarem.'**
-  String get tutPasso3;
+  /// **'Casas deixam a vila crescer. Toque em Construir e escolha a Casa.'**
+  String get tut5;
 
-  /// No description provided for @tutTurnoTitulo.
+  /// No description provided for @tut6.
   ///
   /// In pt, this message translates to:
-  /// **'Novo turno!'**
-  String get tutTurnoTitulo;
+  /// **'Agora um Quartel, para treinar soldados: Construir e depois Quartel.'**
+  String get tut6;
 
-  /// No description provided for @tutTurnoTexto.
+  /// No description provided for @tut7.
   ///
   /// In pt, this message translates to:
-  /// **'Seus territórios ganharam tropas novas. Para vencer, conquiste o castelo vermelho!'**
-  String get tutTurnoTexto;
+  /// **'Quando o quartel ficar pronto, toque nele.'**
+  String get tut7;
 
-  /// No description provided for @tutPasso4.
+  /// No description provided for @tut8.
   ///
   /// In pt, this message translates to:
-  /// **'Toque na sua aldeia…'**
-  String get tutPasso4;
+  /// **'Treine 4 guerreiros (toque 4 vezes em Guerreiro).'**
+  String get tut8;
 
-  /// No description provided for @tutPasso4b.
+  /// No description provided for @tut9.
   ///
   /// In pt, this message translates to:
-  /// **'…e agora no castelo vermelho!'**
-  String get tutPasso4b;
+  /// **'Exército pronto! Toque em Atacar!'**
+  String get tut9;
 
-  /// No description provided for @novTreinarTitulo.
+  /// No description provided for @tut10.
   ///
   /// In pt, this message translates to:
-  /// **'Ouro!'**
-  String get novTreinarTitulo;
+  /// **'Seus guerreiros vão derrubar o castelo vermelho. Vamos!'**
+  String get tut10;
 
-  /// No description provided for @novTreinarTexto.
-  ///
-  /// In pt, this message translates to:
-  /// **'Todo turno você ganha ouro. Escolha um território seu e toque em Treinar: +{tropas} tropas por {ouro} de ouro.'**
-  String novTreinarTexto(int tropas, int ouro);
-
-  /// No description provided for @novConselhoTitulo.
-  ///
-  /// In pt, this message translates to:
-  /// **'Na dúvida, me chame!'**
-  String get novConselhoTitulo;
-
-  /// No description provided for @novConselhoTexto.
-  ///
-  /// In pt, this message translates to:
-  /// **'Toque em Conselho e eu mostro a melhor jogada.'**
-  String get novConselhoTexto;
-
-  /// No description provided for @novFazendasTitulo.
+  /// No description provided for @novFazendaTitulo.
   ///
   /// In pt, this message translates to:
   /// **'Fazendas'**
-  String get novFazendasTitulo;
+  String get novFazendaTitulo;
 
-  /// No description provided for @novFazendasTexto.
+  /// No description provided for @novFazendaTexto.
   ///
   /// In pt, this message translates to:
-  /// **'Fazendas não fazem tropas, mas dão 3 de ouro por turno. Conquiste fazendas para treinar mais!'**
-  String get novFazendasTexto;
+  /// **'As frutinhas acabam. Construa fazendas: elas dão comida para sempre!'**
+  String get novFazendaTexto;
 
-  /// No description provided for @novEvoluirTitulo.
+  /// No description provided for @novJuntarTitulo.
   ///
   /// In pt, this message translates to:
-  /// **'Evoluir'**
-  String get novEvoluirTitulo;
+  /// **'Missão: coletar'**
+  String get novJuntarTitulo;
 
-  /// No description provided for @novEvoluirTexto.
+  /// No description provided for @novJuntarTexto.
   ///
   /// In pt, this message translates to:
-  /// **'Escolha um território seu e toque em Evoluir. Cada nível dá +1 tropa, +1 ouro por turno e +1 de muralha.'**
-  String get novEvoluirTexto;
+  /// **'Nesta fase você vence coletando os recursos que aparecem lá em cima. Mande muitos aldeões trabalhar!'**
+  String get novJuntarTexto;
 
-  /// No description provided for @novPoderesTitulo.
+  /// No description provided for @novTorreTitulo.
   ///
   /// In pt, this message translates to:
-  /// **'Poderes!'**
-  String get novPoderesTitulo;
+  /// **'Torres'**
+  String get novTorreTitulo;
 
-  /// No description provided for @novPoderesTexto.
+  /// No description provided for @novTorreTexto.
   ///
   /// In pt, this message translates to:
-  /// **'Reforço: +{n} tropas num território seu. Catapulta: derruba metade das tropas de um inimigo. Ganhe 1 de cada!'**
-  String novPoderesTexto(int n);
+  /// **'Torres atiram flechas sozinhas nos inimigos. Construa perto da sua vila.'**
+  String get novTorreTexto;
 
-  /// No description provided for @novMetadeTitulo.
+  /// No description provided for @novSobreviverTitulo.
   ///
   /// In pt, this message translates to:
-  /// **'Todas ou metade'**
-  String get novMetadeTitulo;
+  /// **'Missão: aguentar'**
+  String get novSobreviverTitulo;
 
-  /// No description provided for @novMetadeTexto.
+  /// No description provided for @novSobreviverTexto.
   ///
   /// In pt, this message translates to:
-  /// **'Com um território escolhido, toque em Metade para mandar só metade das tropas e deixar guarda em casa.'**
-  String get novMetadeTexto;
+  /// **'Ondas de inimigos vão chegar por cima do mapa. Treine soldados e aguente todas!'**
+  String get novSobreviverTexto;
 
-  /// No description provided for @novEspertoTitulo.
+  /// No description provided for @novArqueiroTitulo.
   ///
   /// In pt, this message translates to:
-  /// **'Inimigo mais esperto'**
-  String get novEspertoTitulo;
+  /// **'Arqueiros'**
+  String get novArqueiroTitulo;
 
-  /// No description provided for @novEspertoTexto.
+  /// No description provided for @novArqueiroTexto.
   ///
   /// In pt, this message translates to:
-  /// **'Agora o inimigo treina, protege o castelo e ataca o que estiver fraco. Deixe guarda no seu castelo!'**
-  String get novEspertoTexto;
+  /// **'Arqueiros atiram de longe e vencem guerreiros. Precisam de madeira e ouro.'**
+  String get novArqueiroTexto;
 
-  /// No description provided for @novDoisTitulo.
+  /// No description provided for @novCavaleiroTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cavaleiros'**
+  String get novCavaleiroTitulo;
+
+  /// No description provided for @novCavaleiroTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cavaleiros são rápidos e fortes contra arqueiros. Guerreiros são bons contra eles.'**
+  String get novCavaleiroTexto;
+
+  /// No description provided for @novCatapultaTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Catapultas'**
+  String get novCatapultaTitulo;
+
+  /// No description provided for @novCatapultaTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Catapultas derrubam prédios de longe. Proteja-as dos cavaleiros!'**
+  String get novCatapultaTexto;
+
+  /// No description provided for @novDoisInimigosTitulo.
   ///
   /// In pt, this message translates to:
   /// **'Dois inimigos!'**
-  String get novDoisTitulo;
+  String get novDoisInimigosTitulo;
 
-  /// No description provided for @novDoisTexto.
+  /// No description provided for @novDoisInimigosTexto.
   ///
   /// In pt, this message translates to:
-  /// **'O Reino Laranja também quer o mundo. Eles brigam entre si: aproveite!'**
-  String get novDoisTexto;
+  /// **'O Reino Laranja também quer a sua vila. Derrube os dois Centros da Vila!'**
+  String get novDoisInimigosTexto;
 
   /// No description provided for @novImperadorTitulo.
   ///
@@ -744,55 +930,67 @@ abstract class Textos {
   /// No description provided for @novImperadorTexto.
   ///
   /// In pt, this message translates to:
-  /// **'Inteligência máxima: ele junta vários ataques e caça o seu castelo. Proteja-o bem!'**
+  /// **'Inteligência máxima: ele ataca cedo e com exércitos misturados. Defenda-se bem!'**
   String get novImperadorTexto;
+
+  /// No description provided for @novPoderesTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Poderes!'**
+  String get novPoderesTitulo;
+
+  /// No description provided for @novPoderesTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reforço: 3 soldados aparecem na sua vila. Carroça: +100 de cada recurso. Você ganhou 1 de cada!'**
+  String get novPoderesTexto;
 
   /// No description provided for @ajuda1Titulo.
   ///
   /// In pt, this message translates to:
-  /// **'Seu reino'**
+  /// **'Aldeões'**
   String get ajuda1Titulo;
 
   /// No description provided for @ajuda1Texto.
   ///
   /// In pt, this message translates to:
-  /// **'Azul é você. O número embaixo de cada lugar são as tropas. Há castelos, aldeias e fazendas.'**
+  /// **'Aldeões coletam comida (frutas e fazendas), madeira (árvores) e ouro (minas). Toque num recurso e um aldeão vai buscar.'**
   String get ajuda1Texto;
 
   /// No description provided for @ajuda2Titulo.
   ///
   /// In pt, this message translates to:
-  /// **'Atacar'**
+  /// **'Construir'**
   String get ajuda2Titulo;
 
   /// No description provided for @ajuda2Texto.
   ///
   /// In pt, this message translates to:
-  /// **'Toque num território seu e depois num vizinho. Vence quem tem mais tropas (o castelo tem +2 de muralha). Selo verde = vitória.'**
+  /// **'Toque em Construir, escolha o prédio e toque no mapa. Casas aumentam a população; o quartel treina soldados.'**
   String get ajuda2Texto;
 
   /// No description provided for @ajuda3Titulo.
   ///
   /// In pt, this message translates to:
-  /// **'Ouro'**
+  /// **'Exército'**
   String get ajuda3Titulo;
 
   /// No description provided for @ajuda3Texto.
   ///
   /// In pt, this message translates to:
-  /// **'Todo turno você ganha ouro. Treinar dá +{tropas} tropas por {ouro} de ouro. Evoluir deixa o lugar mais forte (as estrelinhas).'**
-  String ajuda3Texto(int tropas, int ouro);
+  /// **'Toque no quartel para treinar. Guerreiro vence cavaleiro, cavaleiro vence arqueiro, arqueiro vence guerreiro.'**
+  String get ajuda3Texto;
 
   /// No description provided for @ajuda4Titulo.
   ///
   /// In pt, this message translates to:
-  /// **'Fim do turno'**
+  /// **'Atacar'**
   String get ajuda4Titulo;
 
   /// No description provided for @ajuda4Texto.
   ///
   /// In pt, this message translates to:
-  /// **'Cada território age uma vez por turno (quem marchou descansa: zz). No fim do turno todos ganham tropas e os inimigos jogam.'**
+  /// **'Toque em Atacar! e todo o exército vai até o inimigo. Ou toque num soldado e depois num inimigo.'**
   String get ajuda4Texto;
 
   /// No description provided for @ajuda5Titulo.
@@ -804,7 +1002,7 @@ abstract class Textos {
   /// No description provided for @ajuda5Texto.
   ///
   /// In pt, this message translates to:
-  /// **'Conquiste os castelos inimigos. Vença rápido para ganhar 3 estrelas. Na dúvida, toque em Conselho.'**
+  /// **'Cumpra a missão lá em cima. Vença rápido para 3 estrelas. Na dúvida, toque no balão do Leo: ele faz por você!'**
   String get ajuda5Texto;
 
   /// No description provided for @proximo.
@@ -852,14 +1050,14 @@ abstract class Textos {
   /// No description provided for @reforcoTexto.
   ///
   /// In pt, this message translates to:
-  /// **'+{n} tropas num território seu, na hora.'**
-  String reforcoTexto(int n);
+  /// **'3 soldados aparecem na sua vila, na hora.'**
+  String get reforcoTexto;
 
-  /// No description provided for @catapultaTexto.
+  /// No description provided for @carrocaTexto.
   ///
   /// In pt, this message translates to:
-  /// **'Derruba metade das tropas de um inimigo.'**
-  String get catapultaTexto;
+  /// **'+100 de comida, madeira e ouro.'**
+  String get carrocaTexto;
 
   /// No description provided for @moedasGratis.
   ///

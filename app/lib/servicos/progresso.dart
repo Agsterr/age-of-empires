@@ -23,7 +23,7 @@ class Progresso {
 
   int get moedas => _prefs.getInt('moedas') ?? 60;
   int get reforcos => _prefs.getInt('reforco') ?? 1;
-  int get catapultas => _prefs.getInt('catapulta') ?? 1;
+  int get carrocas => _prefs.getInt('carroca') ?? 1;
 
   /// Fases jogadas (vencidas ou perdidas): usado para espaçar os anúncios grandes.
   int get rodadas => _prefs.getInt('rodadas') ?? 0;
@@ -59,7 +59,7 @@ class Progresso {
   }
 
   Future<void> somarReforco(int n) => _prefs.setInt('reforco', reforcos + n);
-  Future<void> somarCatapulta(int n) => _prefs.setInt('catapulta', catapultas + n);
+  Future<void> somarCarroca(int n) => _prefs.setInt('carroca', carrocas + n);
 
   Future<void> abrirBau(int dia) => _prefs.setInt('bauAberto', dia);
 

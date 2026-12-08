@@ -2,7 +2,7 @@ name: reinos_max
 description: "Reinos Max: conquiste territórios, era por era"
 publish_to: 'none'
 # O número depois do + é trocado pelo CI a cada envio (versionCode). Suba o nome (1.0.0) a cada versão grande.
-version: 1.0.0+1
+version: 1.1.0+1
 
 environment:
   sdk: ^3.14.0

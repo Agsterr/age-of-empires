@@ -1,0 +1,625 @@
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../jogo/fases.dart';
+import '../jogo/mundo.dart';
+import '../tema.dart';
+import 'predios.dart';
+
+/// Converte casas do mapa em pixels da tela (o mapa inteiro cabe na área, centralizado).
+class Disposicao {
+  Disposicao(Size tamanho, this.largura, this.altura) {
+    escala = min(tamanho.width / largura, tamanho.height / altura);
+    origem = Offset((tamanho.width - largura * escala) / 2, (tamanho.height - altura * escala) / 2);
+  }
+
+  final int largura, altura;
+  late final double escala;
+  late final Offset origem;
+
+  Offset tela(double x, double y) => origem + Offset(x * escala, y * escala);
+  Offset casa(Offset p) => (p - origem) / escala;
+  Rect retangulo(int x, int y, int tamanho) =>
+      Rect.fromLTWH(origem.dx + x * escala, origem.dy + y * escala, tamanho * escala, tamanho * escala);
+}
+
+/// Toque que aparece por um instante (onde o jogador mandou alguém ir).
+class Marca {
+  Marca(this.x, this.y, this.cor, this.nasceu);
+  final double x, y;
+  final Color cor;
+  final double nasceu;
+}
+
+/// O mapa da partida, desenhado a cada quadro.
+class Campo extends StatelessWidget {
+  const Campo({
+    super.key,
+    required this.mundo,
+    required this.era,
+    required this.relogio,
+    this.selecionadas = const {},
+    this.predioSelecionado,
+    this.fantasma,
+    this.sugestao,
+    this.dedo,
+    this.marcas = const [],
+  });
+
+  final Mundo mundo;
+  final Era era;
+
+  /// Tempo em segundos (anima andar, ferramentas e o dedo). Redesenha quando muda.
+  final ValueNotifier<double> relogio;
+  final Set<int> selecionadas;
+  final int? predioSelecionado;
+
+  /// Prédio sendo posicionado: tipo, casa e se pode.
+  final (TipoPredio, int, int, bool)? fantasma;
+
+  /// Lugar sugerido para o prédio (brilha).
+  final (TipoPredio, int, int)? sugestao;
+
+  /// Mãozinha do tutorial, em casas do mapa.
+  final Offset? dedo;
+  final List<Marca> marcas;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size.infinite, painter: _Pintor(this));
+}
+
+class _Pintor extends CustomPainter {
+  _Pintor(this.c) : super(repaint: c.relogio);
+  final Campo c;
+
+  static final Map<(int, Era), _Chao> _chaos = {};
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final m = c.mundo;
+    final d = Disposicao(size, m.largura, m.altura);
+    final t = d.escala;
+    final agora = c.relogio.value;
+    final mapa = Rect.fromLTWH(d.origem.dx, d.origem.dy, m.largura * t, m.altura * t);
+
+    // Chão.
+    final chao = _chaos.putIfAbsent((m.largura * 1000 + m.altura, c.era), () => _Chao(m.largura, m.altura, c.era));
+    canvas.save();
+    canvas.clipRRect(RRect.fromRectAndRadius(mapa, Radius.circular(t * 0.8)));
+    chao.pintar(canvas, d);
+
+    // Fazendas e marcas no chão primeiro (ficam por baixo de tudo).
+    for (final p in m.predios.values.where((p) => p.tipo == TipoPredio.fazenda)) {
+      pintarPredio(canvas, d.retangulo(p.x, p.y, p.tamanho), p.tipo, p.lado, c.era, obra: p.obra);
+      if (p.id == c.predioSelecionado) _anelPredio(canvas, d.retangulo(p.x, p.y, p.tamanho), t);
+    }
+    final sug = c.sugestao;
+    if (sug != null) {
+      final r = d.retangulo(sug.$2, sug.$3, dadosDoPredio[sug.$1]!.tamanho);
+      final brilho = 0.35 + 0.3 * sin(agora * 5);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(r.deflate(2), Radius.circular(t * 0.2)),
+        Paint()..color = Cores.ouro.withValues(alpha: brilho),
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(r.deflate(2), Radius.circular(t * 0.2)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5
+          ..color = Colors.white,
+      );
+    }
+    for (final mk in c.marcas) {
+      final idade = (agora - mk.nasceu) / 0.7;
+      if (idade < 0 || idade > 1) continue;
+      final centro = d.tela(mk.x, mk.y);
+      canvas.drawCircle(
+        centro,
+        t * (0.25 + idade * 0.6),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3 * (1 - idade) + 1
+          ..color = mk.cor.withValues(alpha: 1 - idade),
+      );
+    }
+    // Anéis de seleção no chão.
+    for (final id in c.selecionadas) {
+      final u = m.unidades[id];
+      if (u == null) continue;
+      canvas.drawOval(
+        Rect.fromCenter(center: d.tela(u.x, u.y + 0.22), width: t * 0.95, height: t * 0.45),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = Colors.white,
+      );
+    }
+
+    // Tudo que tem altura, de trás para a frente.
+    final coisas = <(double, void Function())>[];
+    for (final f in m.fontes.values) {
+      coisas.add((f.y + 0.9, () => _fonte(canvas, d, f, agora)));
+    }
+    for (final p in m.predios.values.where((p) => p.tipo != TipoPredio.fazenda)) {
+      coisas.add((
+        p.y + p.tamanho - 0.05,
+        () {
+          final r = d.retangulo(p.x, p.y, p.tamanho);
+          pintarPredio(canvas, r, p.tipo, p.lado, c.era, obra: p.obra);
+          if (p.id == c.predioSelecionado) _anelPredio(canvas, r, t);
+        },
+      ));
+    }
+    for (final u in m.unidades.values) {
+      coisas.add((u.y + 0.3, () => pintarUnidade(canvas, d.tela(u.x, u.y), t, u, agora)));
+    }
+    coisas.sort((a, b) => a.$1.compareTo(b.$1));
+    for (final (_, pintar) in coisas) {
+      pintar();
+    }
+
+    // Barras de vida e da obra/fila por cima.
+    for (final p in m.predios.values) {
+      final r = d.retangulo(p.x, p.y, p.tamanho);
+      if (!p.pronto) {
+        _barra(
+          canvas,
+          Rect.fromLTWH(r.left + t * 0.15, r.top - t * 0.05, r.width - t * 0.3, max(4, t * 0.16)),
+          p.obra,
+          Cores.ouro,
+        );
+      } else if (p.vida < p.dados.vida) {
+        _barra(
+          canvas,
+          Rect.fromLTWH(r.left + t * 0.15, r.top - t * 0.05, r.width - t * 0.3, max(4, t * 0.16)),
+          p.vida / p.dados.vida,
+          p.lado.cor,
+        );
+      }
+      if (p.fila.isNotEmpty && p.lado == Lado.jogador) {
+        _barra(
+          canvas,
+          Rect.fromLTWH(r.left + t * 0.15, r.bottom - t * 0.1, r.width - t * 0.3, max(4, t * 0.14)),
+          p.progressoFila,
+          Cores.menta,
+        );
+      }
+    }
+    for (final u in m.unidades.values) {
+      if (u.vida >= u.dados.vida) continue;
+      final p = d.tela(u.x, u.y);
+      _barra(
+        canvas,
+        Rect.fromCenter(center: p.translate(0, -t * 0.78), width: t * 0.8, height: max(3, t * 0.12)),
+        u.vida / u.dados.vida,
+        u.lado.cor,
+      );
+    }
+
+    // Flechas e pedras.
+    for (final pr in m.projeteis) {
+      final k = pr.t / pr.duracao;
+      final a = d.tela(pr.x0, pr.y0), b = d.tela(pr.x1, pr.y1);
+      final p = Offset.lerp(a, b, k)!.translate(0, -sin(k * pi) * t * 0.6);
+      if (pr.pedra) {
+        canvas.drawCircle(p, t * 0.16, Paint()..color = const Color(0xFF6B6B6B));
+      } else {
+        final dir = (b - a);
+        final n = dir / max(1, dir.distance);
+        canvas.drawLine(
+          p - n * t * 0.3,
+          p,
+          Paint()
+            ..color = const Color(0xFF4A3420)
+            ..strokeWidth = max(1.2, t * 0.06),
+        );
+      }
+    }
+
+    // Prédio sendo posicionado.
+    final f = c.fantasma;
+    if (f != null) {
+      final r = d.retangulo(f.$2, f.$3, dadosDoPredio[f.$1]!.tamanho);
+      canvas.saveLayer(r.inflate(t), Paint()..color = const Color(0xB0FFFFFF));
+      pintarPredio(canvas, r, f.$1, Lado.jogador, c.era);
+      canvas.restore();
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(r, Radius.circular(t * 0.15)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = f.$4 ? Cores.menta : Cores.rosa,
+      );
+    }
+    canvas.restore();
+
+    // Borda do mapa.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(mapa, Radius.circular(t * 0.8)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..color = const Color(0x66FFFFFF),
+    );
+
+    final dedo = c.dedo;
+    if (dedo != null) pintarDedo(canvas, d.tela(dedo.dx, dedo.dy), t, agora);
+  }
+
+  void _anelPredio(Canvas canvas, Rect r, double t) {
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(r.inflate(2), Radius.circular(t * 0.2)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..color = Colors.white,
+    );
+  }
+
+  void _barra(Canvas canvas, Rect r, double v, Color cor) {
+    final rr = RRect.fromRectAndRadius(r, Radius.circular(r.height / 2));
+    canvas.drawRRect(rr, Paint()..color = const Color(0xAA000000));
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(r.left + 1, r.top + 1, max(0, (r.width - 2) * v.clamp(0, 1)), r.height - 2),
+        Radius.circular(r.height / 2),
+      ),
+      Paint()..color = cor,
+    );
+  }
+
+  void _fonte(Canvas canvas, Disposicao d, Fonte f, double agora) {
+    final t = d.escala;
+    final base = d.tela(f.cx, f.y + 0.95);
+    final cheio = (f.quantidade / f.tipo.quantidade).clamp(0.0, 1.0);
+    switch (f.tipo) {
+      case TipoFonte.arvore:
+        pintarArvore(canvas, base, t, c.era, f.x * 31 + f.y * 17);
+      case TipoFonte.frutas:
+        final centro = base.translate(0, -t * 0.32);
+        canvas.drawOval(
+          Rect.fromCenter(center: base.translate(0, -t * 0.05), width: t * 0.9, height: t * 0.25),
+          Paint()..color = const Color(0x33000000),
+        );
+        canvas.drawCircle(centro.translate(-t * 0.18, t * 0.04), t * 0.3, Paint()..color = const Color(0xFF2E9E44));
+        canvas.drawCircle(centro.translate(t * 0.18, t * 0.04), t * 0.3, Paint()..color = const Color(0xFF2E9E44));
+        canvas.drawCircle(centro.translate(0, -t * 0.12), t * 0.32, Paint()..color = const Color(0xFF3DBB55));
+        final n = (cheio * 6).ceil();
+        for (var i = 0; i < n; i++) {
+          final a = i * 2.1 + f.id;
+          final p = centro.translate(cos(a) * t * 0.24, sin(a) * t * 0.16 - t * 0.04);
+          canvas.drawCircle(p, t * 0.085, Paint()..color = const Color(0xFFE5304F));
+          canvas.drawCircle(p.translate(-t * 0.025, -t * 0.025), t * 0.03, Paint()..color = const Color(0x99FFFFFF));
+        }
+      case TipoFonte.mina:
+        final centro = base.translate(0, -t * 0.3);
+        final pedra = Paint()..color = const Color(0xFF9AA0B5);
+        final sombra = Paint()..color = const Color(0xFF6E7488);
+        canvas.drawOval(
+          Rect.fromCenter(center: centro.translate(0, t * 0.08), width: t * 1.0, height: t * 0.62),
+          sombra,
+        );
+        canvas.drawOval(Rect.fromCenter(center: centro, width: t * 0.9, height: t * 0.56), pedra);
+        final n = max(1, (cheio * 4).ceil());
+        for (var i = 0; i < n; i++) {
+          final a = i * 1.7 + f.id;
+          final p = centro.translate(cos(a) * t * 0.2, sin(a) * t * 0.1);
+          final brilho = 0.75 + 0.25 * sin(agora * 3 + i + f.id);
+          canvas.drawCircle(p, t * 0.11, Paint()..color = Color.lerp(Cores.ouroEscuro, Cores.ouro, brilho)!);
+          canvas.drawCircle(p.translate(-t * 0.03, -t * 0.03), t * 0.035, Paint()..color = Colors.white70);
+        }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Pintor velho) => true;
+}
+
+/// Grama com tufos e flores (sorteados uma vez por mapa e era).
+class _Chao {
+  _Chao(this.largura, this.altura, this.era) {
+    final r = Random(largura * 7 + altura + era.index * 101);
+    for (var i = 0; i < largura * altura ~/ 3; i++) {
+      tufos.add((r.nextDouble() * largura, r.nextDouble() * altura, r.nextInt(5)));
+    }
+  }
+  final int largura, altura;
+  final Era era;
+  final List<(double, double, int)> tufos = [];
+
+  void pintar(Canvas canvas, Disposicao d) {
+    final t = d.escala;
+    final area = Rect.fromLTWH(d.origem.dx, d.origem.dy, largura * t, altura * t);
+    canvas.drawRect(
+      area,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [era.chao[0], era.chao[1], era.chao[2]],
+          stops: const [0, 0.6, 1],
+          radius: 0.9,
+        ).createShader(area),
+    );
+    // Xadrez bem leve (dá noção das casas).
+    final xadrez = Paint()..color = const Color(0x0D000000);
+    for (var x = 0; x < largura; x++) {
+      for (var y = 0; y < altura; y++) {
+        if ((x + y).isEven) canvas.drawRect(d.retangulo(x, y, 1), xadrez);
+      }
+    }
+    final grama = Paint()
+      ..color = Color.lerp(era.chao[2], Colors.black, 0.1)!.withValues(alpha: 0.5)
+      ..strokeWidth = max(1, t * 0.05)
+      ..strokeCap = StrokeCap.round;
+    for (final (x, y, k) in tufos) {
+      final p = d.tela(x, y);
+      if (k == 0) {
+        canvas.drawCircle(p, t * 0.07, Paint()..color = const Color(0xFFFFF3A0));
+      } else if (k == 1) {
+        canvas.drawCircle(p, t * 0.07, Paint()..color = const Color(0xFFFF9EC7));
+      } else {
+        canvas.drawLine(p, p.translate(-t * 0.08, -t * 0.18), grama);
+        canvas.drawLine(p, p.translate(t * 0.02, -t * 0.22), grama);
+        canvas.drawLine(p, p.translate(t * 0.1, -t * 0.16), grama);
+      }
+    }
+  }
+}
+
+/// Árvore redonda e fofinha (neve no topo na era imperial).
+void pintarArvore(Canvas canvas, Offset base, double t, Era era, int semente) {
+  final copa = switch (era) {
+    Era.pedra => const Color(0xFF1F8F45),
+    Era.bronze => const Color(0xFF4CA83A),
+    Era.medieval => const Color(0xFF178A5A),
+    Era.imperial => const Color(0xFF2F7F6A),
+  };
+  final clara = Color.lerp(copa, Colors.white, 0.25)!;
+  final w = 1 + (semente % 3) * 0.06;
+  canvas.drawOval(
+    Rect.fromCenter(center: base.translate(0, -t * 0.04), width: t * 0.8, height: t * 0.24),
+    Paint()..color = const Color(0x33000000),
+  );
+  canvas.drawRect(
+    Rect.fromLTWH(base.dx - t * 0.08, base.dy - t * 0.45, t * 0.16, t * 0.42),
+    Paint()..color = const Color(0xFF7A4A22),
+  );
+  canvas.drawCircle(base.translate(-t * 0.18, -t * 0.55), t * 0.3 * w, Paint()..color = copa);
+  canvas.drawCircle(base.translate(t * 0.18, -t * 0.55), t * 0.3 * w, Paint()..color = copa);
+  canvas.drawCircle(base.translate(0, -t * 0.82), t * 0.36 * w, Paint()..color = copa);
+  canvas.drawCircle(base.translate(-t * 0.1, -t * 0.9), t * 0.15, Paint()..color = clara);
+  if (era == Era.imperial) {
+    canvas.drawCircle(base.translate(0, -t * 1.0), t * 0.2, Paint()..color = Colors.white);
+  }
+}
+
+/// Aldeão ou soldado em [p] (pés), com [t] = tamanho de uma casa.
+void pintarUnidade(Canvas canvas, Offset p, double t, Unidade u, double agora) {
+  final cor = u.lado.cor;
+  final andando = !u.trabalhando && u.tarefa != Tarefa.parado;
+  final pulo = andando ? (sin(agora * 14 + u.id) * t * 0.05).abs() : 0.0;
+  final balanco = u.trabalhando ? sin(agora * 9 + u.id) : 0.0;
+  final s = u.direcao;
+  final escala = switch (u.tipo) {
+    TipoUnidade.aldeao => 1.15,
+    TipoUnidade.cavaleiro || TipoUnidade.catapulta => 1.45,
+    _ => 1.3,
+  };
+  final k = t * escala;
+  canvas.drawOval(
+    Rect.fromCenter(center: p.translate(0, k * 0.12), width: k * 0.62, height: k * 0.2),
+    Paint()..color = const Color(0x44000000),
+  );
+  final contorno = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = max(1, k * 0.045)
+    ..color = const Color(0x88000000);
+  final pele = Paint()..color = const Color(0xFFF2C49B);
+
+  if (u.tipo == TipoUnidade.catapulta) {
+    final base = Rect.fromCenter(center: p.translate(0, -k * 0.2), width: k * 0.8, height: k * 0.22);
+    canvas.drawRect(base, Paint()..color = const Color(0xFF8B5A2B));
+    canvas.drawRect(base, contorno);
+    for (final dx in [-0.25, 0.25]) {
+      canvas.drawCircle(p.translate(dx * k, -k * 0.05), k * 0.13, Paint()..color = const Color(0xFF4A3420));
+    }
+    final braco = sin(agora * 2 + u.id) * (u.trabalhando ? 0.6 : 0.1);
+    final ombro = p.translate(-s * k * 0.1, -k * 0.3);
+    final ponta = ombro + Offset(s * cos(-1.2 + braco) * k * 0.55, sin(-1.2 + braco) * k * 0.55);
+    canvas.drawLine(
+      ombro,
+      ponta,
+      Paint()
+        ..color = const Color(0xFFB07A3E)
+        ..strokeWidth = k * 0.08,
+    );
+    canvas.drawCircle(ponta, k * 0.09, Paint()..color = const Color(0xFF6B6B6B));
+    canvas.drawRect(
+      Rect.fromCenter(center: p.translate(0, -k * 0.2), width: k * 0.2, height: k * 0.1),
+      Paint()..color = cor,
+    );
+    return;
+  }
+
+  var corpoTopo = p.translate(0, -k * 0.55 - pulo);
+  if (u.tipo == TipoUnidade.cavaleiro) {
+    // Cavalo.
+    final cavalo = Paint()..color = const Color(0xFF8B5A2B);
+    final perna = Paint()
+      ..color = const Color(0xFF5C3A1A)
+      ..strokeWidth = k * 0.07
+      ..strokeCap = StrokeCap.round;
+    final passo = andando ? sin(agora * 14 + u.id) * k * 0.06 : 0.0;
+    for (final dx in [-0.22, 0.22]) {
+      canvas.drawLine(p.translate(dx * k + passo, -k * 0.25 - pulo), p.translate(dx * k - passo, 0), perna);
+    }
+    final corpo = Rect.fromCenter(center: p.translate(0, -k * 0.32 - pulo), width: k * 0.72, height: k * 0.3);
+    canvas.drawOval(corpo, cavalo);
+    canvas.drawOval(corpo, contorno);
+    final cabeca = p.translate(s * k * 0.38, -k * 0.5 - pulo);
+    canvas.drawOval(Rect.fromCenter(center: cabeca, width: k * 0.26, height: k * 0.2), cavalo);
+    canvas.drawRect(
+      Rect.fromCenter(center: p.translate(0, -k * 0.4 - pulo), width: k * 0.3, height: k * 0.08),
+      Paint()..color = cor,
+    );
+    corpoTopo = p.translate(0, -k * 0.82 - pulo);
+  }
+
+  // Corpo (túnica na cor do lado) e cabeça.
+  final corpo = Rect.fromCenter(center: corpoTopo.translate(0, k * 0.16), width: k * 0.4, height: k * 0.38);
+  canvas.drawRRect(RRect.fromRectAndRadius(corpo, Radius.circular(k * 0.14)), Paint()..color = cor);
+  canvas.drawRRect(RRect.fromRectAndRadius(corpo, Radius.circular(k * 0.14)), contorno);
+  final cabeca = corpoTopo.translate(0, -k * 0.12);
+  canvas.drawCircle(cabeca, k * 0.16, pele);
+  canvas.drawCircle(cabeca, k * 0.16, contorno);
+  canvas.drawCircle(cabeca.translate(s * k * 0.06, -k * 0.01), k * 0.025, Paint()..color = const Color(0xFF2A1A0A));
+
+  final mao = corpoTopo.translate(s * k * 0.24, k * 0.16);
+  switch (u.tipo) {
+    case TipoUnidade.aldeao:
+      // Chapéu de palha.
+      canvas.drawOval(
+        Rect.fromCenter(center: cabeca.translate(0, -k * 0.1), width: k * 0.42, height: k * 0.1),
+        Paint()..color = const Color(0xFFE8C46A),
+      );
+      canvas.drawCircle(cabeca.translate(0, -k * 0.14), k * 0.1, Paint()..color = const Color(0xFFE8C46A));
+      final ofi = u.tarefa == Tarefa.construir ? null : u.oficio;
+      _ferramenta(canvas, mao, k, s, balanco, u.tarefa == Tarefa.construir ? 3 : (ofi?.index ?? -1));
+      if (u.cargaQtd > 0 && u.carga != null) {
+        canvas.drawCircle(corpoTopo.translate(-s * k * 0.22, k * 0.08), k * 0.12, Paint()..color = u.carga!.cor);
+        canvas.drawCircle(corpoTopo.translate(-s * k * 0.22, k * 0.08), k * 0.12, contorno);
+      }
+    case TipoUnidade.guerreiro:
+      // Capacete, espada e escudo.
+      canvas.drawArc(
+        Rect.fromCircle(center: cabeca, radius: k * 0.17),
+        pi,
+        pi,
+        true,
+        Paint()..color = const Color(0xFF9CA3AF),
+      );
+      final ang = -0.9 + balanco * 0.9;
+      final ponta = mao + Offset(s * cos(ang) * k * 0.42, sin(ang) * k * 0.42);
+      canvas.drawLine(
+        mao,
+        ponta,
+        Paint()
+          ..color = const Color(0xFFE5E7EB)
+          ..strokeWidth = max(1.5, k * 0.07)
+          ..strokeCap = StrokeCap.round,
+      );
+      final escudo = corpoTopo.translate(-s * k * 0.2, k * 0.18);
+      canvas.drawCircle(escudo, k * 0.14, Paint()..color = Color.lerp(cor, Colors.white, 0.35)!);
+      canvas.drawCircle(escudo, k * 0.14, contorno);
+    case TipoUnidade.arqueiro:
+      // Capuz verde e arco.
+      canvas.drawArc(
+        Rect.fromCircle(center: cabeca, radius: k * 0.18),
+        pi * 0.9,
+        pi * 1.2,
+        true,
+        Paint()..color = const Color(0xFF2F8F4F),
+      );
+      final arco = Rect.fromCenter(center: mao, width: k * 0.3, height: k * 0.6);
+      canvas.drawArc(
+        arco,
+        s > 0 ? -pi / 2 : pi / 2,
+        pi,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = const Color(0xFF8B5A2B)
+          ..strokeWidth = max(1.2, k * 0.06),
+      );
+      canvas.drawLine(
+        arco.topCenter,
+        arco.bottomCenter,
+        Paint()
+          ..color = Colors.white70
+          ..strokeWidth = 1,
+      );
+    case TipoUnidade.cavaleiro:
+      canvas.drawArc(
+        Rect.fromCircle(center: cabeca, radius: k * 0.17),
+        pi,
+        pi,
+        true,
+        Paint()..color = const Color(0xFFD1D5DB),
+      );
+      canvas.drawLine(
+        mao.translate(-s * k * 0.1, k * 0.05),
+        mao + Offset(s * k * 0.55, -k * 0.25),
+        Paint()
+          ..color = const Color(0xFF8B5A2B)
+          ..strokeWidth = max(1.5, k * 0.06)
+          ..strokeCap = StrokeCap.round,
+      );
+    case TipoUnidade.catapulta:
+      break;
+  }
+}
+
+/// 0 = cesta (comida), 1 = machado (madeira), 2 = picareta (ouro), 3 = martelo (obra).
+void _ferramenta(Canvas canvas, Offset mao, double k, double s, double balanco, int qual) {
+  if (qual < 0) return;
+  final cabo = Paint()
+    ..color = const Color(0xFF8B5A2B)
+    ..strokeWidth = max(1.2, k * 0.06)
+    ..strokeCap = StrokeCap.round;
+  if (qual == 0) {
+    final cesta = Rect.fromCenter(center: mao.translate(0, k * 0.05), width: k * 0.24, height: k * 0.16);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(cesta, Radius.circular(k * 0.05)),
+      Paint()..color = const Color(0xFFD9A35B),
+    );
+    canvas.drawCircle(cesta.topCenter, k * 0.06, Paint()..color = const Color(0xFFE5304F));
+    return;
+  }
+  final ang = -1.2 + balanco * 1.1;
+  final ponta = mao + Offset(s * cos(ang) * k * 0.4, sin(ang) * k * 0.4);
+  canvas.drawLine(mao, ponta, cabo);
+  final metal = Paint()..color = const Color(0xFFB8BEC9);
+  switch (qual) {
+    case 1:
+      canvas.drawOval(Rect.fromCenter(center: ponta, width: k * 0.18, height: k * 0.12), metal);
+    case 2:
+      canvas.drawLine(
+        ponta.translate(-k * 0.12, k * 0.04),
+        ponta.translate(k * 0.12, -k * 0.04),
+        Paint()
+          ..color = const Color(0xFFB8BEC9)
+          ..strokeWidth = max(1.2, k * 0.06)
+          ..strokeCap = StrokeCap.round,
+      );
+    default:
+      canvas.drawRect(Rect.fromCenter(center: ponta, width: k * 0.16, height: k * 0.1), metal);
+  }
+}
+
+/// Mãozinha que aponta (tutorial).
+void pintarDedo(Canvas canvas, Offset alvo, double t, double agora) {
+  final pulo = sin(agora * 6).abs() * t * 0.35;
+  final ponta = alvo.translate(t * 0.15, t * 0.1 - pulo);
+  canvas.drawCircle(
+    alvo,
+    t * 0.4 + sin(agora * 6).abs() * t * 0.2,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..color = Colors.white.withValues(alpha: 0.8),
+  );
+  final icone = TextPainter(
+    text: TextSpan(
+      text: String.fromCharCode(Icons.touch_app_rounded.codePoint),
+      style: TextStyle(
+        fontFamily: Icons.touch_app_rounded.fontFamily,
+        package: Icons.touch_app_rounded.fontPackage,
+        fontSize: max(34, t * 1.9),
+        color: Colors.white,
+        shadows: const [Shadow(color: Color(0xCC000000), blurRadius: 6, offset: Offset(0, 2))],
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  icone.paint(canvas, ponta.translate(-icone.width * 0.32, 0));
+}

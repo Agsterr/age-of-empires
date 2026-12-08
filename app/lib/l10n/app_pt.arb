@@ -42,130 +42,146 @@
   "eraBronze": "Idade do Bronze",
   "eraMedieval": "Idade Média",
   "eraImperial": "Era Imperial",
-  "eraPedraTexto": "Cabanas, lanças e muita coragem. Aqui você aprende o básico.",
-  "eraBronzeTexto": "Bem-vindo ao deserto! O Reino Vermelho ficou mais esperto: agora ele treina e protege o castelo.",
-  "eraMedievalTexto": "Castelos com torres e muralhas! Logo um segundo reino vai entrar na guerra.",
-  "eraImperialTexto": "A neve chegou e os mapas são enormes. Mostre que você é o maior imperador!",
-  "reinoAzul": "Reino Azul",
-  "reinoVermelho": "Reino Vermelho",
-  "reinoLaranja": "Reino Laranja",
-  "neutro": "Ninguém",
-  "aldeia": "Aldeia",
-  "fazenda": "Fazenda",
-  "castelo": "Castelo",
-  "poder": "Poder",
+  "eraPedraTexto": "Cabanas, lanças e muita coragem. Aqui você aprende o básico: aldeões, casas e guerreiros.",
+  "eraBronzeTexto": "Bem-vindo ao deserto! Chegaram os cavaleiros, rápidos e fortes contra arqueiros.",
+  "eraMedievalTexto": "Castelos, catapultas e dois reinos inimigos ao mesmo tempo. Cuide bem da sua vila!",
+  "eraImperialTexto": "A neve chegou e os inimigos estão mais espertos do que nunca. Mostre que você é o maior imperador!",
   "pausa": "Pausa",
   "continuar": "Continuar",
   "recomecar": "Recomeçar a fase",
   "sairDaFase": "Sair para as fases",
-  "turnoMeta": "Turno {turno} · 3 estrelas até o {meta}",
-  "@turnoMeta": {
-    "placeholders": {
-      "turno": {
-        "type": "int"
-      },
-      "meta": {
-        "type": "int"
-      }
-    }
-  },
-  "vezDe": "Vez do {reino}…",
-  "@vezDe": {
-    "placeholders": {
-      "reino": {
-        "type": "String"
-      }
-    }
-  },
-  "reinoCaiu": "O castelo do {reino} caiu!",
-  "@reinoCaiu": {
-    "placeholders": {
-      "reino": {
-        "type": "String"
-      }
-    }
-  },
-  "toqueNoSeu": "Toque num território seu (azul) para escolher.",
-  "toqueVizinho": "Toque num vizinho. Selo verde: você vence. Vermelho: não vence.",
-  "descansando": "Já agiu neste turno: descansa até o próximo.",
-  "infoSeu": "{tipo} · nível {nivel}",
-  "@infoSeu": {
-    "placeholders": {
-      "tipo": {
-        "type": "String"
-      },
-      "nivel": {
-        "type": "int"
-      }
-    }
-  },
-  "tropasPorTurno": "tropas por turno",
-  "ouroPorTurno": "ouro por turno",
-  "muralha": "de muralha",
-  "defesa": "de defesa",
-  "tropas": "tropas",
-  "enviarTodas": "Todas\n{n}",
-  "@enviarTodas": {
+  "comida": "Comida",
+  "madeira": "Madeira",
+  "ouro": "Ouro",
+  "populacao": "População",
+  "aldeoes": "Aldeões (toque + para mandar mais)",
+  "parados": "{n} parados!",
+  "@parados": {
     "placeholders": {
       "n": {
         "type": "int"
       }
     }
   },
-  "enviarMetade": "Metade\n{n}",
-  "@enviarMetade": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "treinar": "Treinar +{n}",
-  "@treinar": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "evoluir": "Evoluir",
-  "nivelMaximo": "Nível máx.",
-  "conselho": "Conselho",
-  "reforco": "Reforço",
+  "aldeao": "Aldeão",
+  "guerreiro": "Guerreiro",
+  "arqueiro": "Arqueiro",
+  "cavaleiro": "Cavaleiro",
   "catapulta": "Catapulta",
-  "fimDoTurno": "Fim do turno",
-  "reforcoOnde": "Reforço: toque num território seu.",
-  "catapultaOnde": "Catapulta: toque num território que não é seu.",
-  "conselhoAtacar": "Conselho do Leo: ataque esta {alvo}!",
-  "@conselhoAtacar": {
+  "descAldeao": "Coleta recursos e constrói.",
+  "descGuerreiro": "Luta de perto. Forte contra cavaleiros.",
+  "descArqueiro": "Atira de longe. Forte contra guerreiros.",
+  "descCavaleiro": "Rápido. Forte contra arqueiros e catapultas.",
+  "descCatapulta": "Derruba prédios de longe.",
+  "centro": "Centro da Vila",
+  "casa": "Casa",
+  "fazenda": "Fazenda",
+  "quartel": "Quartel",
+  "torre": "Torre",
+  "descCentro": "Cria aldeões e guarda os recursos. Atira flechas nos inimigos.",
+  "descCasa": "+5 de população.",
+  "descFazenda": "Comida que nunca acaba (1 aldeão trabalha nela).",
+  "descQuartel": "Treina soldados.",
+  "descTorre": "Atira flechas nos inimigos que chegam perto.",
+  "doInimigo": "Do inimigo. Toque em Atacar para mandar seu exército.",
+  "construindo": "Construindo… {p}%",
+  "@construindo": {
     "placeholders": {
-      "alvo": {
+      "p": {
+        "type": "int"
+      }
+    }
+  },
+  "construir": "Construir",
+  "atacar": "Atacar!",
+  "defender": "Voltar para casa",
+  "exercito": "Exército",
+  "cancelar": "Cancelar",
+  "escolhaPredio": "Escolha o que construir.",
+  "colocarOnde": "Toque no mapa onde quer construir, ou use o lugar que brilha.",
+  "lugarSugerido": "Pôr no lugar que brilha",
+  "aquiNao": "Aqui não dá: escolha um lugar livre perto da sua vila.",
+  "faltaRecurso": "Faltam recursos. Mande mais aldeões coletar!",
+  "populacaoCheia": "População cheia: construa uma casa!",
+  "liberaNaFase": "Libera na fase {n}.",
+  "@liberaNaFase": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "semSoldados": "Você ainda não tem soldados. Construa um quartel e treine!",
+  "semAldeao": "Nenhum aldeão livre.",
+  "semFonte": "Não há {recurso} por perto.",
+  "@semFonte": {
+    "placeholders": {
+      "recurso": {
         "type": "String"
       }
     }
   },
-  "conselhoMarchar": "Conselho do Leo: leve tropas para esta {alvo}.",
-  "@conselhoMarchar": {
+  "selecionados": "{n} escolhidos",
+  "@selecionados": {
     "placeholders": {
-      "alvo": {
-        "type": "String"
+      "n": {
+        "type": "int"
       }
     }
   },
-  "conselhoTreinar": "Conselho do Leo: treine tropas aqui (botão Treinar).",
-  "conselhoEvoluir": "Conselho do Leo: evolua este território (botão Evoluir).",
-  "conselhoPassar": "Conselho do Leo: tudo pronto! Toque em Fim do turno.",
-  "vitoria": "VITÓRIA!",
-  "derrota": "O castelo caiu!",
-  "derrotaTexto": "Não desanime: proteja melhor o seu castelo e tente de novo.",
-  "venceuEmTurnos": "Venceu em {turnos} turnos (3 estrelas até {meta})",
-  "@venceuEmTurnos": {
+  "dicaAldeaoSelecionado": "Toque numa árvore, frutas, mina ou obra para mandar.",
+  "dicaSoldadoSelecionado": "Toque no mapa para ir ou num inimigo para atacar.",
+  "velocidade": "Velocidade",
+  "fazer": "Fazer",
+  "reforco": "Reforço",
+  "carroca": "Carroça",
+  "objDestruir": "Derrube o Centro da Vila inimigo",
+  "objSobreviver": "Ondas {atual}/{total} · próxima em {seg}s",
+  "@objSobreviver": {
     "placeholders": {
-      "turnos": {
+      "atual": {
         "type": "int"
       },
-      "meta": {
+      "total": {
         "type": "int"
+      },
+      "seg": {
+        "type": "int"
+      }
+    }
+  },
+  "objUltimaOnda": "Derrote a última onda!",
+  "objJuntar": "Colete: {lista}",
+  "@objJuntar": {
+    "placeholders": {
+      "lista": {
+        "type": "String"
+      }
+    }
+  },
+  "cDefender": "Inimigos na sua vila! Toque aqui para defender.",
+  "cObraParada": "Uma obra ficou sem ninguém. Mande um aldeão.",
+  "cAldeoesParados": "Tem aldeão parado! Mande trabalhar.",
+  "cCasa": "População quase cheia: construa uma casa.",
+  "cAldeao": "Crie mais aldeões: mais aldeões, mais recursos.",
+  "cQuartel": "Construa um quartel para treinar soldados.",
+  "cFazenda": "A comida acabou por perto: construa uma fazenda.",
+  "cOuro": "Mande aldeões para a mina de ouro.",
+  "cTreinar": "Treine soldados no quartel.",
+  "cAtacar": "Seu exército está forte: hora de atacar!",
+  "cJuntar": "Mande mais aldeões coletar o que falta.",
+  "cTudoCerto": "Tudo certo! Continue assim.",
+  "vitoria": "VITÓRIA!",
+  "derrota": "A vila caiu!",
+  "derrotaTexto": "Não desanime: treine soldados antes e proteja o Centro da Vila.",
+  "venceuEm": "Venceu em {tempo} (3 estrelas até {meta})",
+  "@venceuEm": {
+    "placeholders": {
+      "tempo": {
+        "type": "String"
+      },
+      "meta": {
+        "type": "String"
       }
     }
   },
@@ -173,82 +189,51 @@
   "proximaFase": "Próxima fase",
   "zerouOJogo": "Você conquistou todas as eras!",
   "segundaChance": "Segunda chance",
-  "segundaChanceTexto": "volta ao começo do turno com +{n} tropas",
-  "@segundaChanceTexto": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
+  "segundaChanceTexto": "a vila volta inteira, com 3 soldados",
   "tentarDeNovo": "Tentar de novo",
   "mapaDeFases": "Mapa de fases",
   "tutOlaTitulo": "Olá, Majestade!",
-  "tutOlaTexto": "Eu sou o Leo, seu conselheiro. Vou te ensinar a conquistar terras. É fácil!",
-  "tutCasteloTitulo": "Este é o seu castelo",
-  "tutCasteloTexto": "Azul é a sua cor. O número embaixo são as suas tropas: 10 soldados prontos!",
-  "tutPasso1": "Toque no seu castelo.",
-  "tutPasso2": "Agora toque na aldeia. O selo verde quer dizer que você vence!",
-  "tutPasso3": "Conquistou! Toque em Fim do turno para os outros jogarem.",
-  "tutTurnoTitulo": "Novo turno!",
-  "tutTurnoTexto": "Seus territórios ganharam tropas novas. Para vencer, conquiste o castelo vermelho!",
-  "tutPasso4": "Toque na sua aldeia…",
-  "tutPasso4b": "…e agora no castelo vermelho!",
-  "novTreinarTitulo": "Ouro!",
-  "novTreinarTexto": "Todo turno você ganha ouro. Escolha um território seu e toque em Treinar: +{tropas} tropas por {ouro} de ouro.",
-  "@novTreinarTexto": {
-    "placeholders": {
-      "tropas": {
-        "type": "int"
-      },
-      "ouro": {
-        "type": "int"
-      }
-    }
-  },
-  "novConselhoTitulo": "Na dúvida, me chame!",
-  "novConselhoTexto": "Toque em Conselho e eu mostro a melhor jogada.",
-  "novFazendasTitulo": "Fazendas",
-  "novFazendasTexto": "Fazendas não fazem tropas, mas dão 3 de ouro por turno. Conquiste fazendas para treinar mais!",
-  "novEvoluirTitulo": "Evoluir",
-  "novEvoluirTexto": "Escolha um território seu e toque em Evoluir. Cada nível dá +1 tropa, +1 ouro por turno e +1 de muralha.",
-  "novPoderesTitulo": "Poderes!",
-  "novPoderesTexto": "Reforço: +{n} tropas num território seu. Catapulta: derruba metade das tropas de um inimigo. Ganhe 1 de cada!",
-  "@novPoderesTexto": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "novMetadeTitulo": "Todas ou metade",
-  "novMetadeTexto": "Com um território escolhido, toque em Metade para mandar só metade das tropas e deixar guarda em casa.",
-  "novEspertoTitulo": "Inimigo mais esperto",
-  "novEspertoTexto": "Agora o inimigo treina, protege o castelo e ataca o que estiver fraco. Deixe guarda no seu castelo!",
-  "novDoisTitulo": "Dois inimigos!",
-  "novDoisTexto": "O Reino Laranja também quer o mundo. Eles brigam entre si: aproveite!",
+  "tutOlaTexto": "Eu sou o Leo, seu conselheiro. Vou te ensinar a montar uma vila, criar um exército e derrubar o castelo inimigo. É fácil!",
+  "tut1": "Este é o seu Centro da Vila. Toque nele!",
+  "tut2": "Toque em Aldeão para criar mais um (custa comida).",
+  "tut3": "Agora toque numa árvore: um aldeão vai cortar madeira.",
+  "tut4": "Toque nas frutinhas vermelhas: um aldeão vai buscar comida.",
+  "tut5": "Casas deixam a vila crescer. Toque em Construir e escolha a Casa.",
+  "tut6": "Agora um Quartel, para treinar soldados: Construir e depois Quartel.",
+  "tut7": "Quando o quartel ficar pronto, toque nele.",
+  "tut8": "Treine 4 guerreiros (toque 4 vezes em Guerreiro).",
+  "tut9": "Exército pronto! Toque em Atacar!",
+  "tut10": "Seus guerreiros vão derrubar o castelo vermelho. Vamos!",
+  "novFazendaTitulo": "Fazendas",
+  "novFazendaTexto": "As frutinhas acabam. Construa fazendas: elas dão comida para sempre!",
+  "novJuntarTitulo": "Missão: coletar",
+  "novJuntarTexto": "Nesta fase você vence coletando os recursos que aparecem lá em cima. Mande muitos aldeões trabalhar!",
+  "novTorreTitulo": "Torres",
+  "novTorreTexto": "Torres atiram flechas sozinhas nos inimigos. Construa perto da sua vila.",
+  "novSobreviverTitulo": "Missão: aguentar",
+  "novSobreviverTexto": "Ondas de inimigos vão chegar por cima do mapa. Treine soldados e aguente todas!",
+  "novArqueiroTitulo": "Arqueiros",
+  "novArqueiroTexto": "Arqueiros atiram de longe e vencem guerreiros. Precisam de madeira e ouro.",
+  "novCavaleiroTitulo": "Cavaleiros",
+  "novCavaleiroTexto": "Cavaleiros são rápidos e fortes contra arqueiros. Guerreiros são bons contra eles.",
+  "novCatapultaTitulo": "Catapultas",
+  "novCatapultaTexto": "Catapultas derrubam prédios de longe. Proteja-as dos cavaleiros!",
+  "novDoisInimigosTitulo": "Dois inimigos!",
+  "novDoisInimigosTexto": "O Reino Laranja também quer a sua vila. Derrube os dois Centros da Vila!",
   "novImperadorTitulo": "O Imperador",
-  "novImperadorTexto": "Inteligência máxima: ele junta vários ataques e caça o seu castelo. Proteja-o bem!",
-  "ajuda1Titulo": "Seu reino",
-  "ajuda1Texto": "Azul é você. O número embaixo de cada lugar são as tropas. Há castelos, aldeias e fazendas.",
-  "ajuda2Titulo": "Atacar",
-  "ajuda2Texto": "Toque num território seu e depois num vizinho. Vence quem tem mais tropas (o castelo tem +2 de muralha). Selo verde = vitória.",
-  "ajuda3Titulo": "Ouro",
-  "ajuda3Texto": "Todo turno você ganha ouro. Treinar dá +{tropas} tropas por {ouro} de ouro. Evoluir deixa o lugar mais forte (as estrelinhas).",
-  "@ajuda3Texto": {
-    "placeholders": {
-      "tropas": {
-        "type": "int"
-      },
-      "ouro": {
-        "type": "int"
-      }
-    }
-  },
-  "ajuda4Titulo": "Fim do turno",
-  "ajuda4Texto": "Cada território age uma vez por turno (quem marchou descansa: zz). No fim do turno todos ganham tropas e os inimigos jogam.",
+  "novImperadorTexto": "Inteligência máxima: ele ataca cedo e com exércitos misturados. Defenda-se bem!",
+  "novPoderesTitulo": "Poderes!",
+  "novPoderesTexto": "Reforço: 3 soldados aparecem na sua vila. Carroça: +100 de cada recurso. Você ganhou 1 de cada!",
+  "ajuda1Titulo": "Aldeões",
+  "ajuda1Texto": "Aldeões coletam comida (frutas e fazendas), madeira (árvores) e ouro (minas). Toque num recurso e um aldeão vai buscar.",
+  "ajuda2Titulo": "Construir",
+  "ajuda2Texto": "Toque em Construir, escolha o prédio e toque no mapa. Casas aumentam a população; o quartel treina soldados.",
+  "ajuda3Titulo": "Exército",
+  "ajuda3Texto": "Toque no quartel para treinar. Guerreiro vence cavaleiro, cavaleiro vence arqueiro, arqueiro vence guerreiro.",
+  "ajuda4Titulo": "Atacar",
+  "ajuda4Texto": "Toque em Atacar! e todo o exército vai até o inimigo. Ou toque num soldado e depois num inimigo.",
   "ajuda5Titulo": "Vencer",
-  "ajuda5Texto": "Conquiste os castelos inimigos. Vença rápido para ganhar 3 estrelas. Na dúvida, toque em Conselho.",
+  "ajuda5Texto": "Cumpra a missão lá em cima. Vença rápido para 3 estrelas. Na dúvida, toque no balão do Leo: ele faz por você!",
   "proximo": "Próximo",
   "vamosJogar": "Vamos lá!",
   "bauDoDia": "Baú do dia",
@@ -263,15 +248,8 @@
   "abrir": "Abrir",
   "volteAmanha": "Volte amanhã",
   "bauAberto": "Baú aberto! Volte amanhã para outro.",
-  "reforcoTexto": "+{n} tropas num território seu, na hora.",
-  "@reforcoTexto": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "catapultaTexto": "Derruba metade das tropas de um inimigo.",
+  "reforcoTexto": "3 soldados aparecem na sua vila, na hora.",
+  "carrocaTexto": "+100 de comida, madeira e ouro.",
   "moedasGratis": "Moedas grátis",
   "moedasGratisTexto": "Assista a um anúncio e ganhe {n} moedas.",
   "@moedasGratisTexto": {

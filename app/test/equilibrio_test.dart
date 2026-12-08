@@ -2,63 +2,49 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reinos_max/jogo/fases.dart';
-import 'package:reinos_max/jogo/mapa.dart';
-import 'package:reinos_max/jogo/partida.dart';
-import 'package:reinos_max/jogo/robo.dart';
+import 'package:reinos_max/jogo/mundo.dart';
 
-/// Joga a fase inteira com o robô [nivelJogador] no lugar do jogador.
-(Estado, int) simular(Fase f, int nivelJogador, int semente) {
-  final p = f.nova();
-  final sorte = Random(semente);
-  final eu = Robo(nivelJogador, sorte: sorte);
-  final ia = Robo(f.nivelIa, sorte: sorte);
-  while (p.emAndamento && p.turno < 60) {
-    final robo = p.vez == Dono.jogador ? eu : ia;
-    for (var i = 0; i < 300; i++) {
-      final a = robo.proxima(p, p.vez);
-      if (a == null || p.aplicar(a) == null || !p.emAndamento) break;
-    }
-    p.passarVez();
+/// Joga a fase com o piloto automático (o conselho do Leo) reagindo a cada [cada] segundos.
+(Fim, double) simular(Fase f, {double cada = 1.5, double limite = 1500}) {
+  final j = f.nova();
+  final piloto = PilotoAutomatico(cada: cada);
+  while (j.mundo.fim == Fim.emAndamento && j.mundo.tempo < limite) {
+    piloto.passo(j.mundo, 0.1);
+    j.passo(0.1);
   }
-  return (p.estado, p.turno);
+  return (j.mundo.fim, j.mundo.tempo);
 }
 
-int vitorias(Fase f, int nivel) =>
-    [for (var s = 0; s < 6; s++) simular(f, nivel, s)].where((r) => r.$1 == Estado.vitoria).length;
-
-/// Fase justa: o Conselheiro (nível 3) vence quase sempre e um jogador simples (nível 1) vence às vezes.
-bool justa(Fase f) => vitorias(f, 3) >= 5 && vitorias(f, 1) >= (f.era.index <= 1 ? 3 : 1);
-
 void main() {
-  test('toda fase é vencível pelo Conselheiro e por um jogador simples', () {
+  test('toda fase é vencível seguindo o conselho do Leo', () {
     for (final f in todasAsFases) {
-      expect(justa(f), isTrue, reason: 'fase ${f.numero} desequilibrada');
+      final (fim, tempo) = simular(f);
+      expect(fim, Fim.vitoria, reason: 'fase ${f.numero} (${tempo.round()} s)');
     }
-  });
+  }, timeout: const Timeout(Duration(minutes: 10)));
 
-  test('procurar ajustes de semente', () {
-    final ajustes = <int>[];
+  test('as 3 estrelas pedem jogar bem, mas são alcançáveis', () {
     for (final f in todasAsFases) {
-      var a = 0;
-      if (f.numero > 2) {
-        while (a < 60 && !justa(faseComAjuste(f.numero, a))) {
-          a++;
-        }
-      }
-      ajustes.add(a);
+      final (_, tempo) = simular(f);
+      expect(f.estrelas(tempo), 3, reason: 'fase ${f.numero}: ${tempo.round()} s, meta ${f.metaSegundos} s');
     }
-    // ignore: avoid_print
-    print('ajusteSemente = $ajustes');
-    final metas = [
-      for (final f in todasAsFases)
-        () {
-          final turnos = [
-            for (var s = 0; s < 6; s++) simular(faseComAjuste(f.numero, ajustes[f.numero - 1]), 3, s),
-          ].where((r) => r.$1 == Estado.vitoria).map((r) => r.$2).toList()..sort();
-          return turnos[turnos.length ~/ 2];
-        }(),
-    ];
-    // ignore: avoid_print
-    print('metaTurnos = $metas');
-  }, skip: !const bool.fromEnvironment('PROCURAR'));
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test(
+    'procurar metas de tempo (3 estrelas)',
+    () {
+      // Meta = o maior tempo entre seguir o Leo devagar (a cada 4 s) e rápido, com folga de 15%, arredondado para 10 s.
+      final metas = <int>[];
+      for (final f in todasAsFases) {
+        final (fimDevagar, devagar) = simular(f, cada: 4);
+        final (_, rapido) = simular(f);
+        final base = fimDevagar == Fim.vitoria ? max(devagar, rapido) : rapido * 1.6;
+        metas.add(((base * 1.15) / 10).ceil() * 10);
+      }
+      // ignore: avoid_print
+      print('const metaSimulada = <int>$metas;');
+    },
+    skip: !const bool.fromEnvironment('PROCURAR'),
+    timeout: const Timeout(Duration(minutes: 20)),
+  );
 }

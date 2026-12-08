@@ -3,32 +3,8 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../jogo/fases.dart';
-import '../jogo/mapa.dart';
+import '../jogo/regras.dart';
 import '../tema.dart';
-
-/// Desenha um território (chão, prédio e bandeira) com centro em [c] e raio [r].
-/// A cor do dono aparece no anel do chão, nos telhados e na bandeira.
-void pintarTerra(Canvas canvas, Offset c, double r, {required Tipo tipo, required Dono dono, required Era era}) {
-  // Sombra e chão (uma "ilha" oval com anel na cor do dono).
-  final chao = Rect.fromCenter(center: c.translate(0, r * 0.42), width: r * 2.1, height: r * 1.15);
-  canvas.drawOval(chao.shift(Offset(0, r * 0.12)), Paint()..color = const Color(0x55000000));
-  canvas.drawOval(chao, Paint()..color = dono.cor);
-  canvas.drawOval(
-    chao.deflate(r * 0.12),
-    Paint()..shader = RadialGradient(colors: [era.chao[0], era.chao[1]]).createShader(chao),
-  );
-  switch (tipo) {
-    case Tipo.aldeia:
-      _casa(canvas, c.translate(-r * 0.36, r * 0.18), r * 0.5, dono, era);
-      _casa(canvas, c.translate(r * 0.3, r * 0.05), r * 0.62, dono, era);
-      _arvore(canvas, c.translate(r * 0.8, r * 0.42), r * 0.22, era);
-    case Tipo.fazenda:
-      _campo(canvas, c.translate(-r * 0.22, r * 0.42), r);
-      _celeiro(canvas, c.translate(r * 0.42, r * 0.12), r * 0.55, dono, era);
-    case Tipo.castelo:
-      _castelo(canvas, c, r, dono, era);
-  }
-}
 
 Color _parede(Era era) => switch (era) {
   Era.pedra => const Color(0xFFC9925A),
@@ -48,7 +24,7 @@ final _contorno = Paint()
   ..style = PaintingStyle.stroke
   ..color = const Color(0x66000000);
 
-void _casa(Canvas canvas, Offset base, double t, Dono dono, Era era) {
+void pintarCasa(Canvas canvas, Offset base, double t, Lado dono, Era era) {
   _contorno.strokeWidth = max(1, t * 0.06);
   final corpo = Rect.fromCenter(center: base.translate(0, -t * 0.28), width: t * 0.9, height: t * 0.62);
   if (era == Era.pedra) {
@@ -101,64 +77,7 @@ void _casa(Canvas canvas, Offset base, double t, Dono dono, Era era) {
   );
 }
 
-void _arvore(Canvas canvas, Offset base, double t, Era era) {
-  canvas.drawRect(
-    Rect.fromLTWH(base.dx - t * 0.12, base.dy - t * 0.5, t * 0.24, t * 0.5),
-    Paint()..color = const Color(0xFF7A4A22),
-  );
-  final copa = era == Era.imperial
-      ? const Color(0xFF2F8F6A)
-      : (era == Era.bronze ? const Color(0xFF4CA83A) : const Color(0xFF1F8F45));
-  canvas.drawCircle(base.translate(0, -t * 0.8), t * 0.55, Paint()..color = copa);
-  canvas.drawCircle(
-    base.translate(-t * 0.15, -t * 0.95),
-    t * 0.22,
-    Paint()..color = Colors.white.withValues(alpha: 0.25),
-  );
-  if (era == Era.imperial) canvas.drawCircle(base.translate(0, -t * 1.15), t * 0.3, Paint()..color = Colors.white);
-}
-
-void _campo(Canvas canvas, Offset c, double r) {
-  final campo = RRect.fromRectAndRadius(
-    Rect.fromCenter(center: c, width: r * 1.0, height: r * 0.62),
-    Radius.circular(r * 0.12),
-  );
-  canvas.drawRRect(campo, Paint()..color = const Color(0xFFFFD34D));
-  final risco = Paint()
-    ..color = const Color(0xFFE0A21A)
-    ..strokeWidth = max(1, r * 0.06)
-    ..strokeCap = StrokeCap.round;
-  for (var i = 0; i < 4; i++) {
-    final y = campo.top + r * 0.1 + i * r * 0.14;
-    canvas.drawLine(Offset(campo.left + r * 0.1, y), Offset(campo.right - r * 0.1, y), risco);
-  }
-  canvas.drawRRect(campo, _contorno..strokeWidth = max(1, r * 0.04));
-}
-
-void _celeiro(Canvas canvas, Offset base, double t, Dono dono, Era era) {
-  _contorno.strokeWidth = max(1, t * 0.06);
-  final corpo = Rect.fromCenter(center: base.translate(0, -t * 0.25), width: t * 0.95, height: t * 0.7);
-  canvas.drawRect(corpo, Paint()..color = dono.cor);
-  canvas.drawRect(corpo, _contorno);
-  final telhado = Path()
-    ..moveTo(corpo.left - t * 0.1, corpo.top + t * 0.04)
-    ..lineTo(corpo.left + t * 0.12, corpo.top - t * 0.3)
-    ..lineTo(corpo.right - t * 0.12, corpo.top - t * 0.3)
-    ..lineTo(corpo.right + t * 0.1, corpo.top + t * 0.04)
-    ..close();
-  canvas.drawPath(telhado, Paint()..color = dono.corEscura);
-  canvas.drawPath(telhado, _contorno);
-  // Porta em X de celeiro.
-  final porta = Rect.fromLTWH(corpo.center.dx - t * 0.18, corpo.bottom - t * 0.4, t * 0.36, t * 0.4);
-  canvas.drawRect(porta, Paint()..color = Colors.white);
-  final x = Paint()
-    ..color = dono.cor
-    ..strokeWidth = max(1, t * 0.06);
-  canvas.drawLine(porta.topLeft, porta.bottomRight, x);
-  canvas.drawLine(porta.topRight, porta.bottomLeft, x);
-}
-
-void _castelo(Canvas canvas, Offset c, double r, Dono dono, Era era) {
+void pintarCastelo(Canvas canvas, Offset c, double r, Lado dono, Era era) {
   final pedra = _pedraCastelo(era);
   final escura = Color.lerp(pedra, Colors.black, 0.25)!;
   _contorno.strokeWidth = max(1, r * 0.05);
@@ -228,4 +147,158 @@ void _castelo(Canvas canvas, Offset c, double r, Dono dono, Era era) {
   canvas.drawPath(portao, Paint()..color = const Color(0xFF5A3418));
   // Faixa na cor do dono acima do portão.
   canvas.drawRect(Rect.fromLTWH(c.dx - r * 0.25, chaoY - r * 0.72, r * 0.5, r * 0.12), Paint()..color = dono.cor);
+}
+
+/// Prédio ocupando [area] (as casas do mapa dele). [obra] < 1 desenha a construção subindo.
+void pintarPredio(Canvas canvas, Rect area, TipoPredio tipo, Lado dono, Era era, {double obra = 1}) {
+  final t = area.width;
+  // Chão do lote.
+  final lote = RRect.fromRectAndRadius(area.deflate(t * 0.04), Radius.circular(t * 0.12));
+  canvas.drawRRect(lote.shift(Offset(0, t * 0.03)), Paint()..color = const Color(0x33000000));
+  if (tipo != TipoPredio.fazenda) {
+    canvas.drawRRect(lote, Paint()..color = Color.lerp(_parede(era), const Color(0xFF8A6A45), 0.55)!);
+    canvas.drawRRect(
+      lote,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = max(1.5, t * 0.035)
+        ..color = dono.cor.withValues(alpha: 0.9),
+    );
+  }
+  if (obra < 1) {
+    canvas.save();
+    // Só a parte de baixo do prédio aparece (sobe com a obra).
+    final h = area.height * 1.6;
+    canvas.clipRect(Rect.fromLTRB(area.left - t, area.bottom - h * max(0.15, obra), area.right + t, area.bottom + t));
+  }
+  switch (tipo) {
+    case TipoPredio.centro:
+      pintarCastelo(canvas, area.center.translate(0, t * 0.02), t * 0.44, dono, era);
+    case TipoPredio.casa:
+      pintarCasa(canvas, Offset(area.center.dx, area.bottom - t * 0.16), t * 0.72, dono, era);
+    case TipoPredio.fazenda:
+      _fazenda(canvas, area, dono);
+    case TipoPredio.quartel:
+      _quartel(canvas, area, dono, era);
+    case TipoPredio.torre:
+      _torre(canvas, area, dono, era);
+  }
+  if (obra < 1) {
+    canvas.restore();
+    _andaime(canvas, area);
+  }
+}
+
+void _fazenda(Canvas canvas, Rect area, Lado dono) {
+  final t = area.width;
+  final campo = RRect.fromRectAndRadius(area.deflate(t * 0.06), Radius.circular(t * 0.1));
+  canvas.drawRRect(campo, Paint()..color = const Color(0xFF9C6B3E));
+  final linha = Paint()
+    ..color = const Color(0xFFFFD34D)
+    ..strokeWidth = max(1.5, t * 0.07)
+    ..strokeCap = StrokeCap.round;
+  final verde = Paint()
+    ..color = const Color(0xFF5BC236)
+    ..strokeWidth = max(1.2, t * 0.05)
+    ..strokeCap = StrokeCap.round;
+  for (var i = 0; i < 4; i++) {
+    final y = campo.top + t * 0.14 + i * t * 0.2;
+    canvas.drawLine(Offset(campo.left + t * 0.1, y), Offset(campo.right - t * 0.1, y), i.isEven ? linha : verde);
+  }
+  canvas.drawRRect(
+    campo,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = max(1.5, t * 0.04)
+      ..color = dono.cor,
+  );
+  // Espantalho com a cor do dono.
+  final e = Offset(campo.right - t * 0.18, campo.top + t * 0.2);
+  final pau = Paint()
+    ..color = const Color(0xFF5A3418)
+    ..strokeWidth = max(1, t * 0.035);
+  canvas.drawLine(e, e.translate(0, t * 0.28), pau);
+  canvas.drawLine(e.translate(-t * 0.1, t * 0.08), e.translate(t * 0.1, t * 0.08), pau);
+  canvas.drawCircle(e, t * 0.06, Paint()..color = dono.cor);
+}
+
+void _quartel(Canvas canvas, Rect area, Lado dono, Era era) {
+  final t = area.width;
+  _contorno.strokeWidth = max(1, t * 0.03);
+  final corpo = Rect.fromLTWH(area.left + t * 0.1, area.top + t * 0.38, t * 0.8, t * 0.5);
+  canvas.drawRect(corpo, Paint()..color = _pedraCastelo(era));
+  canvas.drawRect(corpo, _contorno);
+  final telhado = Path()
+    ..moveTo(corpo.left - t * 0.06, corpo.top + t * 0.02)
+    ..lineTo(corpo.left + t * 0.12, corpo.top - t * 0.22)
+    ..lineTo(corpo.right - t * 0.12, corpo.top - t * 0.22)
+    ..lineTo(corpo.right + t * 0.06, corpo.top + t * 0.02)
+    ..close();
+  canvas.drawPath(telhado, Paint()..color = dono.cor);
+  canvas.drawPath(telhado, _contorno);
+  // Portão e escudo com espadas cruzadas.
+  final porta = Rect.fromLTWH(corpo.center.dx - t * 0.12, corpo.bottom - t * 0.26, t * 0.24, t * 0.26);
+  canvas.drawRRect(
+    RRect.fromRectAndCorners(porta, topLeft: Radius.circular(t * 0.12), topRight: Radius.circular(t * 0.12)),
+    Paint()..color = const Color(0xFF5A3418),
+  );
+  final escudo = Offset(corpo.center.dx, corpo.top - t * 0.04);
+  canvas.drawCircle(escudo, t * 0.13, Paint()..color = Colors.white);
+  canvas.drawCircle(escudo, t * 0.13, _contorno);
+  final espada = Paint()
+    ..color = const Color(0xFF6B7280)
+    ..strokeWidth = max(1.2, t * 0.035)
+    ..strokeCap = StrokeCap.round;
+  canvas.drawLine(escudo.translate(-t * 0.08, t * 0.08), escudo.translate(t * 0.08, -t * 0.08), espada);
+  canvas.drawLine(escudo.translate(t * 0.08, t * 0.08), escudo.translate(-t * 0.08, -t * 0.08), espada);
+  // Boneco de treino ao lado.
+  final b = Offset(corpo.right - t * 0.02, corpo.bottom - t * 0.02);
+  canvas.drawLine(
+    b,
+    b.translate(0, -t * 0.22),
+    Paint()
+      ..color = const Color(0xFF7A4A22)
+      ..strokeWidth = max(1, t * 0.03),
+  );
+  canvas.drawCircle(b.translate(0, -t * 0.25), t * 0.05, Paint()..color = const Color(0xFFE8C07A));
+}
+
+void _torre(Canvas canvas, Rect area, Lado dono, Era era) {
+  final t = area.width;
+  _contorno.strokeWidth = max(1, t * 0.05);
+  final pedra = _pedraCastelo(era);
+  final corpo = Rect.fromLTWH(area.center.dx - t * 0.26, area.bottom - t * 1.25, t * 0.52, t * 1.15);
+  canvas.drawRect(corpo, Paint()..color = pedra);
+  canvas.drawRect(
+    Rect.fromLTWH(corpo.right - t * 0.13, corpo.top, t * 0.13, corpo.height),
+    Paint()..color = const Color(0x22000000),
+  );
+  canvas.drawRect(corpo, _contorno);
+  final topo = Rect.fromLTWH(corpo.left - t * 0.08, corpo.top - t * 0.14, corpo.width + t * 0.16, t * 0.16);
+  canvas.drawRect(topo, Paint()..color = pedra);
+  canvas.drawRect(topo, _contorno);
+  final cone = Path()
+    ..moveTo(topo.left, topo.top)
+    ..lineTo(topo.center.dx, topo.top - t * 0.42)
+    ..lineTo(topo.right, topo.top)
+    ..close();
+  canvas.drawPath(cone, Paint()..color = dono.cor);
+  canvas.drawPath(cone, _contorno);
+  canvas.drawRect(
+    Rect.fromLTWH(corpo.center.dx - t * 0.07, corpo.top + t * 0.25, t * 0.14, t * 0.2),
+    Paint()..color = const Color(0xFF3A2A1A),
+  );
+}
+
+void _andaime(Canvas canvas, Rect area) {
+  final t = area.width;
+  final madeira = Paint()
+    ..color = const Color(0xFFB07A3E)
+    ..strokeWidth = max(1.2, t * 0.035)
+    ..strokeCap = StrokeCap.round;
+  final r = area.deflate(t * 0.1);
+  canvas.drawLine(r.bottomLeft, r.topLeft.translate(0, t * 0.1), madeira);
+  canvas.drawLine(r.bottomRight, r.topRight.translate(0, t * 0.1), madeira);
+  canvas.drawLine(r.centerLeft, r.centerRight, madeira);
+  canvas.drawLine(r.bottomLeft, r.centerRight, madeira);
 }

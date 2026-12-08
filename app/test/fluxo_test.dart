@@ -1,13 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:reinos_max/jogo/fases.dart';
-import 'package:reinos_max/jogo/mapa.dart';
-import 'package:reinos_max/jogo/partida.dart';
+import 'package:reinos_max/jogo/mundo.dart';
 import 'package:reinos_max/servicos/anuncios.dart';
 import 'package:reinos_max/telas/loja_tela.dart';
 import 'package:reinos_max/telas/partida_tela.dart';
 
 import 'suporte/capturas.dart';
-import 'telas_test.dart' show partidaPerdida, partidaVencida, progressoDeExemplo;
+import 'telas_test.dart' show abrirPartida, jogoPerdido, jogoVencido, progressoDeExemplo;
 
 void main() {
   setUpAll(carregarFontes);
@@ -43,66 +43,67 @@ void main() {
   });
 
   group('partida de verdade', () {
-    testWidgets('tocar no seu território e no vizinho conquista; fim do turno: o inimigo joga e volta a vez', (
+    testWidgets('tocar no Centro e em Aldeão treina; tocar numa árvore manda cortar; tudo sem fim de turno', (
       tester,
     ) async {
       telaDeCelular(tester);
-      final s = await servicosDeTeste();
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = faseNumero(2);
       await tester.pumpWidget(
         appDeTeste(
           s,
-          tela: PartidaTela(servicos: s, fase: faseNumero(3)),
+          tela: PartidaTela(servicos: s, fase: f, parado: true),
         ),
       );
-      await esperar(tester);
-      final estado = tester.state<PartidaTelaState>(find.byType(PartidaTela));
-      final p = estado.partida;
-      final castelo = p.mapa.castelo(Dono.jogador)!;
-      final alvo = p.mapa.vizinhos(castelo.id).firstWhere((v) => p.previsao(castelo.id, v.id).conquista);
-      await estado.tocar(castelo.id);
-      await estado.tocar(alvo.id);
       await esperar(tester, 300);
-      expect(alvo.dono, Dono.jogador);
-      await tester.tap(find.text('Fim do turno'));
-      await esperar(tester, 600);
-      expect(p.vez, Dono.jogador);
-      expect(p.turno, 2);
+      final estado = tester.state<PartidaTelaState>(find.byType(PartidaTela));
+      final m = estado.m;
+      final c = m.centroDe(Lado.jogador)!;
+      estado.tocarEm(c.cx, c.cy);
+      await esperar(tester, 300);
+      final comida = m.recurso(Lado.jogador, Recurso.comida);
+      await tester.tap(find.text('Aldeão').last);
+      await tester.pump();
+      expect(c.fila, [TipoUnidade.aldeao]);
+      expect(m.recurso(Lado.jogador, Recurso.comida), comida - 50);
+      final antes = m.aldeoesDe(Lado.jogador).length;
+      estado.avancar(dadosDaUnidade[TipoUnidade.aldeao]!.tempo + 1);
+      expect(m.aldeoesDe(Lado.jogador).length, antes + 1);
+      expect(find.text('Fim do turno'), findsNothing);
     });
 
-    testWidgets('conselho aponta uma jogada válida', (tester) async {
+    testWidgets('o botão Fazer do Leo segue o conselho', (tester) async {
       telaDeCelular(tester);
-      final s = await servicosDeTeste();
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = faseNumero(2);
       await tester.pumpWidget(
         appDeTeste(
           s,
-          tela: PartidaTela(servicos: s, fase: faseNumero(7)),
+          tela: PartidaTela(servicos: s, fase: f, parado: true),
         ),
       );
-      await esperar(tester);
-      final estado = tester.state<PartidaTelaState>(find.byType(PartidaTela));
-      estado.conselho();
       await esperar(tester, 300);
-      final sel = estado.selecionada!;
-      expect(estado.partida.mapa[sel].dono, Dono.jogador);
+      final estado = tester.state<PartidaTelaState>(find.byType(PartidaTela));
+      final parados = estado.m.oficios(Lado.jogador)[null]!;
+      expect(find.text('Fazer'), findsOneWidget);
+      await tester.tap(find.text('Fazer'));
+      await esperar(tester, 300);
+      final depois = estado.m.oficios(Lado.jogador)[null]!;
+      final filas = estado.m.prediosDe(Lado.jogador).fold(0, (n, p) => n + p.fila.length);
+      expect(depois < parados || filas > 0 || estado.m.prediosDe(Lado.jogador).any((p) => !p.pronto), isTrue);
     });
 
     testWidgets('vencer guarda estrelas, moedas e libera a próxima; dobrar moedas com anúncio', (tester) async {
       telaDeCelular(tester);
       final anuncios = AnunciosFalsos();
-      final s = await servicosDeTeste(valores: {'faseLiberada': 12, 'moedas': 0}, anuncios: anuncios);
-      final f = faseNumero(12);
-      final p = partidaVencida(f);
-      await tester.pumpWidget(
-        appDeTeste(
-          s,
-          tela: PartidaTela(servicos: s, fase: f, partida: p),
-        ),
-      );
-      await esperar(tester, 1200);
-      final estrelas = f.estrelas(p.turno);
+      final s = await servicosDeTeste(valores: {'faseLiberada': 4, 'moedas': 0}, anuncios: anuncios);
+      final f = faseNumero(4);
+      final j = jogoVencido(f);
+      await abrirPartida(tester, s, f, j, '', ms: 1200);
+      final estrelas = f.estrelas(j.mundo.tempo);
       final premio = f.premio + estrelas * 5;
-      expect(s.progresso.faseLiberada, 13);
-      expect(s.progresso.estrelas(12), estrelas);
+      expect(s.progresso.faseLiberada, 5);
+      expect(s.progresso.estrelas(4), estrelas);
       expect(s.progresso.moedas, premio);
       await tester.tap(find.text('Dobrar moedas'));
       await esperar(tester, 300);
@@ -112,78 +113,74 @@ void main() {
       await tester.tap(find.text('Próxima fase'));
       await esperar(tester, 900);
       expect(anuncios.intersticiais, [s.progresso.rodadas]);
-      expect(find.text('Fase 13'), findsOneWidget);
+      expect(find.textContaining('Fase 5'), findsOneWidget);
     });
 
-    testWidgets('segunda chance volta ao começo do turno com reforço; anúncio falhou = sem prêmio', (tester) async {
+    testWidgets('segunda chance: anúncio falhou = continua derrota', (tester) async {
       telaDeCelular(tester);
-      final falho = AnunciosFalsos(premiadoFunciona: false);
-      final s = await servicosDeTeste(valores: progressoDeExemplo, anuncios: falho);
+      final s = await servicosDeTeste(valores: progressoDeExemplo, anuncios: AnunciosFalsos(premiadoFunciona: false));
       final f = faseNumero(12);
-      await tester.pumpWidget(
-        appDeTeste(
-          s,
-          tela: PartidaTela(servicos: s, fase: f, partida: partidaPerdida(f)),
-        ),
-      );
-      await esperar(tester, 1200);
+      final j = jogoPerdido(f);
+      await abrirPartida(tester, s, f, j, '', ms: 1200);
       await tester.tap(find.text('Segunda chance'));
       await esperar(tester, 300);
-      final estado = tester.state<PartidaTelaState>(find.byType(PartidaTela));
-      expect(estado.partida.estado, Estado.derrota);
+      expect(j.mundo.fim, Fim.derrota);
       expect(find.textContaining('não carregou'), findsOneWidget);
     });
 
-    testWidgets('segunda chance com anúncio', (tester) async {
+    testWidgets('segunda chance com anúncio: o Centro volta com 3 soldados', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
       final f = faseNumero(12);
-      // Um exército vermelho enorme do lado do castelo: no fim do turno o castelo cai.
-      final p = f.nova();
-      final castelo = p.mapa.castelo(Dono.jogador)!;
-      p.mapa.vizinhos(castelo.id).first
-        ..dono = Dono.vermelho
-        ..tropas = 60;
-      await tester.pumpWidget(
-        appDeTeste(
-          s,
-          tela: PartidaTela(servicos: s, fase: f, partida: p),
-        ),
-      );
-      await esperar(tester);
-      final antes = castelo.tropas;
-      await tester.tap(find.text('Fim do turno'));
-      await esperar(tester, 1200);
-      expect(p.estado, Estado.derrota);
+      final j = jogoPerdido(f);
+      await abrirPartida(tester, s, f, j, '', ms: 1200);
+      final soldados = j.mundo.soldadosDe(Lado.jogador).length;
       await tester.tap(find.text('Segunda chance'));
       await esperar(tester, 300);
-      final estado = tester.state<PartidaTelaState>(find.byType(PartidaTela));
-      expect(estado.partida.estado, Estado.emAndamento);
-      expect(estado.partida.mapa.castelo(Dono.jogador)!.tropas, antes + Partida.tropasReforco);
+      expect(j.mundo.fim, Fim.emAndamento);
+      expect(j.mundo.centroDe(Lado.jogador), isNotNull);
+      expect(j.mundo.soldadosDe(Lado.jogador).length, soldados + 3);
       expect(find.text('Segunda chance'), findsNothing);
     });
 
-    testWidgets('poder sem estoque: anúncio dá um e o reforço é usado no seu território', (tester) async {
+    testWidgets('poder sem estoque: o anúncio dá um e o reforço chega na hora', (tester) async {
       telaDeCelular(tester);
       final anuncios = AnunciosFalsos();
-      final s = await servicosDeTeste(valores: {'reforco': 0}, anuncios: anuncios);
+      final s = await servicosDeTeste(valores: {'reforco': 0, 'faseLiberada': 8}, anuncios: anuncios);
+      final f = faseNumero(8);
       await tester.pumpWidget(
         appDeTeste(
           s,
-          tela: PartidaTela(servicos: s, fase: faseNumero(8)),
+          tela: PartidaTela(servicos: s, fase: f, parado: true),
         ),
       );
-      await esperar(tester);
+      await esperar(tester, 300);
       final estado = tester.state<PartidaTelaState>(find.byType(PartidaTela));
-      final castelo = estado.partida.mapa.castelo(Dono.jogador)!;
-      final antes = castelo.tropas;
-      await tester.tap(find.text('Reforço'));
+      final antes = estado.m.soldadosDe(Lado.jogador).length;
+      await tester.tap(find.byIcon(Icons.add_moderator_rounded));
       await esperar(tester, 300);
       expect(anuncios.premiados, 1);
-      await estado.tocar(castelo.id);
-      await esperar(tester, 300);
-      expect(castelo.tropas, antes + Partida.tropasReforco);
+      expect(estado.m.soldadosDe(Lado.jogador).length, antes + 3);
       expect(s.progresso.reforcos, 0);
+    });
+
+    testWidgets('carroça do estoque: +100 de cada recurso', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: {'carroca': 2, 'faseLiberada': 8});
+      final f = faseNumero(8);
+      await tester.pumpWidget(
+        appDeTeste(
+          s,
+          tela: PartidaTela(servicos: s, fase: f, parado: true),
+        ),
+      );
+      await esperar(tester, 300);
+      final estado = tester.state<PartidaTelaState>(find.byType(PartidaTela));
+      final ouro = estado.m.recurso(Lado.jogador, Recurso.ouro);
+      await tester.tap(find.byIcon(Icons.local_shipping_rounded));
+      await esperar(tester, 300);
+      expect(estado.m.recurso(Lado.jogador, Recurso.ouro), ouro + 100);
+      expect(s.progresso.carrocas, 1);
     });
   });
 

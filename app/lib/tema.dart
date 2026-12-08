@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'jogo/fases.dart';
-import 'jogo/mapa.dart';
+import 'jogo/regras.dart';
 
 /// Cores do jogo: noite real (roxo), ouro e as bandeiras dos reinos.
 abstract final class Cores {
@@ -19,22 +19,35 @@ abstract final class Cores {
   static const textoSuave = Color(0xFFD3C8FF);
 }
 
-extension CoresDoDono on Dono {
+extension CoresDoLado on Lado {
   Color get cor => switch (this) {
-    Dono.jogador => const Color(0xFF2F8CFF),
-    Dono.vermelho => const Color(0xFFFF3D5A),
-    Dono.laranja => const Color(0xFFFF9F1C),
-    Dono.neutro => const Color(0xFFB9B2A3),
+    Lado.jogador => const Color(0xFF2F8CFF),
+    Lado.vermelho => const Color(0xFFFF3D5A),
+    Lado.laranja => const Color(0xFFFF9F1C),
   };
 
   Color get corClara => switch (this) {
-    Dono.jogador => const Color(0xFF8CC8FF),
-    Dono.vermelho => const Color(0xFFFF9AAA),
-    Dono.laranja => const Color(0xFFFFD27A),
-    Dono.neutro => const Color(0xFFE8E3D8),
+    Lado.jogador => const Color(0xFF8CC8FF),
+    Lado.vermelho => const Color(0xFFFF9AAA),
+    Lado.laranja => const Color(0xFFFFD27A),
   };
 
   Color get corEscura => Color.lerp(cor, Colors.black, 0.45)!;
+}
+
+/// Ícone e cor de cada recurso.
+extension CoresDoRecurso on Recurso {
+  Color get cor => switch (this) {
+    Recurso.comida => const Color(0xFFFF6B6B),
+    Recurso.madeira => const Color(0xFFC98A4B),
+    Recurso.ouro => const Color(0xFFFFC83D),
+  };
+
+  IconData get icone => switch (this) {
+    Recurso.comida => Icons.restaurant_rounded,
+    Recurso.madeira => Icons.forest_rounded,
+    Recurso.ouro => Icons.diamond_rounded,
+  };
 }
 
 /// Cada era tem o seu chão, o seu céu e a sua cor no mapa de fases.

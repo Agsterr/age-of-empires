@@ -1,33 +1,37 @@
 import 'dart:math';
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
+import '../jogo/comandante.dart';
 import '../jogo/fases.dart';
-import '../jogo/mapa.dart';
-import '../jogo/partida.dart';
-import '../jogo/robo.dart';
+import '../jogo/mundo.dart';
 import '../l10n/l10n.dart';
 import '../servicos/servicos.dart';
 import '../tema.dart';
 import '../widgets/botoes.dart';
+import '../widgets/campo.dart';
 import '../widgets/dica.dart';
 import '../widgets/mascote.dart';
-import '../widgets/tabuleiro.dart';
+import '../widgets/miniatura.dart';
 import 'textos_do_jogo.dart';
 
-enum _Poder { reforco, catapulta }
+enum _Menu { reino, construir, colocar }
 
-/// A partida: mapa no meio, informações em cima, ações embaixo.
+/// A partida em tempo real: recursos em cima, mapa no meio, comandos embaixo.
 class PartidaTela extends StatefulWidget {
-  const PartidaTela({super.key, required this.servicos, required this.fase, this.partida});
+  const PartidaTela({super.key, required this.servicos, required this.fase, this.jogo, this.parado = false});
 
   final Servicos servicos;
   final Fase fase;
 
-  /// Partida já em andamento (testes e capturas). Sem ela, começa do zero.
-  final Partida? partida;
+  /// Partida já andando (testes e capturas). Sem ela, começa do zero.
+  final Jogo? jogo;
+
+  /// Não avança o tempo sozinho (testes e capturas).
+  final bool parado;
 
   @override
   State<PartidaTela> createState() => PartidaTelaState();
@@ -37,403 +41,572 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   Servicos get s => widget.servicos;
   Fase get fase => widget.fase;
 
-  late Partida partida = widget.partida ?? fase.nova();
+  late Jogo jogo = widget.jogo ?? fase.nova();
+  Mundo get m => jogo.mundo;
 
-  /// Foto do começo do turno do jogador (a segunda chance volta para ela).
-  late Partida _inicioDoTurno;
-  late final _anim = AnimationController(vsync: this);
+  late final Ticker _ticker;
+  final relogio = ValueNotifier<double>(0);
+  Duration _ultimo = Duration.zero;
+  double _redesenhar = 0;
+  double _pensarLeo = 0;
+  int velocidade = 1;
 
-  int? selecionada;
-  bool metade = false;
-  bool _ocupado = false;
-  Marcha? _marcha;
-  int? _dedo;
-  String? _instrucao;
-  _Poder? _mirando;
-  bool _segundaChance = false;
+  /// Diálogos abertos param o tempo.
+  int _pausas = 0;
+
+  final selecionadas = <int>{};
+  int? predioSelecionado;
+  _Menu _menu = _Menu.reino;
+  TipoPredio? colocando;
+  (TipoPredio, int, int, bool)? _fantasma;
+  final _marcas = <Marca>[];
+  Offset? _arrasteInicio, _arrasteFim;
+
+  final conselheiro = Conselheiro();
+  Conselho conselho = Conselho.tudoCerto;
+
   bool _registrado = false;
+  bool _segundaChance = false;
   int _moedasGanhas = 0;
   int _estrelas = 0;
   bool _dobrou = false;
 
-  /// Passo do tutorial guiado da fase 1 (null = sem tutorial).
-  int? _passo;
+  /// Passo do tutorial da fase 1 (null = sem tutorial).
+  int? passo;
 
-  final _tab = GlobalKey<TabuleiroState>();
-  final _chaveOuro = GlobalKey();
-  final _chaveFim = GlobalKey();
+  final _chaveMapa = GlobalKey();
+  final _chavePilha = GlobalKey();
+  final _chaveConstruir = GlobalKey();
+  final _chaveAtacar = GlobalKey();
+  final _chaveTreino = <TipoUnidade, GlobalKey>{for (final u in TipoUnidade.values) u: GlobalKey()};
+  final _chaveCartao = <TipoPredio, GlobalKey>{for (final p in TipoPredio.values) p: GlobalKey()};
+  final _chaveRecursos = GlobalKey();
+  final _chaveLeo = GlobalKey();
   final _chavePoderes = GlobalKey();
-  final _chaveConselho = GlobalKey();
-  final _chaveAcoes = GlobalKey();
-
-  Map<Dono, String> get _nomes => nomesDosReinos(context);
 
   @override
   void initState() {
     super.initState();
-    _inicioDoTurno = partida.copia();
+    _ticker = createTicker(_quadro);
+    if (!widget.parado) _ticker.start();
+    conselho = conselheiro.olhar(m);
     WidgetsBinding.instance.addPostFrameCallback((_) => _abertura());
   }
 
   @override
   void dispose() {
-    _anim.dispose();
+    _ticker.dispose();
+    relogio.dispose();
     super.dispose();
   }
 
-  // ------------------------------------------------------------------ tutorial e dicas
+  bool get _rodando => _pausas == 0 && m.fim == Fim.emAndamento;
 
-  Future<void> _abertura() async {
-    if (!mounted) return;
-    if (!partida.emAndamento) return _verificarFim();
-    if (!s.mostrarDicas) return;
-    final t = context.t;
-    final p = s.progresso;
-    if (fase.numero == 1 && !p.viuDica('tutorial_fim') && widget.partida == null) {
-      await mostrarBalao(context, titulo: t.tutOlaTitulo, texto: t.tutOlaTexto, humor: Humor.piscando);
-      if (!mounted) return;
-      await mostrarBalao(
-        context,
-        titulo: t.tutCasteloTitulo,
-        texto: t.tutCasteloTexto,
-        area: _tab.currentState?.retangulo(0),
-      );
-      if (!mounted) return;
-      setState(() {
-        _passo = 1;
-        _dedo = 0;
-        _instrucao = t.tutPasso1;
-      });
-      return;
+  void _quadro(Duration agora) {
+    final dtReal = min(0.1, (agora - _ultimo).inMicroseconds / 1e6);
+    _ultimo = agora;
+    relogio.value += dtReal;
+    if (!_rodando) return;
+    avancar(dtReal * velocidade);
+  }
+
+  /// Avança o jogo (o relógio da tela chama a cada quadro; os testes chamam direto).
+  void avancar(double segundos) {
+    var resta = segundos;
+    while (resta > 0 && m.fim == Fim.emAndamento) {
+      final dt = min(0.05, resta);
+      jogo.passo(dt);
+      resta -= dt;
     }
-    if (fase.numeroNaEra == 1 && fase.numero > 1) {
-      await mostrarDica(
-        context,
-        progresso: p,
-        id: 'era_${fase.era.name}',
-        titulo: nomeDaEra(context, fase.era),
-        texto: textoDaEra(context, fase.era),
-        humor: Humor.uau,
-      );
+    _redesenhar += segundos;
+    _pensarLeo -= segundos;
+    if (_pensarLeo <= 0) {
+      _pensarLeo = 1.2;
+      conselho = conselheiro.olhar(m);
     }
-    for (final n in fase.novidades) {
-      if (!mounted) return;
-      await _novidade(n);
+    // Some quem morreu da seleção.
+    selecionadas.removeWhere((id) => !m.unidades.containsKey(id));
+    if (predioSelecionado != null && !m.predios.containsKey(predioSelecionado)) predioSelecionado = null;
+    _marcas.removeWhere((mk) => relogio.value - mk.nasceu > 1);
+    if (passo != null) _conferirTutorial();
+    if (m.fim != Fim.emAndamento) {
+      _verificarFim();
+    } else if (_redesenhar >= 0.2) {
+      _redesenhar = 0;
+      if (mounted) setState(() {});
     }
   }
 
-  Future<void> _novidade(Novidade n) async {
+  // ------------------------------------------------------------------ abertura, tutorial e dicas
+
+  Future<T> _pausado<T>(Future<T> Function() f) async {
+    _pausas++;
+    try {
+      return await f();
+    } finally {
+      _pausas--;
+    }
+  }
+
+  Future<void> _abertura() async {
+    if (!mounted || !s.mostrarDicas) return;
     final t = context.t;
     final p = s.progresso;
-    Future<void> dica(String titulo, String texto, {GlobalKey? alvo, Rect? area, Humor humor = Humor.feliz}) =>
-        mostrarDica(
-          context,
-          progresso: p,
-          id: 'nov_${n.name}',
-          titulo: titulo,
-          texto: texto,
-          alvo: alvo,
-          area: area,
-          humor: humor,
-        );
-    switch (n) {
-      case Novidade.conquistar:
-        return;
-      case Novidade.treinar:
-        await dica(t.novTreinarTitulo, t.novTreinarTexto(Partida.tropasTreino, Partida.custoTreino), alvo: _chaveOuro);
-        if (!mounted) return;
+    if (fase.tutorial && !p.viuDica('tutorial_fim') && widget.jogo == null) {
+      await _pausado(() => mostrarBalao(context, titulo: t.tutOlaTitulo, texto: t.tutOlaTexto, humor: Humor.piscando));
+      if (!mounted) return;
+      setState(() => passo = 1);
+      return;
+    }
+    await _pausado(() async {
+      if (fase.numeroNaEra == 1 && fase.numero > 1) {
         await mostrarDica(
           context,
           progresso: p,
-          id: 'conselho',
-          titulo: t.novConselhoTitulo,
-          texto: t.novConselhoTexto,
-          alvo: _chaveConselho,
+          id: 'era_${fase.era.name}',
+          titulo: nomeDaEra(context, fase.era),
+          texto: textoDaEra(context, fase.era),
+          humor: Humor.uau,
         );
-      case Novidade.fazendas:
-        final fazenda = partida.mapa.terras.where((x) => x.tipo == Tipo.fazenda).firstOrNull;
-        await dica(
-          t.novFazendasTitulo,
-          t.novFazendasTexto,
-          area: fazenda == null ? null : _tab.currentState?.retangulo(fazenda.id),
-        );
-      case Novidade.evoluir:
-        await dica(t.novEvoluirTitulo, t.novEvoluirTexto);
-      case Novidade.poderes:
-        if (!p.viuDica('nov_poderes')) {
-          await p.somarReforco(1);
-          await p.somarCatapulta(1);
-          if (mounted) setState(() {});
-        }
+      }
+      for (final n in fase.novidades) {
         if (!mounted) return;
-        await dica(t.novPoderesTitulo, t.novPoderesTexto(Partida.tropasReforco), alvo: _chavePoderes, humor: Humor.uau);
-      case Novidade.metade:
-        await dica(t.novMetadeTitulo, t.novMetadeTexto);
-      case Novidade.inimigoEsperto:
-        await dica(t.novEspertoTitulo, t.novEspertoTexto, humor: Humor.uau);
-      case Novidade.doisInimigos:
-        await dica(t.novDoisTitulo, t.novDoisTexto, humor: Humor.uau);
-      case Novidade.imperador:
-        await dica(t.novImperadorTitulo, t.novImperadorTexto, humor: Humor.uau);
-    }
+        final (titulo, texto) = switch (n) {
+          Novidade.tutorial => (t.tutOlaTitulo, t.tutOlaTexto),
+          Novidade.fazenda => (t.novFazendaTitulo, t.novFazendaTexto),
+          Novidade.torre => (t.novTorreTitulo, t.novTorreTexto),
+          Novidade.sobreviver => (t.novSobreviverTitulo, t.novSobreviverTexto),
+          Novidade.juntar => (t.novJuntarTitulo, t.novJuntarTexto),
+          Novidade.arqueiro => (t.novArqueiroTitulo, t.novArqueiroTexto),
+          Novidade.cavaleiro => (t.novCavaleiroTitulo, t.novCavaleiroTexto),
+          Novidade.catapulta => (t.novCatapultaTitulo, t.novCatapultaTexto),
+          Novidade.doisInimigos => (t.novDoisInimigosTitulo, t.novDoisInimigosTexto),
+          Novidade.imperador => (t.novImperadorTitulo, t.novImperadorTexto),
+        };
+        await mostrarDica(context, progresso: p, id: 'nov_${n.name}', titulo: titulo, texto: texto, humor: Humor.uau);
+      }
+      if (!mounted) return;
+      if (fase.numero == 5) {
+        await mostrarDica(
+          context,
+          progresso: p,
+          id: 'poderes',
+          titulo: t.novPoderesTitulo,
+          texto: t.novPoderesTexto,
+          alvo: _chavePoderes,
+        );
+      }
+    });
   }
 
-  /// Territórios que o tutorial deixa tocar agora (null = todos).
-  Set<int>? get _permitidos => switch (_passo) {
-    1 => {0},
-    2 => {1},
-    3 => <int>{},
-    4 => {1, 3},
+  /// Texto da instrução do tutorial em cada passo.
+  String? _instrucao(Textos t) => switch (passo) {
+    1 => t.tut1,
+    2 => t.tut2,
+    3 => t.tut3,
+    4 => t.tut4,
+    5 => t.tut5,
+    6 => t.tut6,
+    7 => t.tut7,
+    8 => t.tut8,
+    9 => t.tut9,
+    10 => t.tut10,
     _ => null,
   };
 
-  void _avancarTutorial() {
-    final passo = _passo;
-    if (passo == null) return;
-    final t = context.t;
-    setState(() {
-      switch (passo) {
-        case 1 when selecionada == 0:
-          _passo = 2;
-          _dedo = 1;
-          _instrucao = t.tutPasso2;
-        case 2 when partida.mapa[1].dono == Dono.jogador:
-          _passo = 3;
-          _dedo = null;
-          _instrucao = t.tutPasso3;
-        case 4:
-          _dedo = selecionada == 1 ? 3 : 1;
-          _instrucao = selecionada == 1 ? t.tutPasso4b : t.tutPasso4;
+  Fonte? _fontePerto(TipoFonte tipo) {
+    final c = m.centroDe(Lado.jogador);
+    if (c == null) return null;
+    Fonte? melhor;
+    var d = double.infinity;
+    for (final f in m.fontes.values.where((f) => f.tipo == tipo)) {
+      final dd = c.distancia(f.cx, f.cy);
+      if (dd < d) {
+        d = dd;
+        melhor = f;
       }
-    });
+    }
+    return melhor;
   }
 
-  Future<void> _tutorialNovoTurno() async {
-    if (_passo != 3) return;
-    final t = context.t;
-    await mostrarBalao(
-      context,
-      titulo: t.tutTurnoTitulo,
-      texto: t.tutTurnoTexto,
-      area: _tab.currentState?.retangulo(3),
-      humor: Humor.uau,
-    );
-    if (!mounted) return;
-    setState(() {
-      _passo = 4;
-      _dedo = 1;
-      _instrucao = t.tutPasso4;
-    });
+  Predio? _meu(TipoPredio tipo) => m.prediosDe(Lado.jogador).where((p) => p.tipo == tipo).firstOrNull;
+
+  void _conferirTutorial() {
+    final c = m.centroDe(Lado.jogador);
+    final aldeoes = m.aldeoesDe(Lado.jogador);
+    final novo = switch (passo) {
+      1 when predioSelecionado == c?.id => 2,
+      2 when (c?.fila.isNotEmpty ?? false) || aldeoes.length > 2 => 3,
+      3 when aldeoes.any((u) => u.tarefa == Tarefa.coletar && u.oficio == Recurso.madeira) => 4,
+      4 when aldeoes.any((u) => u.tarefa == Tarefa.coletar && u.oficio == Recurso.comida) => 5,
+      5 when _meu(TipoPredio.casa) != null => 6,
+      6 when _meu(TipoPredio.quartel) != null => 7,
+      7 when predioSelecionado != null && predioSelecionado == _meu(TipoPredio.quartel)?.id => 8,
+      8 when m.soldadosDe(Lado.jogador).length + (_meu(TipoPredio.quartel)?.fila.length ?? 0) >= 4 => 9,
+      9 when m.soldadosDe(Lado.jogador).any((u) => u.tarefa == Tarefa.atacarMovendo || u.tarefa == Tarefa.atacar) => 10,
+      _ => passo,
+    };
+    if (novo != passo) {
+      passo = novo;
+      if (novo == 3 || novo == 9) predioSelecionado = null;
+      _vibrar();
+    }
   }
 
-  // ------------------------------------------------------------------ jogadas do jogador
+  /// Onde a mãozinha aponta no mapa (em casas), ou null.
+  Offset? get _dedoNoMapa {
+    switch (passo) {
+      case 1:
+        final c = m.centroDe(Lado.jogador);
+        return c == null ? null : Offset(c.cx, c.cy);
+      case 3:
+        if (predioSelecionado != null) return null;
+        final f = _fontePerto(TipoFonte.arvore);
+        return f == null ? null : Offset(f.cx, f.cy);
+      case 4:
+        final f = _fontePerto(TipoFonte.frutas);
+        return f == null ? null : Offset(f.cx, f.cy);
+      case 5 || 6:
+        if (_menu != _Menu.colocar || _fantasma != null) return null;
+        final sug = _sugestao;
+        if (sug == null) return null;
+        final t = dadosDoPredio[sug.$1]!.tamanho;
+        return Offset(sug.$2 + t / 2, sug.$3 + t / 2);
+      case 7:
+        final q = _meu(TipoPredio.quartel);
+        return q == null || !q.pronto || predioSelecionado == q.id ? null : Offset(q.cx, q.cy);
+      default:
+        return null;
+    }
+  }
+
+  /// Botão do painel para onde a mãozinha aponta (fora do mapa).
+  GlobalKey? get _dedoNoPainel => switch (passo) {
+    2 => predioSelecionado == null ? null : _chaveTreino[TipoUnidade.aldeao],
+    5 =>
+      _menu == _Menu.reino && predioSelecionado == null
+          ? _chaveConstruir
+          : (_menu == _Menu.construir ? _chaveCartao[TipoPredio.casa] : null),
+    6 =>
+      _menu == _Menu.reino && predioSelecionado == null
+          ? _chaveConstruir
+          : (_menu == _Menu.construir ? _chaveCartao[TipoPredio.quartel] : null),
+    8 => predioSelecionado == null ? null : _chaveTreino[TipoUnidade.guerreiro],
+    9 => predioSelecionado == null && selecionadas.isEmpty ? _chaveAtacar : null,
+    _ => null,
+  };
+
+  // ------------------------------------------------------------------ toques no mapa
 
   void _vibrar() {
-    if (s.progresso.vibrar) HapticFeedback.mediumImpact();
-  }
-
-  Future<void> tocar(int id) async {
-    if (_ocupado || !partida.emAndamento || partida.vez != Dono.jogador) return;
-    final permitidos = _permitidos;
-    if (permitidos != null && !permitidos.contains(id)) return;
-    final poder = _mirando;
-    if (poder != null) return _usarPoder(poder, id);
-    final sel = selecionada;
-    if (sel != null && partida.podeMarchar(sel, id)) {
-      await _jogar(Marchar(sel, id, metade: metade));
-      return;
-    }
-    setState(() {
-      selecionada = sel == id ? null : id;
-      if (_passo == null) {
-        _dedo = null;
-        _instrucao = null;
-      }
-    });
-    _avancarTutorial();
-  }
-
-  Future<void> _jogar(Acao acao) async {
-    if (!partida.pode(acao)) return;
-    setState(() {
-      _ocupado = true;
-      if (_passo == null) {
-        _dedo = null;
-        _instrucao = null;
-      }
-    });
-    if (acao is Marchar) await _animarMarcha(acao, rapido: true);
-    final r = partida.aplicar(acao);
-    if (!mounted) return;
-    if (r != null && r.conquistou) _vibrar();
-    setState(() {
-      _ocupado = false;
-      _marcha = null;
-      if (acao is Marchar) selecionada = null;
-    });
-    if (r?.eliminou case final d? when d != Dono.jogador && partida.emAndamento) {
-      _aviso(context.t.reinoCaiu(_nomes[d]!));
-    }
-    _avancarTutorial();
-    _verificarFim();
-  }
-
-  Future<void> _animarMarcha(Marchar m, {bool rapido = false}) async {
-    final ms = (s.ritmo.inMilliseconds * (rapido ? 0.7 : 1)).round();
-    if (ms == 0) return;
-    final a = partida.mapa[m.de];
-    setState(
-      () => _marcha = Marcha(
-        de: m.de,
-        para: m.para,
-        tropas: a.enviar(metade: m.metade),
-        dono: a.dono,
-      ),
-    );
-    _anim.duration = Duration(milliseconds: ms);
-    await _anim.forward(from: 0);
-  }
-
-  Future<void> fimDoTurno() async {
-    if (_ocupado || !partida.emAndamento || partida.vez != Dono.jogador) return;
-    if (_passo != null && _passo != 3) return;
-    setState(() {
-      _ocupado = true;
-      selecionada = null;
-      _mirando = null;
-      if (_passo == null) {
-        _dedo = null;
-        _instrucao = null;
-      }
-    });
-    partida.passarVez();
-    while (partida.emAndamento && partida.vez != Dono.jogador) {
-      setState(() {});
-      final robo = Robo(fase.nivelIa, sorte: s.sorte);
-      for (var i = 0; i < 200 && partida.emAndamento; i++) {
-        final acao = robo.proxima(partida, partida.vez);
-        if (acao == null) break;
-        if (acao is Marchar) {
-          await _animarMarcha(acao);
-        } else if (s.ritmo > Duration.zero) {
-          await Future<void>.delayed(s.ritmo * 0.4);
-        }
-        if (!mounted) return;
-        final r = partida.aplicar(acao);
-        if (r?.eliminou case final d? when d != Dono.jogador && partida.emAndamento) {
-          _aviso(context.t.reinoCaiu(_nomes[d]!));
-        }
-        setState(() => _marcha = null);
-      }
-      partida.passarVez();
-    }
-    if (!mounted) return;
-    if (partida.emAndamento) _inicioDoTurno = partida.copia();
-    setState(() => _ocupado = false);
-    _verificarFim();
-    if (partida.emAndamento) await _tutorialNovoTurno();
-  }
-
-  Future<void> _treinar() async {
-    final sel = selecionada;
-    if (sel == null) return;
-    await _jogar(Treinar(sel));
-    setState(() => selecionada = sel);
-  }
-
-  Future<void> _evoluir() async {
-    final sel = selecionada;
-    if (sel == null) return;
-    await _jogar(Evoluir(sel));
-    setState(() => selecionada = sel);
-  }
-
-  /// Conselho do Leo: a jogada que o robô mais esperto faria agora.
-  void conselho() {
-    if (_ocupado || !partida.emAndamento) return;
-    final t = context.t;
-    final acao = Robo(3, sorte: s.sorte).proxima(partida, Dono.jogador);
-    setState(() {
-      _mirando = null;
-      switch (acao) {
-        case Marchar(:final de, :final para, metade: final m):
-          selecionada = de;
-          metade = m;
-          _dedo = para;
-          final alvo = partida.mapa[para];
-          _instrucao = alvo.dono == Dono.jogador
-              ? t.conselhoMarchar(nomeDoTipo(context, alvo.tipo).toLowerCase())
-              : t.conselhoAtacar(nomeDoTipo(context, alvo.tipo).toLowerCase());
-        case Treinar(:final terra):
-          selecionada = terra;
-          _dedo = terra;
-          _instrucao = t.conselhoTreinar;
-        case Evoluir(:final terra):
-          selecionada = terra;
-          _dedo = terra;
-          _instrucao = t.conselhoEvoluir;
-        case null:
-          selecionada = null;
-          _dedo = null;
-          _instrucao = t.conselhoPassar;
-      }
-    });
-  }
-
-  Future<void> _tocarPoder(_Poder poder) async {
-    if (_ocupado || !partida.emAndamento) return;
-    final p = s.progresso;
-    final tem = poder == _Poder.reforco ? p.reforcos : p.catapultas;
-    if (tem == 0) {
-      final ganhou = await s.anuncios.mostrarPremiado();
-      if (!mounted) return;
-      if (!ganhou) return _aviso(context.t.anuncioFalhou);
-      poder == _Poder.reforco ? await p.somarReforco(1) : await p.somarCatapulta(1);
-    }
-    if (!mounted) return;
-    setState(() {
-      _mirando = _mirando == poder ? null : poder;
-      selecionada = null;
-      _dedo = null;
-      _instrucao = null;
-    });
-  }
-
-  Future<void> _usarPoder(_Poder poder, int id) async {
-    final p = s.progresso;
-    final ok = poder == _Poder.reforco ? partida.reforcar(id) : partida.catapultar(id);
-    if (!ok) {
-      _aviso(poder == _Poder.reforco ? context.t.reforcoOnde : context.t.catapultaOnde);
-      return;
-    }
-    _vibrar();
-    poder == _Poder.reforco ? await p.somarReforco(-1) : await p.somarCatapulta(-1);
-    if (mounted) setState(() => _mirando = null);
+    if (s.progresso.vibrar) HapticFeedback.selectionClick();
   }
 
   void _aviso(String texto) {
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(texto), duration: const Duration(seconds: 2)));
+      ..showSnackBar(SnackBar(content: Text(texto), duration: const Duration(milliseconds: 1600)));
+  }
+
+  void _marca(double x, double y, Color cor) => _marcas.add(Marca(x, y, cor, relogio.value));
+
+  Disposicao? get _disposicao {
+    final caixa = _chaveMapa.currentContext?.findRenderObject() as RenderBox?;
+    if (caixa == null || !caixa.hasSize) return null;
+    return Disposicao(caixa.size, m.largura, m.altura);
+  }
+
+  /// Toque no mapa, em pixels do widget do mapa.
+  void tocarNoMapa(Offset local) {
+    final d = _disposicao;
+    if (d == null || m.fim != Fim.emAndamento) return;
+    final p = d.casa(local);
+    tocarEm(p.dx, p.dy);
+  }
+
+  /// Toque no mapa, em casas (testes chamam direto).
+  void tocarEm(double x, double y) {
+    final t = context.t;
+    if (_menu == _Menu.colocar && colocando != null) {
+      final tipo = colocando!;
+      final lado = dadosDoPredio[tipo]!.tamanho;
+      final cx = (x - lado / 2).round(), cy = (y - lado / 2).round();
+      _colocar(tipo, cx, cy);
+      return;
+    }
+    final unidade = _unidadeEm(x, y, Lado.jogador);
+    final predio = m.predios.values.where((p) => p.ocupa(x.floor(), y.floor())).firstOrNull;
+    final fonte =
+        m.fontes.values.where((f) => f.x == x.floor() && f.y == y.floor()).firstOrNull ??
+        m.fontes.values.where((f) => Mundo.distancia(f.cx, f.cy, x, y) < 0.75).firstOrNull;
+    final inimigo = _unidadeEm(x, y, null);
+    final aldeoesSel = selecionadas.where((id) => m.unidades[id]?.aldeao ?? false).toList();
+
+    setState(() {
+      if (unidade != null) {
+        if (selecionadas.length == 1 && selecionadas.contains(unidade.id)) {
+          // Segundo toque: todos do mesmo tipo.
+          selecionadas.addAll(m.unidadesDe(Lado.jogador).where((u) => u.tipo == unidade.tipo).map((u) => u.id));
+        } else {
+          selecionadas
+            ..clear()
+            ..add(unidade.id);
+        }
+        predioSelecionado = null;
+        _menu = _Menu.reino;
+        _vibrar();
+        return;
+      }
+      if (inimigo != null || (predio != null && predio.lado != Lado.jogador)) {
+        final alvo = inimigo?.id ?? predio!.id;
+        var quem = selecionadas.toList();
+        if (quem.isEmpty) quem = m.soldadosDe(Lado.jogador).map((u) => u.id).toList();
+        if (quem.isEmpty) {
+          _aviso(t.semSoldados);
+          return;
+        }
+        m.mandar(quem, alvo);
+        _marca(x, y, Cores.rosa);
+        _vibrar();
+        return;
+      }
+      if (predio != null) {
+        if (aldeoesSel.isNotEmpty && (!predio.pronto || predio.tipo == TipoPredio.fazenda)) {
+          m.mandar(aldeoesSel, predio.id);
+          _marca(predio.cx, predio.cy, Cores.menta);
+        } else {
+          predioSelecionado = predio.id;
+          selecionadas.clear();
+          _menu = _Menu.reino;
+        }
+        _vibrar();
+        return;
+      }
+      if (fonte != null) {
+        if (aldeoesSel.isNotEmpty) {
+          m.mandar(aldeoesSel, fonte.id);
+        } else {
+          final u = m.aldeaoMaisPerto(Lado.jogador, fonte.cx, fonte.cy, menos: fonte.recurso);
+          if (u == null) {
+            _aviso(t.semAldeao);
+            return;
+          }
+          m.mandar([u.id], fonte.id);
+        }
+        _marca(fonte.cx, fonte.cy, fonte.recurso.cor);
+        _vibrar();
+        return;
+      }
+      if (selecionadas.isNotEmpty) {
+        final soldados = selecionadas.any((id) => m.unidades[id]?.soldado ?? false);
+        m.moverPara(selecionadas, x, y, atacando: soldados);
+        _marca(x, y, Colors.white);
+        return;
+      }
+      predioSelecionado = null;
+      if (_menu == _Menu.construir) _menu = _Menu.reino;
+    });
+  }
+
+  Unidade? _unidadeEm(double x, double y, Lado? lado) {
+    Unidade? melhor;
+    var d = 0.7;
+    for (final u in m.unidades.values) {
+      if (lado == null ? u.lado == Lado.jogador : u.lado != lado) continue;
+      final dd = Mundo.distancia(u.x, u.y - 0.3, x, y);
+      if (dd < d) {
+        d = dd;
+        melhor = u;
+      }
+    }
+    return melhor;
+  }
+
+  void _arrastar(Offset inicio, Offset fim) {
+    final d = _disposicao;
+    if (d == null) return;
+    final a = d.casa(inicio), b = d.casa(fim);
+    final r = Rect.fromPoints(a, b).inflate(0.3);
+    final dentro = m.unidadesDe(Lado.jogador).where((u) => r.contains(Offset(u.x, u.y))).toList();
+    final soldados = dentro.where((u) => u.soldado).toList();
+    setState(() {
+      selecionadas
+        ..clear()
+        ..addAll((soldados.isNotEmpty ? soldados : dentro).map((u) => u.id));
+      predioSelecionado = null;
+      _menu = _Menu.reino;
+    });
+  }
+
+  // ------------------------------------------------------------------ comandos do painel
+
+  void treinar(int predio, TipoUnidade tipo) {
+    final t = context.t;
+    final p = m.predios[predio];
+    if (p == null) return;
+    if (!m.unidadesLiberadas.contains(tipo)) return _aviso(t.liberaNaFase(faseQueLibera(tipo)));
+    if (m.populacao(Lado.jogador) >= m.limitePopulacao(Lado.jogador)) return _aviso(t.populacaoCheia);
+    if (!m.podePagar(Lado.jogador, dadosDaUnidade[tipo]!.custo)) return _aviso(t.faltaRecurso);
+    if (m.treinar(predio, tipo)) _vibrar();
+    setState(() {});
+  }
+
+  void escolherPredio(TipoPredio tipo) {
+    final t = context.t;
+    if (!m.prediosLiberados.contains(tipo)) return _aviso(t.liberaNaFase(faseQueLiberaPredio(tipo)));
+    if (!m.podePagar(Lado.jogador, dadosDoPredio[tipo]!.custo)) return _aviso(t.faltaRecurso);
+    setState(() {
+      _menu = _Menu.colocar;
+      colocando = tipo;
+      _fantasma = null;
+    });
+  }
+
+  (TipoPredio, int, int)? get _sugestao {
+    final tipo = colocando;
+    if (_menu != _Menu.colocar || tipo == null) return null;
+    final p = m.lugarPara(Lado.jogador, tipo);
+    return p == null ? null : (tipo, p.x, p.y);
+  }
+
+  void _colocar(TipoPredio tipo, int x, int y) {
+    final t = context.t;
+    if (!m.podeConstruirEm(Lado.jogador, tipo, x, y)) {
+      setState(() => _fantasma = (tipo, x, y, false));
+      _aviso(t.aquiNao);
+      return;
+    }
+    final aldeoes = selecionadas.where((id) => m.unidades[id]?.aldeao ?? false).toList();
+    final feito = m.construir(Lado.jogador, tipo, x, y, construtores: aldeoes.isEmpty ? null : aldeoes);
+    if (feito == null) {
+      _aviso(m.aldeoesDe(Lado.jogador).isEmpty ? t.semAldeao : t.faltaRecurso);
+      return;
+    }
+    _vibrar();
+    setState(() {
+      _menu = _Menu.reino;
+      colocando = null;
+      _fantasma = null;
+      selecionadas.clear();
+    });
+  }
+
+  void colocarNoSugerido() {
+    final sug = _sugestao;
+    if (sug == null) return _aviso(context.t.aquiNao);
+    _colocar(sug.$1, sug.$2, sug.$3);
+  }
+
+  void atacar() {
+    if (m.soldadosDe(Lado.jogador).isEmpty) return _aviso(context.t.semSoldados);
+    final ids = selecionadas.where((id) => m.unidades[id]?.soldado ?? false).toList();
+    setState(() {
+      if (ids.isEmpty) {
+        m.atacarBase(Lado.jogador);
+      } else {
+        final alvo = m.predios.values.where((p) => p.lado != Lado.jogador && p.tipo == TipoPredio.centro).firstOrNull;
+        if (alvo != null) {
+          m.moverPara(ids, alvo.cx, alvo.cy, atacando: true);
+        } else {
+          m.atacarBase(Lado.jogador);
+        }
+      }
+      selecionadas.clear();
+    });
+    _vibrar();
+  }
+
+  void defender() {
+    setState(() {
+      final ids = selecionadas.where((id) => m.unidades[id]?.soldado ?? false).toList();
+      if (ids.isEmpty) {
+        m.defender(Lado.jogador);
+      } else {
+        final c = m.centroDe(Lado.jogador);
+        if (c != null) m.moverPara(ids, c.cx, c.y - 1.5, atacando: true);
+      }
+      selecionadas.clear();
+    });
+  }
+
+  void maisAldeoes(Recurso r) {
+    final ids = selecionadas.where((id) => m.unidades[id]?.aldeao ?? false).toList();
+    setState(() {
+      if (ids.isNotEmpty) {
+        final f = m.fonteMaisPerto(Lado.jogador, r);
+        if (f == null) {
+          _aviso(context.t.semFonte(nomeDoRecurso(context.t, r)));
+        } else {
+          m.mandar(ids, f);
+        }
+        selecionadas.clear();
+      } else if (!m.aldeaoPara(Lado.jogador, r)) {
+        _aviso(
+          m.fonteMaisPerto(Lado.jogador, r) == null
+              ? context.t.semFonte(nomeDoRecurso(context.t, r))
+              : context.t.semAldeao,
+        );
+      }
+    });
+    _vibrar();
+  }
+
+  /// Faz o que o Leo aconselhou.
+  void seguirConselho() {
+    final c = conselheiro.olhar(m);
+    final onde = conselheiro.fazer(m, c);
+    if (onde != null) _marca(onde.x, onde.y, Cores.ouro);
+    setState(() {
+      conselho = conselheiro.olhar(m);
+      _pensarLeo = 1.2;
+    });
+    _vibrar();
+  }
+
+  Future<void> _poder(bool reforco) async {
+    final t = context.t;
+    final p = s.progresso;
+    final tem = reforco ? p.reforcos : p.carrocas;
+    if (tem <= 0) {
+      final ganhou = await _pausado(() => s.anuncios.mostrarPremiado());
+      if (!mounted) return;
+      if (!ganhou) return _aviso(t.anuncioFalhou);
+      if (reforco) {
+        await p.somarReforco(1);
+      } else {
+        await p.somarCarroca(1);
+      }
+    }
+    if (reforco) {
+      if (!m.reforco(Lado.jogador)) return;
+      await p.somarReforco(-1);
+    } else {
+      m.carroca(Lado.jogador);
+      await p.somarCarroca(-1);
+    }
+    _vibrar();
+    if (mounted) setState(() {});
   }
 
   // ------------------------------------------------------------------ fim da fase
 
   void _verificarFim() {
-    if (partida.emAndamento || _registrado) return;
+    if (m.fim == Fim.emAndamento || _registrado) return;
     _registrado = true;
-    final venceu = partida.estado == Estado.vitoria;
-    _estrelas = venceu ? fase.estrelas(partida.turno) : 0;
+    final venceu = m.fim == Fim.vitoria;
+    _estrelas = venceu ? fase.estrelas(m.tempo) : 0;
     _moedasGanhas = venceu ? fase.premio + _estrelas * 5 : 0;
     s.progresso.terminarFase(fase.numero, estrelas: _estrelas, moedas: _moedasGanhas);
-    if (fase.numero == 1 && venceu) s.progresso.marcarDica('tutorial_fim');
-    _vibrar();
-    setState(() {
-      _passo = null;
-      _dedo = null;
-      _instrucao = null;
-      selecionada = null;
-    });
+    if (fase.tutorial && venceu) s.progresso.marcarDica('tutorial_fim');
+    if (s.progresso.vibrar) HapticFeedback.heavyImpact();
+    if (mounted) {
+      setState(() {
+        passo = null;
+        selecionadas.clear();
+        predioSelecionado = null;
+        _menu = _Menu.reino;
+      });
+    }
   }
 
   Future<void> _dobrarMoedas() async {
@@ -444,15 +617,12 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     setState(() => _dobrou = true);
   }
 
-  Future<void> _segundaChanceAnuncio() async {
+  Future<void> segundaChanceAnuncio() async {
     final ganhou = await s.anuncios.mostrarPremiado();
     if (!mounted) return;
     if (!ganhou) return _aviso(context.t.anuncioFalhou);
-    final volta = _inicioDoTurno.copia();
-    final castelo = volta.mapa.castelo(Dono.jogador);
-    if (castelo != null) castelo.tropas += Partida.tropasReforco;
+    m.segundaChance(Lado.jogador);
     setState(() {
-      partida = volta;
       _segundaChance = true;
       _registrado = false;
     });
@@ -470,43 +640,45 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
 
   Future<void> _pausa() async {
     final t = context.t;
-    final escolha = await showDialog<int>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(t.pausa, style: estilo(26, cor: Cores.ouro)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            BotaoGrande(
-              texto: t.continuar,
-              icone: Icons.play_arrow_rounded,
-              altura: 52,
-              tamanhoTexto: 20,
-              cores: BotaoGrande.verde,
-              corTexto: const Color(0xFF053B22),
-              onTap: () => Navigator.pop(context, 0),
-            ),
-            const SizedBox(height: 10),
-            BotaoGrande(
-              texto: t.recomecar,
-              icone: Icons.refresh_rounded,
-              altura: 48,
-              tamanhoTexto: 18,
-              cores: BotaoGrande.azul,
-              corTexto: Colors.white,
-              onTap: () => Navigator.pop(context, 1),
-            ),
-            const SizedBox(height: 10),
-            BotaoGrande(
-              texto: t.sairDaFase,
-              icone: Icons.map_rounded,
-              altura: 48,
-              tamanhoTexto: 18,
-              cores: BotaoGrande.rosa,
-              corTexto: Colors.white,
-              onTap: () => Navigator.pop(context, 2),
-            ),
-          ],
+    final escolha = await _pausado(
+      () => showDialog<int>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(t.pausa, style: estilo(26, cor: Cores.ouro)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              BotaoGrande(
+                texto: t.continuar,
+                icone: Icons.play_arrow_rounded,
+                altura: 52,
+                tamanhoTexto: 20,
+                cores: BotaoGrande.verde,
+                corTexto: const Color(0xFF053B22),
+                onTap: () => Navigator.pop(context, 0),
+              ),
+              const SizedBox(height: 10),
+              BotaoGrande(
+                texto: t.recomecar,
+                icone: Icons.refresh_rounded,
+                altura: 48,
+                tamanhoTexto: 18,
+                cores: BotaoGrande.azul,
+                corTexto: Colors.white,
+                onTap: () => Navigator.pop(context, 1),
+              ),
+              const SizedBox(height: 10),
+              BotaoGrande(
+                texto: t.sairDaFase,
+                icone: Icons.map_rounded,
+                altura: 48,
+                tamanhoTexto: 18,
+                cores: BotaoGrande.rosa,
+                corTexto: Colors.white,
+                onTap: () => Navigator.pop(context, 2),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -523,7 +695,9 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
 
   @override
   Widget build(BuildContext context) {
-    final terminou = !partida.emAndamento && _registrado;
+    final t = context.t;
+    final terminou = m.fim != Fim.emAndamento && _registrado;
+    final instrucao = _instrucao(t);
     return PopScope(
       canPop: terminou,
       onPopInvokedWithResult: (podeSair, _) {
@@ -533,41 +707,122 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
         backgroundColor: Cores.fundoEscuro,
         body: SafeArea(
           child: Stack(
+            key: _chavePilha,
             children: [
               Column(
                 children: [
-                  _topo(),
-                  _BarraDePoder(partida: partida, nomes: _nomes),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                            child: Tabuleiro(
-                              key: _tab,
-                              partida: partida,
-                              era: fase.era,
-                              semente: fase.numero,
-                              selecionada: selecionada,
-                              metade: metade,
-                              mostrarAlvos: !_ocupado && _mirando == null,
-                              dedo: _dedo,
-                              marcha: _marcha,
-                              progressoMarcha: _anim,
-                              onToque: tocar,
-                            ),
-                          ),
-                          if (_instrucao != null)
-                            Positioned(left: 8, right: 8, top: 8, child: _Instrucao(texto: _instrucao!)),
-                        ],
+                  _topo(t),
+                  if (!terminou)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 2, 8, 2),
+                      child: _Leo(
+                        key: _chaveLeo,
+                        texto: instrucao ?? textoDoConselho(t, conselho),
+                        tutorial: instrucao != null,
+                        acao: instrucao == null && conselho != Conselho.tudoCerto ? t.fazer : null,
+                        onTap: instrucao == null && conselho != Conselho.tudoCerto ? seguirConselho : null,
                       ),
                     ),
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 2, 4, 2),
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTapUp: (d) => tocarNoMapa(d.localPosition),
+                              onPanStart: (d) => setState(() {
+                                _arrasteInicio = d.localPosition;
+                                _arrasteFim = d.localPosition;
+                              }),
+                              onPanUpdate: (d) => setState(() => _arrasteFim = d.localPosition),
+                              onPanEnd: (_) {
+                                if (_arrasteInicio != null && _arrasteFim != null) {
+                                  _arrastar(_arrasteInicio!, _arrasteFim!);
+                                }
+                                setState(() => _arrasteInicio = _arrasteFim = null);
+                              },
+                              child: Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: Campo(
+                                      key: _chaveMapa,
+                                      mundo: m,
+                                      era: fase.era,
+                                      relogio: relogio,
+                                      selecionadas: selecionadas,
+                                      predioSelecionado: predioSelecionado,
+                                      fantasma: _fantasma,
+                                      sugestao: _sugestao,
+                                      dedo: _dedoNoMapa,
+                                      marcas: _marcas,
+                                    ),
+                                  ),
+                                  if (_arrasteInicio != null && _arrasteFim != null)
+                                    Positioned.fromRect(
+                                      rect: Rect.fromPoints(_arrasteInicio!, _arrasteFim!),
+                                      child: IgnorePointer(
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: Colors.white.withValues(alpha: 0.15),
+                                            border: Border.all(color: Colors.white, width: 2),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (!terminou)
+                          Positioned(
+                            right: 8,
+                            bottom: 8,
+                            child: Column(
+                              key: _chavePoderes,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _BotaoRedondinho(
+                                  icone: Icons.fast_forward_rounded,
+                                  texto: '${velocidade}x',
+                                  cor: velocidade > 1 ? Cores.ouro : Colors.white,
+                                  dica: t.velocidade,
+                                  onTap: () => setState(() => velocidade = velocidade == 1 ? 2 : 1),
+                                ),
+                                if (fase.numero >= 5) ...[
+                                  const SizedBox(height: 8),
+                                  _BotaoRedondinho(
+                                    icone: Icons.add_moderator_rounded,
+                                    texto: '${s.progresso.reforcos}',
+                                    cor: Cores.turquesa,
+                                    dica: t.reforco,
+                                    anuncio: s.progresso.reforcos == 0,
+                                    onTap: () => _poder(true),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  _BotaoRedondinho(
+                                    icone: Icons.local_shipping_rounded,
+                                    texto: '${s.progresso.carrocas}',
+                                    cor: Cores.ouro,
+                                    dica: t.carroca,
+                                    anuncio: s.progresso.carrocas == 0,
+                                    onTap: () => _poder(false),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                  _painel(),
+                  if (!terminou) _painel(t),
                 ],
               ),
-              if (terminou) Positioned.fill(child: _resultado()),
+              if (!terminou && _dedoNoPainel != null)
+                _DedoSobre(alvo: _dedoNoPainel!, pilha: _chavePilha, relogio: relogio),
+              if (terminou) Positioned.fill(child: _resultado(t)),
             ],
           ),
         ),
@@ -575,213 +830,438 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     );
   }
 
-  Widget _topo() {
-    final t = context.t;
+  Widget _topo(Textos t) {
+    final est = m.estoque[Lado.jogador]!;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
+      child: Column(
         children: [
-          BotaoRedondo(icone: Icons.pause_rounded, dica: t.pausa, onTap: _pausa),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  t.faseN(fase.numero),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: estilo(20, altura: 1.1).copyWith(shadows: sombraTexto),
+          Row(
+            children: [
+              BotaoRedondo(icone: Icons.pause_rounded, dica: t.pausa, onTap: _pausa),
+              const SizedBox(width: 6),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    key: _chaveRecursos,
+                    spacing: 6,
+                    children: [
+                      for (final r in Recurso.values)
+                        _Numero(icone: r.icone, cor: r.cor, valor: '${est[r]!.floor()}', legenda: nomeDoRecurso(t, r)),
+                      _Numero(
+                        icone: Icons.groups_rounded,
+                        cor: Colors.white,
+                        valor: '${m.populacao(Lado.jogador)}/${m.limitePopulacao(Lado.jogador)}',
+                        legenda: t.populacao,
+                        alerta: m.populacao(Lado.jogador) >= m.limitePopulacao(Lado.jogador),
+                      ),
+                    ],
+                  ),
                 ),
-                Text(
-                  t.turnoMeta(partida.turno, fase.metaTurnos),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: estilo(13, cor: Cores.textoSuave, peso: FontWeight.w500),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          KeyedSubtree(
-            key: _chaveOuro,
-            child: Selo(icone: Icons.paid_rounded, valor: '${partida.ouroDe(Dono.jogador)}', cor: Cores.ouroEscuro),
-          ),
+          const SizedBox(height: 4),
+          _Objetivo(fase: fase, mundo: m),
         ],
       ),
     );
   }
 
-  Widget _painel() {
-    final t = context.t;
-    final p = s.progresso;
-    final tutorialPreso = _passo != null && _passo != 3;
-    Widget conteudo;
-    if (_ocupado && partida.vez != Dono.jogador) {
-      conteudo = _Vez(dono: partida.vez, texto: t.vezDe(_nomes[partida.vez]!));
-    } else if (_mirando != null) {
-      conteudo = _Linha(
-        icone: _mirando == _Poder.reforco ? Icons.add_moderator_rounded : Icons.local_fire_department_rounded,
-        texto: _mirando == _Poder.reforco ? t.reforcoOnde : t.catapultaOnde,
-        cor: Cores.ouro,
-      );
+  // ------------------------------------------------------------------ painel de baixo
+
+  Widget _painel(Textos t) {
+    final Widget conteudo;
+    final p = m.predios[predioSelecionado ?? -1];
+    if (p != null) {
+      conteudo = _painelPredio(t, p);
+    } else if (_menu == _Menu.colocar && colocando != null) {
+      conteudo = _painelColocar(t, colocando!);
+    } else if (_menu == _Menu.construir) {
+      conteudo = _painelConstruir(t);
+    } else if (selecionadas.isNotEmpty) {
+      conteudo = _painelSelecao(t);
     } else {
-      conteudo = _infoSelecionada();
+      conteudo = _painelReino(t);
     }
     return Container(
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [Cores.painelClaro, Cores.painel],
         ),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, -3))],
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        boxShadow: [BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, -3))],
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          KeyedSubtree(key: _chaveAcoes, child: conteudo),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              KeyedSubtree(
-                key: _chaveConselho,
-                child: _BotaoQuadrado(
-                  icone: Icons.lightbulb_rounded,
-                  texto: t.conselho,
-                  cor: const Color(0xFFFFC83D),
-                  onTap: tutorialPreso || _ocupado ? null : conselho,
-                ),
-              ),
-              const SizedBox(width: 6),
-              KeyedSubtree(
-                key: _chavePoderes,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _BotaoQuadrado(
-                      icone: Icons.add_moderator_rounded,
-                      texto: t.reforco,
-                      cor: const Color(0xFF3BE08A),
-                      contador: p.reforcos,
-                      ativo: _mirando == _Poder.reforco,
-                      onTap: tutorialPreso || _ocupado ? null : () => _tocarPoder(_Poder.reforco),
-                    ),
-                    const SizedBox(width: 6),
-                    _BotaoQuadrado(
-                      icone: Icons.local_fire_department_rounded,
-                      texto: t.catapulta,
-                      cor: const Color(0xFFFF6B4A),
-                      contador: p.catapultas,
-                      ativo: _mirando == _Poder.catapulta,
-                      onTap: tutorialPreso || _ocupado ? null : () => _tocarPoder(_Poder.catapulta),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: KeyedSubtree(
-                  key: _chaveFim,
-                  child: BotaoGrande(
-                    texto: t.fimDoTurno,
-                    icone: Icons.double_arrow_rounded,
-                    altura: 52,
-                    tamanhoTexto: 19,
-                    cores: _passo == 3 ? BotaoGrande.rosa : BotaoGrande.verde,
-                    corTexto: _passo == 3 ? Colors.white : const Color(0xFF053B22),
-                    onTap: tutorialPreso || _ocupado || !partida.emAndamento ? null : fimDoTurno,
-                  ),
-                ),
-              ),
-            ],
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620),
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 150),
+            alignment: Alignment.topCenter,
+            child: conteudo,
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _infoSelecionada() {
-    final t = context.t;
-    final sel = selecionada;
-    if (sel == null) {
-      return _Linha(icone: Icons.touch_app_rounded, texto: t.toqueNoSeu, cor: Dono.jogador.corClara);
-    }
-    final terra = partida.mapa[sel];
-    final nome = nomeDoTipo(context, terra.tipo);
-    if (terra.dono != Dono.jogador) {
-      final dono = _nomes[terra.dono]!;
-      return _Linha(
-        icone: iconeDoTipo(terra.tipo),
-        texto: '$nome · $dono',
-        cor: terra.dono.corClara,
-        chips: [
-          (Icons.shield_rounded, '${terra.defesa}', t.defesa),
-          (Icons.group_rounded, '${terra.tropas}', t.tropas),
-          if (terra.bonusDefesa > 0) (Icons.fort_rounded, '+${terra.bonusDefesa}', t.muralha),
-        ],
-      );
-    }
-    final podeMarchar = !terra.cansada && terra.podeEnviar > 0;
-    final custoEvoluir = terra.nivel < Terra.nivelMaximo ? Partida.custoEvoluir(terra.nivel) : null;
-    final tutorial = _passo != null;
+  Widget _painelReino(Textos t) {
+    final ofi = m.oficios(Lado.jogador);
+    final c = m.centroDe(Lado.jogador);
+    final soldados = m.soldadosDe(Lado.jogador).length;
+    final parados = ofi[null]!;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _Linha(
-          icone: iconeDoTipo(terra.tipo),
-          texto: t.infoSeu(nome, terra.nivel),
-          cor: Dono.jogador.corClara,
-          chips: [
-            (Icons.group_rounded, '+${terra.producao}', t.tropasPorTurno),
-            (Icons.paid_rounded, '+${terra.renda}', t.ouroPorTurno),
-            if (terra.bonusDefesa > 0) (Icons.shield_rounded, '+${terra.bonusDefesa}', t.muralha),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                t.aldeoes,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: estilo(13, cor: Cores.textoSuave),
+              ),
+            ),
+            if (parados > 0)
+              GestureDetector(
+                onTap: seguirConselho,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: Cores.rosa, borderRadius: BorderRadius.circular(10)),
+                  child: Text(t.parados(parados), style: estilo(12)),
+                ),
+              ),
           ],
-          // Em tela baixa, o mapa precisa do espaço mais do que a dica.
-          extra: MediaQuery.sizeOf(context).height < 680
-              ? null
-              : (terra.cansada ? t.descansando : (podeMarchar ? t.toqueVizinho : null)),
         ),
-        if (!tutorial) ...[
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              _Alternador(
-                metade: metade,
-                ativo: podeMarchar,
-                todas: t.enviarTodas(terra.enviar()),
-                metadeTexto: t.enviarMetade(terra.enviar(metade: true)),
-                onMudar: (m) => setState(() => metade = m),
-              ),
-              const SizedBox(width: 6),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            for (final r in Recurso.values) ...[
               Expanded(
-                child: _BotaoAcao(
-                  texto: t.treinar(Partida.tropasTreino),
-                  custo: Partida.custoTreino,
-                  icone: Icons.group_add_rounded,
-                  onTap: partida.podeTreinar(sel) && !_ocupado ? _treinar : null,
+                child: _Oficio(
+                  recurso: r,
+                  quantos: ofi[r]!,
+                  legenda: nomeDoRecurso(t, r),
+                  onMais: () => maisAldeoes(r),
                 ),
               ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _BotaoAcao(
-                  texto: custoEvoluir == null ? t.nivelMaximo : t.evoluir,
-                  custo: custoEvoluir,
-                  icone: Icons.upgrade_rounded,
-                  onTap: partida.podeEvoluir(sel) && !_ocupado ? _evoluir : null,
-                ),
-              ),
+              if (r != Recurso.ouro) const SizedBox(width: 6),
             ],
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: _BotaoPainel(
+                chave: _chaveTreino[TipoUnidade.aldeao],
+                figura: const Miniatura.unidade(TipoUnidade.aldeao, tamanho: 34),
+                texto: t.aldeao,
+                custo: dadosDaUnidade[TipoUnidade.aldeao]!.custo,
+                fila: c?.fila.length ?? 0,
+                progresso: c?.progressoFila,
+                onTap: c == null ? null : () => treinar(c.id, TipoUnidade.aldeao),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: _BotaoPainel(
+                chave: _chaveConstruir,
+                figura: Miniatura.predio(TipoPredio.casa, tamanho: 34, era: fase.era),
+                texto: t.construir,
+                cores: BotaoGrande.verde,
+                onTap: () => setState(() => _menu = _Menu.construir),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: _BotaoPainel(
+                chave: _chaveAtacar,
+                figura: const Miniatura.unidade(TipoUnidade.guerreiro, tamanho: 34),
+                texto: fase.objetivo == Objetivo.destruir ? t.atacar : t.exercito,
+                contador: soldados,
+                cores: BotaoGrande.rosa,
+                onTap: fase.objetivo == Objetivo.destruir ? atacar : _selecionarExercito,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  void _selecionarExercito() {
+    final ids = m.soldadosDe(Lado.jogador).map((u) => u.id);
+    if (ids.isEmpty) return _aviso(context.t.semSoldados);
+    setState(() {
+      selecionadas
+        ..clear()
+        ..addAll(ids);
+    });
+  }
+
+  Widget _cabecalho(String titulo, {Widget? figura, String? sub, double? vida, Color cor = Cores.menta}) => Row(
+    children: [
+      ?figura,
+      const SizedBox(width: 6),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: estilo(18, altura: 1.1)),
+            if (sub != null)
+              Text(
+                sub,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: estilo(12.5, cor: Cores.textoSuave, peso: FontWeight.w500, altura: 1.15),
+              ),
+            if (vida != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(5),
+                  child: LinearProgressIndicator(
+                    value: vida,
+                    minHeight: 7,
+                    color: cor,
+                    backgroundColor: const Color(0x55000000),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+      BotaoRedondo(
+        icone: Icons.close_rounded,
+        dica: context.t.fechar,
+        onTap: () => setState(() {
+          predioSelecionado = null;
+          selecionadas.clear();
+          _menu = _Menu.reino;
+          colocando = null;
+          _fantasma = null;
+        }),
+      ),
+    ],
+  );
+
+  Widget _painelPredio(Textos t, Predio p) {
+    final meu = p.lado == Lado.jogador;
+    final opcoes = meu && p.pronto ? (treinaEm[p.tipo] ?? const <TipoUnidade>[]) : const <TipoUnidade>[];
+    final sub = !p.pronto ? t.construindo((p.obra * 100).round()) : (meu ? descricaoDoPredio(t, p.tipo) : t.doInimigo);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _cabecalho(
+          nomeDoPredio(t, p.tipo),
+          figura: Miniatura.predio(p.tipo, tamanho: 40, lado: p.lado, era: fase.era),
+          sub: sub,
+          vida: p.pronto ? p.vida / p.dados.vida : p.obra,
+          cor: p.pronto ? p.lado.cor : Cores.ouro,
+        ),
+        if (opcoes.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 92,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final u in opcoes)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: SizedBox(
+                      width: opcoes.length == 1 ? 140 : 102,
+                      child: _BotaoPainel(
+                        chave: _chaveTreino[u],
+                        figura: Miniatura.unidade(u, tamanho: 34),
+                        texto: nomeDaUnidade(t, u),
+                        custo: dadosDaUnidade[u]!.custo,
+                        bloqueado: !m.unidadesLiberadas.contains(u),
+                        fila: p.fila.where((f) => f == u).length,
+                        progresso: p.fila.isNotEmpty && p.fila.first == u ? p.progressoFila : null,
+                        onTap: () => treinar(p.id, u),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (p.fila.isNotEmpty)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => setState(() => m.cancelar(p.id)),
+                icon: const Icon(Icons.undo_rounded, size: 18),
+                label: Text(t.cancelar, style: estilo(13)),
+              ),
+            ),
+        ] else if (!meu) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: BotaoGrande(
+              texto: t.atacar,
+              icone: Icons.sports_martial_arts_rounded,
+              altura: 48,
+              tamanhoTexto: 20,
+              cores: BotaoGrande.rosa,
+              corTexto: Colors.white,
+              onTap: () {
+                final ids = m.soldadosDe(Lado.jogador).map((u) => u.id).toList();
+                if (ids.isEmpty) return _aviso(t.semSoldados);
+                m.mandar(ids, p.id);
+                setState(() => predioSelecionado = null);
+              },
+            ),
           ),
         ],
       ],
     );
   }
 
-  Widget _resultado() {
-    final t = context.t;
-    final venceu = partida.estado == Estado.vitoria;
+  Widget _painelSelecao(Textos t) {
+    final us = selecionadas.map((id) => m.unidades[id]).whereType<Unidade>().toList();
+    final contagem = <TipoUnidade, int>{};
+    for (final u in us) {
+      contagem[u.tipo] = (contagem[u.tipo] ?? 0) + 1;
+    }
+    final aldeoes = us.every((u) => u.aldeao);
+    final primeiro = us.isEmpty ? TipoUnidade.aldeao : us.first.tipo;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _cabecalho(
+          us.length == 1 ? nomeDaUnidade(t, primeiro) : t.selecionados(us.length),
+          figura: Miniatura.unidade(primeiro, tamanho: 40),
+          sub: us.length == 1
+              ? descricaoDaUnidade(t, primeiro)
+              : contagem.entries.map((e) => '${e.value} ${nomeDaUnidade(t, e.key)}').join(' · '),
+          vida: us.length == 1 ? us.first.vida / us.first.dados.vida : null,
+          cor: Lado.jogador.cor,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          aldeoes ? t.dicaAldeaoSelecionado : t.dicaSoldadoSelecionado,
+          textAlign: TextAlign.center,
+          style: estilo(12.5, cor: Cores.textoSuave, peso: FontWeight.w500),
+        ),
+        const SizedBox(height: 8),
+        if (aldeoes)
+          Row(
+            children: [
+              for (final r in Recurso.values) ...[
+                Expanded(
+                  child: _BotaoPainel(
+                    icone: r.icone,
+                    corIcone: r.cor,
+                    texto: nomeDoRecurso(t, r),
+                    onTap: () => maisAldeoes(r),
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Expanded(
+                child: _BotaoPainel(
+                  icone: Icons.construction_rounded,
+                  corIcone: Colors.white,
+                  texto: t.construir,
+                  cores: BotaoGrande.verde,
+                  onTap: () => setState(() => _menu = _Menu.construir),
+                ),
+              ),
+            ],
+          )
+        else
+          Row(
+            children: [
+              Expanded(
+                child: _BotaoPainel(
+                  icone: Icons.sports_martial_arts_rounded,
+                  corIcone: Colors.white,
+                  texto: t.atacar,
+                  cores: BotaoGrande.rosa,
+                  onTap: atacar,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: _BotaoPainel(
+                  icone: Icons.shield_rounded,
+                  corIcone: Colors.white,
+                  texto: t.defender,
+                  onTap: defender,
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _painelConstruir(Textos t) {
+    final tipos = [TipoPredio.casa, TipoPredio.fazenda, TipoPredio.quartel, TipoPredio.torre];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _cabecalho(t.construir, sub: t.escolhaPredio),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (final p in tipos) ...[
+              Expanded(
+                child: _BotaoPainel(
+                  chave: _chaveCartao[p],
+                  figura: Miniatura.predio(p, tamanho: 36, era: fase.era),
+                  texto: nomeDoPredio(t, p),
+                  custo: dadosDoPredio[p]!.custo,
+                  bloqueado: !m.prediosLiberados.contains(p),
+                  onTap: () => escolherPredio(p),
+                ),
+              ),
+              if (p != TipoPredio.torre) const SizedBox(width: 5),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _painelColocar(Textos t, TipoPredio tipo) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _cabecalho(
+        nomeDoPredio(t, tipo),
+        figura: Miniatura.predio(tipo, tamanho: 40, era: fase.era),
+        sub: t.colocarOnde,
+      ),
+      const SizedBox(height: 8),
+      SizedBox(
+        width: double.infinity,
+        child: BotaoGrande(
+          texto: t.lugarSugerido,
+          icone: Icons.auto_awesome_rounded,
+          altura: 46,
+          tamanhoTexto: 18,
+          cores: BotaoGrande.verde,
+          corTexto: const Color(0xFF053B22),
+          onTap: colocarNoSugerido,
+        ),
+      ),
+    ],
+  );
+
+  // ------------------------------------------------------------------ resultado
+
+  Widget _resultado(Textos t) {
+    final venceu = m.fim == Fim.vitoria;
     final proxima = fase.numero < todasAsFases.length ? faseNumero(fase.numero + 1) : null;
     return ColoredBox(
       color: const Color(0xAA0D0626),
@@ -807,7 +1287,11 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Mascote(tamanho: 110, humor: venceu ? Humor.feliz : Humor.triste),
+                  // Em tela baixa o Leo encolhe para os botões caberem sem rolar.
+                  Mascote(
+                    tamanho: MediaQuery.sizeOf(context).height < 700 ? 64 : 110,
+                    humor: venceu ? Humor.feliz : Humor.triste,
+                  ),
                   Text(
                     venceu ? t.vitoria : t.derrota,
                     textAlign: TextAlign.center,
@@ -822,7 +1306,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
                     _Estrelas(quantas: _estrelas),
                     const SizedBox(height: 6),
                     Text(
-                      t.venceuEmTurnos(partida.turno, fase.metaTurnos),
+                      t.venceuEm(tempoEmTexto(m.tempo), tempoEmTexto(fase.metaSegundos.toDouble())),
                       textAlign: TextAlign.center,
                       style: estilo(16, cor: Cores.textoSuave, peso: FontWeight.w500),
                     ),
@@ -872,14 +1356,14 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
                     if (!_segundaChance) ...[
                       BotaoGrande(
                         texto: t.segundaChance,
-                        subtitulo: t.segundaChanceTexto(Partida.tropasReforco),
+                        subtitulo: t.segundaChanceTexto,
                         icone: Icons.ondemand_video_rounded,
                         altura: 58,
                         tamanhoTexto: 21,
                         cores: BotaoGrande.roxo,
                         corTexto: Colors.white,
                         selo: const SeloAnuncio(),
-                        onTap: _segundaChanceAnuncio,
+                        onTap: segundaChanceAnuncio,
                       ),
                       const SizedBox(height: 10),
                     ],
@@ -915,346 +1399,412 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
 
 // ==================================================================== peças da tela
 
-/// Balão do Leo em cima do mapa com a instrução do momento.
-class _Instrucao extends StatelessWidget {
-  const _Instrucao({required this.texto});
-  final String texto;
+/// Número com ícone na barra de cima (recursos, população).
+class _Numero extends StatelessWidget {
+  const _Numero({
+    required this.icone,
+    required this.cor,
+    required this.valor,
+    required this.legenda,
+    this.alerta = false,
+  });
+  final IconData icone;
+  final Color cor;
+  final String valor;
+  final String legenda;
+  final bool alerta;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(colors: [Color(0xF25A35D6), Color(0xF22E1784)]),
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: Cores.ouro, width: 2),
-      boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 4))],
-    ),
-    child: Row(
-      children: [
-        const Mascote(tamanho: 48, humor: Humor.piscando),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(texto, style: estilo(16, peso: FontWeight.w600, altura: 1.2)),
+  Widget build(BuildContext context) => Semantics(
+    label: '$legenda $valor',
+    child: ExcludeSemantics(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(4, 3, 8, 3),
+        decoration: BoxDecoration(
+          color: alerta ? Cores.rosa.withValues(alpha: 0.6) : const Color(0x55000000),
+          borderRadius: BorderRadius.circular(14),
         ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icone, size: 18, color: cor),
+            const SizedBox(width: 3),
+            Text(valor, style: estilo(15)),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// O que a fase pede (e quanto falta).
+class _Objetivo extends StatelessWidget {
+  const _Objetivo({required this.fase, required this.mundo});
+  final Fase fase;
+  final Mundo mundo;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final texto = switch (fase.objetivo) {
+      Objetivo.destruir => t.objDestruir,
+      Objetivo.sobreviver =>
+        mundo.proximaOnda == null
+            ? t.objUltimaOnda
+            : t.objSobreviver(mundo.ondasEnviadas, mundo.ondas.length, mundo.proximaOnda!.ceil()),
+      Objetivo.juntar => t.objJuntar(
+        mundo.meta.entries
+            .map(
+              (e) =>
+                  '${nomeDoRecurso(t, e.key)} ${min(e.value, mundo.coletado[Lado.jogador]![e.key]!.floor())}/${e.value}',
+            )
+            .join(' · '),
+      ),
+    };
+    final icone = switch (fase.objetivo) {
+      Objetivo.destruir => Icons.flag_rounded,
+      Objetivo.sobreviver => Icons.shield_rounded,
+      Objetivo.juntar => Icons.inventory_2_rounded,
+    };
+    return Row(
+      children: [
+        Text(t.faseN(fase.numero), style: estilo(14, cor: Cores.ouro)),
+        const SizedBox(width: 8),
+        Icon(icone, size: 16, color: Colors.white70),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            texto,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: estilo(13, cor: Colors.white, peso: FontWeight.w600),
+          ),
+        ),
+        Icon(Icons.timer_rounded, size: 15, color: mundo.tempo <= fase.metaSegundos ? Cores.ouro : Colors.white54),
+        Text(' ${tempoEmTexto(mundo.tempo)}', style: estilo(13, cor: Colors.white70)),
+      ],
+    );
+  }
+}
+
+/// Balão do Leo em cima do mapa: o passo do tutorial ou o conselho do momento (toque para fazer).
+class _Leo extends StatelessWidget {
+  const _Leo({super.key, required this.texto, required this.tutorial, this.acao, this.onTap});
+  final String texto;
+  final bool tutorial;
+  final String? acao;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: tutorial
+              ? const [Color(0xF25A35D6), Color(0xF22E1784)]
+              : const [Color(0xD95A35D6), Color(0xD92E1784)],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: tutorial ? Cores.ouro : Colors.white38, width: tutorial ? 2 : 1.5),
+        boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 3))],
+      ),
+      child: Row(
+        children: [
+          Mascote(tamanho: tutorial ? 44 : 36, humor: tutorial ? Humor.piscando : Humor.feliz),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              texto,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: estilo(tutorial ? 15 : 13.5, peso: FontWeight.w600, altura: 1.15),
+            ),
+          ),
+          if (acao != null)
+            Container(
+              margin: const EdgeInsets.only(left: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: BotaoGrande.verde),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(acao!, style: estilo(13, cor: const Color(0xFF053B22))),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Quantos aldeões estão num recurso, com "+" para mandar mais um.
+class _Oficio extends StatelessWidget {
+  const _Oficio({required this.recurso, required this.quantos, required this.legenda, required this.onMais});
+  final Recurso recurso;
+  final int quantos;
+  final String legenda;
+  final VoidCallback onMais;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: '$legenda: $quantos. +1',
+    child: GestureDetector(
+      onTap: onMais,
+      child: Container(
+        height: 40,
+        padding: const EdgeInsets.only(left: 6, right: 3),
+        decoration: BoxDecoration(
+          color: const Color(0x44000000),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: recurso.cor.withValues(alpha: 0.7), width: 1.5),
+        ),
+        child: ExcludeSemantics(
+          child: Row(
+            children: [
+              Icon(recurso.icone, size: 20, color: recurso.cor),
+              const SizedBox(width: 4),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text('$quantos', style: estilo(18)),
+                ),
+              ),
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(color: recurso.cor, shape: BoxShape.circle),
+                child: const Icon(Icons.add_rounded, size: 22, color: Color(0xFF1A1446)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Botão do painel com desenho, nome e custo.
+class _BotaoPainel extends StatelessWidget {
+  const _BotaoPainel({
+    this.chave,
+    this.figura,
+    this.icone,
+    this.corIcone = Colors.white,
+    required this.texto,
+    this.custo,
+    this.fila = 0,
+    this.progresso,
+    this.contador,
+    this.bloqueado = false,
+    this.cores = BotaoGrande.azul,
+    required this.onTap,
+  });
+
+  final GlobalKey? chave;
+  final Widget? figura;
+  final IconData? icone;
+  final Color corIcone;
+  final String texto;
+  final Custo? custo;
+  final int fila;
+  final double? progresso;
+  final int? contador;
+  final bool bloqueado;
+  final List<Color> cores;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ativo = onTap != null && !bloqueado;
+    return Semantics(
+      button: true,
+      label: texto,
+      child: GestureDetector(
+        key: chave,
+        onTap: onTap,
+        child: Stack(
+          clipBehavior: Clip.none,
+          fit: StackFit.passthrough,
+          children: [
+            Container(
+              height: 86,
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 5),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: ativo ? cores : const [Color(0xFF5B5480), Color(0xFF3D3766)],
+                ),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white.withValues(alpha: ativo ? 0.55 : 0.2), width: 1.5),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Opacity(
+                      opacity: bloqueado ? 0.4 : 1,
+                      child: figura ?? Icon(icone, size: 28, color: corIcone),
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(texto, maxLines: 1, style: estilo(14, cor: ativo ? Colors.white : Colors.white60)),
+                    ),
+                    if (custo != null) _Custo(custo: custo!, apagado: !ativo),
+                    if (progresso != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: SizedBox(
+                          width: 70,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(3),
+                            child: LinearProgressIndicator(
+                              value: progresso,
+                              minHeight: 5,
+                              color: Cores.menta,
+                              backgroundColor: const Color(0x55000000),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            if (bloqueado)
+              const Positioned(top: 4, right: 4, child: Icon(Icons.lock_rounded, size: 16, color: Colors.white70)),
+            if (fila > 0 || (contador ?? 0) > 0)
+              Positioned(
+                top: -6,
+                right: -4,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: fila > 0 ? Cores.menta : Cores.ouro,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.white, width: 1.5),
+                  ),
+                  child: Text(fila > 0 ? '+$fila' : '$contador', style: estilo(12, cor: const Color(0xFF1A1446))),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Custo extends StatelessWidget {
+  const _Custo({required this.custo, this.apagado = false});
+  final Custo custo;
+  final bool apagado;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final r in Recurso.values)
+          if (custo.de(r) > 0) ...[
+            Icon(r.icone, size: 12, color: apagado ? Colors.white38 : r.cor),
+            Text('${custo.de(r)} ', style: estilo(12, cor: apagado ? Colors.white38 : Colors.white)),
+          ],
       ],
     ),
   );
 }
 
-/// Quanto cada reino tem de tropas, numa barra colorida.
-class _BarraDePoder extends StatelessWidget {
-  const _BarraDePoder({required this.partida, required this.nomes});
-  final Partida partida;
-  final Map<Dono, String> nomes;
+class _BotaoRedondinho extends StatelessWidget {
+  const _BotaoRedondinho({
+    required this.icone,
+    required this.texto,
+    required this.cor,
+    required this.dica,
+    required this.onTap,
+    this.anuncio = false,
+  });
+  final IconData icone;
+  final String texto;
+  final Color cor;
+  final String dica;
+  final VoidCallback onTap;
+  final bool anuncio;
 
   @override
-  Widget build(BuildContext context) {
-    final total = <Dono, int>{};
-    final terras = <Dono, int>{};
-    for (final t in partida.mapa.terras) {
-      total[t.dono] = (total[t.dono] ?? 0) + t.tropas;
-      terras[t.dono] = (terras[t.dono] ?? 0) + 1;
-    }
-    final ordem = [Dono.jogador, Dono.vermelho, Dono.laranja, Dono.neutro].where((d) => (total[d] ?? 0) > 0).toList();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 2),
-      child: Row(
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: dica,
+    child: GestureDetector(
+      onTap: onTap,
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          for (final d in ordem.where((d) => d != Dono.neutro)) ...[
-            Icon(Icons.flag_rounded, size: 16, color: d.cor),
-            Text('${terras[d]}', style: estilo(14, cor: d.corClara)),
-            const SizedBox(width: 8),
-          ],
-          Expanded(
-            child: Semantics(
-              label: context.t.poder,
-              child: Container(
-                height: 12,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.white24),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(7),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final d in ordem)
-                        Expanded(
-                          flex: max(1, total[d]!),
-                          child: Container(color: d.cor),
-                        ),
-                    ],
-                  ),
-                ),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: const Color(0xCC1A1446),
+              shape: BoxShape.circle,
+              border: Border.all(color: cor, width: 2),
+              boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 2))],
+            ),
+            child: Icon(icone, color: cor, size: 24),
+          ),
+          Positioned(
+            right: -4,
+            bottom: -4,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              decoration: BoxDecoration(
+                color: anuncio ? Cores.rosa : cor,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: Colors.white, width: 1.2),
               ),
+              child: anuncio
+                  ? const Icon(Icons.play_circle_fill_rounded, size: 12, color: Colors.white)
+                  : Text(texto, style: estilo(11, cor: const Color(0xFF1A1446))),
             ),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _Linha extends StatelessWidget {
-  const _Linha({required this.icone, required this.texto, required this.cor, this.extra, this.chips = const []});
-  final IconData icone;
-  final String texto;
-  final Color cor;
-  final String? extra;
-
-  /// Números com ícone (ex.: +2 tropas por turno), com a legenda para leitores de tela.
-  final List<(IconData, String, String)> chips;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Container(
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(color: cor.withValues(alpha: 0.25), shape: BoxShape.circle),
-        child: Icon(icone, color: cor, size: 22),
-      ),
-      const SizedBox(width: 8),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(texto, style: estilo(16, altura: 1.2)),
-                for (final (icone, valor, legenda) in chips)
-                  Semantics(
-                    label: '$valor $legenda',
-                    child: ExcludeSemantics(
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(4, 1, 7, 1),
-                        decoration: BoxDecoration(
-                          color: const Color(0x44000000),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(icone, size: 15, color: cor),
-                            const SizedBox(width: 2),
-                            Text(valor, style: estilo(14, cor: Colors.white)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            if (extra != null)
-              Text(
-                extra!,
-                style: estilo(13, cor: Cores.textoSuave, peso: FontWeight.w500, altura: 1.2),
-              ),
-          ],
-        ),
-      ),
-    ],
+    ),
   );
 }
 
-class _Vez extends StatelessWidget {
-  const _Vez({required this.dono, required this.texto});
-  final Dono dono;
-  final String texto;
+/// Mãozinha do tutorial apontando para um botão do painel.
+class _DedoSobre extends StatelessWidget {
+  const _DedoSobre({required this.alvo, required this.pilha, required this.relogio});
+  final GlobalKey alvo;
+  final GlobalKey pilha;
+  final ValueNotifier<double> relogio;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Icon(Icons.flag_rounded, color: dono.cor, size: 30),
-      const SizedBox(width: 8),
-      Expanded(
-        child: Text(texto, style: estilo(17, cor: dono.corClara)),
-      ),
-      SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 3, color: dono.cor)),
-    ],
+  Widget build(BuildContext context) => Positioned.fill(
+    child: IgnorePointer(child: CustomPaint(painter: _PintorDedo(alvo, pilha, relogio))),
   );
 }
 
-/// "Todas" ou "Metade" das tropas.
-class _Alternador extends StatelessWidget {
-  const _Alternador({
-    required this.metade,
-    required this.ativo,
-    required this.todas,
-    required this.metadeTexto,
-    required this.onMudar,
-  });
-  final bool metade;
-  final bool ativo;
-  final String todas;
-  final String metadeTexto;
-  final ValueChanged<bool> onMudar;
+class _PintorDedo extends CustomPainter {
+  _PintorDedo(this.alvo, this.pilha, this.relogio) : super(repaint: relogio);
+  final GlobalKey alvo, pilha;
+  final ValueNotifier<double> relogio;
 
   @override
-  Widget build(BuildContext context) {
-    Widget opcao(String texto, bool escolhida, bool valor) => GestureDetector(
-      onTap: ativo ? () => onMudar(valor) : null,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        constraints: const BoxConstraints(minWidth: 58, minHeight: 44),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        decoration: BoxDecoration(
-          color: escolhida && ativo ? Dono.jogador.cor : Colors.transparent,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Text(
-          texto,
-          textAlign: TextAlign.center,
-          style: estilo(13, cor: ativo ? Colors.white : Colors.white38, altura: 1.1),
-        ),
-      ),
-    );
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: const Color(0x55000000),
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: Colors.white24),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [opcao(todas, !metade, false), opcao(metadeTexto, metade, true)],
-      ),
-    );
+  void paint(Canvas canvas, Size size) {
+    final a = alvo.currentContext?.findRenderObject() as RenderBox?;
+    final p = pilha.currentContext?.findRenderObject() as RenderBox?;
+    if (a == null || p == null || !a.attached || !a.hasSize) return;
+    final centro = p.globalToLocal(a.localToGlobal(a.size.center(Offset.zero)));
+    pintarDedo(canvas, centro, 22, relogio.value);
   }
-}
-
-class _BotaoAcao extends StatelessWidget {
-  const _BotaoAcao({required this.texto, required this.custo, required this.icone, required this.onTap});
-  final String texto;
-  final int? custo;
-  final IconData icone;
-  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final ativo = onTap != null;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 50),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: ativo ? const [Color(0xFF4FD8FF), Color(0xFF1C7CF0)] : const [Color(0xFF5B5480), Color(0xFF3D3766)],
-          ),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white.withValues(alpha: ativo ? 0.6 : 0.2), width: 1.5),
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icone, size: 18, color: ativo ? Colors.white : Colors.white54),
-                  const SizedBox(width: 3),
-                  Text(texto, style: estilo(15, cor: ativo ? Colors.white : Colors.white54)),
-                ],
-              ),
-              if (custo != null)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.paid_rounded, size: 14, color: ativo ? Cores.ouro : Colors.white38),
-                    const SizedBox(width: 2),
-                    Text('$custo', style: estilo(13, cor: ativo ? Cores.ouro : Colors.white38)),
-                  ],
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Botão pequeno com ícone e legenda (Conselho, poderes).
-class _BotaoQuadrado extends StatelessWidget {
-  const _BotaoQuadrado({
-    required this.icone,
-    required this.texto,
-    required this.cor,
-    required this.onTap,
-    this.contador,
-    this.ativo = false,
-  });
-  final IconData icone;
-  final String texto;
-  final Color cor;
-  final VoidCallback? onTap;
-  final int? contador;
-  final bool ativo;
-
-  @override
-  Widget build(BuildContext context) {
-    final ligado = onTap != null;
-    return Semantics(
-      button: true,
-      label: texto,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                color: ativo ? cor.withValues(alpha: 0.45) : const Color(0x44000000),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: ativo ? Colors.white : cor.withValues(alpha: ligado ? 0.8 : 0.3),
-                  width: ativo ? 3 : 2,
-                ),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icone, color: ligado ? cor : cor.withValues(alpha: 0.35), size: 26),
-                  FittedBox(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: Text(texto, style: estilo(11, cor: ligado ? Colors.white : Colors.white38)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (contador != null)
-              Positioned(
-                top: -6,
-                right: -6,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: contador! > 0 ? cor : Cores.rosa,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.white, width: 1.5),
-                  ),
-                  child: contador! > 0
-                      ? Text('$contador', style: estilo(12, cor: const Color(0xFF1A1446)))
-                      : const Icon(Icons.play_circle_fill_rounded, size: 13, color: Colors.white),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+  bool shouldRepaint(_PintorDedo velho) => true;
 }
 
 class _Estrelas extends StatelessWidget {

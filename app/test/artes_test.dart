@@ -3,51 +3,50 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reinos_max/jogo/fases.dart';
-import 'package:reinos_max/jogo/mapa.dart';
+import 'package:reinos_max/jogo/regras.dart';
 import 'package:reinos_max/servicos/servicos.dart';
 import 'package:reinos_max/tema.dart';
-import 'package:reinos_max/telas/ajuda_tela.dart';
 import 'package:reinos_max/telas/inicio_tela.dart';
 import 'package:reinos_max/telas/mapa_tela.dart';
 import 'package:reinos_max/telas/partida_tela.dart';
 import 'package:reinos_max/widgets/mascote.dart';
-import 'package:reinos_max/widgets/tabuleiro.dart';
+import 'package:reinos_max/widgets/campo.dart';
 
 import 'suporte/capturas.dart';
-import 'telas_test.dart' show partidaVencida, progressoDeExemplo;
+import 'telas_test.dart' show jogoVencido, progressoDeExemplo;
 
 /// Títulos das imagens de telefone em cada idioma da loja.
 const _titulos = {
   'pt': [
-    'Conquiste o mundo!',
+    'Crie aldeões e construa sua vila!',
     'O Leo ensina e dá conselhos',
     '40 fases em 4 eras',
-    'Aprenda em 5 passos',
+    'Treine o exército e ataque!',
     'Ganhe estrelas e moedas',
-    'Inimigos cada vez mais espertos',
+    'Cavaleiros, torres e catapultas',
   ],
   'en': [
-    'Conquer the world!',
+    'Make villagers and build your town!',
     'Leo teaches and gives advice',
     '40 levels in 4 ages',
-    'Learn in 5 steps',
+    'Train your army and attack!',
     'Earn stars and coins',
-    'Smarter and smarter enemies',
+    'Knights, towers and catapults',
   ],
   'es': [
-    '¡Conquista el mundo!',
+    '¡Crea aldeanos y construye tu pueblo!',
     'Leo enseña y da consejos',
     '40 niveles en 4 eras',
-    'Aprende en 5 pasos',
+    '¡Entrena tu ejército y ataca!',
     'Gana estrellas y monedas',
-    'Enemigos cada vez más listos',
+    'Caballeros, torres y catapultas',
   ],
 };
 
 const _destaque = {
-  'pt': '40 fases · 4 eras · tutorial com o Leo',
-  'en': '40 levels · 4 ages · Leo teaches you',
-  'es': '40 niveles · 4 eras · Leo te enseña',
+  'pt': 'Estratégia em tempo real · 40 fases',
+  'en': 'Real-time strategy · 40 levels',
+  'es': 'Estrategia en tiempo real · 40 niveles',
 };
 
 /// Ícone, imagem de destaque e as imagens de telefone da ficha da Play Store.
@@ -134,25 +133,18 @@ void main() {
 
       testWidgets('1 partida', (tester) async {
         final f = faseNumero(14);
-        final p = partidaDeExemplo(f);
-        await vitrine(
-          tester,
-          '1-partida',
-          titulos[0],
-          (s) => PartidaTela(servicos: s, fase: f, partida: p),
-          antes: (e) => e.tocar(p.mapa.castelo(Dono.jogador)!.id),
-        );
+        final j = jogoDeExemplo(f, segundos: 150);
+        await vitrine(tester, '1-partida', titulos[0], (s) => PartidaTela(servicos: s, fase: f, jogo: j, parado: true));
       });
 
       testWidgets('2 conselho', (tester) async {
-        final f = faseNumero(26);
-        final p = partidaDeExemplo(f, turnos: 4);
+        final f = faseNumero(16);
+        final j = jogoDeExemplo(f, segundos: 200);
         await vitrine(
           tester,
           '2-conselho',
           titulos[1],
-          (s) => PartidaTela(servicos: s, fase: f, partida: p),
-          antes: (e) => e.conselho(),
+          (s) => PartidaTela(servicos: s, fase: f, jogo: j, parado: true),
         );
       });
 
@@ -160,20 +152,37 @@ void main() {
         await vitrine(tester, '3-fases', titulos[2], (s) => MapaTela(servicos: s));
       });
 
-      testWidgets('4 como jogar', (tester) async {
-        await vitrine(tester, '4-como-jogar', titulos[3], (s) => AjudaTela(servicos: s, paginaInicial: 1));
+      testWidgets('4 ataque', (tester) async {
+        final f = faseNumero(26);
+        final j = jogoDeExemplo(f, segundos: 240);
+        j.mundo.atacarBase(Lado.jogador);
+        for (var i = 0; i < 150; i++) {
+          j.passo(0.1);
+        }
+        await vitrine(tester, '4-ataque', titulos[3], (s) => PartidaTela(servicos: s, fase: f, jogo: j, parado: true));
       });
 
       testWidgets('5 vitória', (tester) async {
-        final f = faseNumero(12);
-        final p = partidaVencida(f);
-        await vitrine(tester, '5-vitoria', titulos[4], (s) => PartidaTela(servicos: s, fase: f, partida: p));
+        final f = faseNumero(4);
+        final j = jogoVencido(f);
+        await vitrine(
+          tester,
+          '5-vitoria',
+          titulos[4],
+          (s) => PartidaTela(servicos: s, fase: f, jogo: j, parado: true),
+          antes: (e) => e.avancar(0.05),
+        );
       });
 
       testWidgets('6 imperial', (tester) async {
         final f = faseNumero(38);
-        final p = partidaDeExemplo(f, turnos: 3);
-        await vitrine(tester, '6-imperial', titulos[5], (s) => PartidaTela(servicos: s, fase: f, partida: p));
+        final j = jogoDeExemplo(f, segundos: 200);
+        await vitrine(
+          tester,
+          '6-imperial',
+          titulos[5],
+          (s) => PartidaTela(servicos: s, fase: f, jogo: j, parado: true),
+        );
       });
     });
   }
@@ -241,8 +250,8 @@ class _Destaque extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final f = faseNumero(1);
-    final p = f.nova();
+    final f = faseNumero(16);
+    final j = jogoDeExemplo(f, segundos: 200);
     return DecoratedBox(
       decoration: const BoxDecoration(
         gradient: LinearGradient(colors: [Cores.fundoEscuro, Cores.fundoMeio, Color(0xFF8B4BE8)]),
@@ -274,7 +283,13 @@ class _Destaque extends StatelessWidget {
               child: SizedBox(
                 width: 260,
                 height: 420,
-                child: Tabuleiro(partida: p, era: f.era, semente: 3, selecionada: 0, dedo: 1),
+                // Só a vila do jogador, ampliada (o mapa inteiro deixaria tudo pequeno).
+                child: OverflowBox(
+                  maxWidth: 520,
+                  maxHeight: 728,
+                  alignment: Alignment.bottomCenter,
+                  child: Campo(mundo: j.mundo, era: f.era, relogio: ValueNotifier(1.0)),
+                ),
               ),
             ),
             const SizedBox(width: 30),

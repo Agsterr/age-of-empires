@@ -31,6 +31,8 @@ enum Novidade {
   armadilhas,
   areia,
   quartelGeneral,
+  balista,
+  estrategias,
 }
 
 /// Partida pronta para jogar: o mundo e os cérebros dos inimigos.
@@ -290,6 +292,7 @@ Fase _fase(int n) {
   if (n >= 16) predios.add(TipoPredio.centroBatalha);
   if (n >= 17) predios.addAll([TipoPredio.armadilha, TipoPredio.buraco, TipoPredio.fogo]);
   if (n >= 19) predios.add(TipoPredio.areia);
+  if (n >= 22) predios.add(TipoPredio.balista);
 
   final novidades = <Novidade>{
     if (n == 1) Novidade.tutorial,
@@ -306,6 +309,8 @@ Fase _fase(int n) {
     if (n == 16) Novidade.centroBatalha,
     if (n == 17) Novidade.armadilhas,
     if (n == 19) Novidade.areia,
+    if (n == 22) Novidade.balista,
+    if (n == 6) Novidade.estrategias,
     if (n == 11) Novidade.cavaleiro,
     if (n == 21) Novidade.catapulta,
     if (n == 26) Novidade.doisInimigos,

@@ -63,6 +63,11 @@ class Predio {
 
 enum Tarefa { parado, mover, atacarMovendo, atacar, coletar, construir }
 
+/// Como o exército ataca: [frente] briga com o que tiver no caminho até o Centro; [aldeoes] caça os trabalhadores;
+/// [predios] derruba a vila (casas primeiro); [centro] vai direto no Centro da Vila.
+/// Em qualquer uma, as catapultas miram primeiro muros e torres.
+enum Estrategia { frente, aldeoes, predios, centro }
+
 class Unidade {
   Unidade(this.id, this.lado, this.tipo, this.x, this.y) : vida = dadosDaUnidade[tipo]!.vida, guardaX = x, guardaY = y;
 
@@ -100,6 +105,9 @@ class Unidade {
 
   /// Tempo parado na cidade (soldado do jogador volta sozinho ao QG).
   double ocioso = 0;
+
+  /// Estratégia de ataque que o soldado segue (escolhe o próximo alvo sozinho depois de cada briga).
+  Estrategia? foco;
 
   double recarga = 0;
   List<Point<int>> caminho = [];
@@ -439,7 +447,7 @@ class Mundo {
     final antes = p.vidaMaxima;
     p.bonusVida = switch (p.tipo) {
       TipoPredio.muro when tem(p.lado, Tecnologia.muros) => 1,
-      TipoPredio.torre || TipoPredio.centro when tem(p.lado, Tecnologia.torres) => 0.5,
+      TipoPredio.torre || TipoPredio.centro || TipoPredio.balista when tem(p.lado, Tecnologia.torres) => 0.5,
       _ => 0,
     };
     if (p.pronto) p.vida = min(p.vidaMaxima, p.vida + (p.vidaMaxima - antes).clamp(0, double.infinity));
@@ -510,6 +518,7 @@ class Mundo {
           {
             if (guarnicao.containsKey(u.id)) 'dentro': true,
             'entrar': ?u.entrar,
+            if (u.foco != null) 'foco': u.foco!.index,
             'id': u.id,
             'lado': u.lado.index,
             'tipo': u.tipo.index,
@@ -663,6 +672,7 @@ class Mundo {
       u.xp = d(m['xp'] ?? 0);
       u.presoAte = d(m['preso'] ?? 0);
       u.entrar = (m['entrar'] as num?)?.toInt();
+      if (m['foco'] != null) u.foco = Estrategia.values[m['foco'] as int];
       final vida = u.vida;
       _bonusDaUnidade(u);
       u.vida = vida;
@@ -909,6 +919,7 @@ class Mundo {
     for (final id in ids) {
       final u = unidades[id];
       if (u == null) continue;
+      u.foco = null;
       switch (alvo) {
         case Fonte f when u.aldeao:
           _coletar(u, f.id, f.recurso);
@@ -939,6 +950,7 @@ class Mundo {
       final dx = (x + cos(a) * r).clamp(0.5, largura - 0.5), dy = (y + sin(a) * r).clamp(0.5, altura - 0.5);
       u
         ..tarefa = atacando ? Tarefa.atacarMovendo : Tarefa.mover
+        ..foco = null
         ..alvo = null
         ..destinoX = dx
         ..destinoY = dy
@@ -968,6 +980,94 @@ class Mundo {
     final ids = soldadosDe(l).map((u) => u.id).toList();
     final paraCima = c.cy > altura / 2 ? -1 : 1;
     moverPara(ids, c.cx, c.cy + paraCima * (c.tamanho / 2 + 2.2), atacando: true);
+  }
+
+  /// Ataque com estratégia: cada soldado escolhe o alvo do jeito pedido e, ao derrubar, procura o próximo.
+  /// [ids]: só esses (senão, o exército todo, com quem está no QG).
+  void atacarCom(Lado l, Estrategia e, {Iterable<int>? ids}) {
+    if (ids == null) soltarTodos(l);
+    final lista = (ids ?? soldadosDe(l).map((u) => u.id)).where((id) => unidades[id]?.soldado ?? false).toList();
+    if (lista.isEmpty) return;
+    final base = _alvoDeAtaque(l);
+    if (e == Estrategia.frente && base != null) {
+      moverPara(lista, base.x, base.y, atacando: true);
+    }
+    for (final id in lista) {
+      final u = unidades[id]!;
+      u.foco = e;
+      if (e == Estrategia.frente && u.tipo != TipoUnidade.catapulta) continue;
+      if (!_seguirFoco(u) && base != null) moverPara([id], base.x, base.y, atacando: true);
+    }
+  }
+
+  /// Exército volta para casa sem parar para brigar (e entra no QG, se tiver vaga).
+  void recuar(Lado l, {Iterable<int>? ids}) {
+    final lista = (ids ?? soldadosDe(l).map((u) => u.id)).where((id) => unidades[id]?.soldado ?? false).toList();
+    for (final id in lista) {
+      unidades[id]!
+        ..foco = null
+        ..retomar = null
+        ..voltando = false;
+    }
+    final c = centroDe(l);
+    if (c == null) return;
+    final fora = [
+      for (final id in lista)
+        if (quartelGeneralCom(l) == null || guardarNoQuartelGeneral([id]) == 0) id,
+    ];
+    final paraCima = c.cy > altura / 2 ? -1 : 1;
+    moverPara(fora, c.cx, c.cy + paraCima * (c.tamanho / 2 + 2.2));
+  }
+
+  /// Próximo alvo da estratégia do soldado. Devolve false se não sobrou nada desse tipo.
+  bool _seguirFoco(Unidade u) {
+    final e = u.foco;
+    if (e == null) return false;
+    Object? alvo;
+    double melhor = double.infinity;
+    void ver(Object o, double nota) {
+      if (nota < melhor) {
+        melhor = nota;
+        alvo = o;
+      }
+    }
+
+    // Catapulta: muros e torres primeiro (de qualquer estratégia), depois o resto da vila.
+    if (u.tipo == TipoUnidade.catapulta) {
+      for (final p in predios.values) {
+        if (!_alvoDe(u.lado, p.lado) || armadilhas.contains(p.tipo)) continue;
+        final defesa = p.tipo == TipoPredio.muro || p.tipo == TipoPredio.torre || p.tipo == TipoPredio.balista;
+        ver(p, p.distancia(u.x, u.y) - (defesa ? 12 : 0));
+      }
+    } else {
+      switch (e) {
+        case Estrategia.frente:
+          return false;
+        case Estrategia.aldeoes:
+          for (final a in unidades.values) {
+            if (a.aldeao && _alvoDe(u.lado, a.lado)) ver(a, _dist(u.x, u.y, a.x, a.y));
+          }
+        case Estrategia.predios:
+          for (final p in predios.values) {
+            if (!_alvoDe(u.lado, p.lado) || armadilhas.contains(p.tipo) || p.tipo == TipoPredio.muro) continue;
+            ver(p, p.distancia(u.x, u.y) - (p.tipo == TipoPredio.casa ? 6 : 0) + (p.tipo == TipoPredio.centro ? 8 : 0));
+          }
+        case Estrategia.centro:
+          for (final p in predios.values) {
+            if (p.tipo == TipoPredio.centro && _alvoDe(u.lado, p.lado)) ver(p, p.distancia(u.x, u.y));
+          }
+      }
+    }
+    final a = alvo;
+    if (a == null) return false;
+    final id = a is Unidade ? a.id : (a as Predio).id;
+    final (x, y) = a is Unidade ? (a.x, a.y) : ((a as Predio).cx, a.cy);
+    _atacar(u, id);
+    u
+      ..destinoX = x
+      ..destinoY = y
+      ..voltando = true;
+    return true;
   }
 
   /// O jogador manda atacar quem quiser (até um vizinho em paz, e aí começa a guerra); os reinos só atacam inimigos.
@@ -1293,10 +1393,10 @@ class Mundo {
       if (p.recarga <= 0) {
         final forte = tem(p.lado, Tecnologia.torres);
         final alcance = p.dados.alcance + (forte ? 1 : 0) + p.tamanho / 2;
-        final alvo = _inimigoPerto(p.lado, p.cx, p.cy, alcance, soUnidades: true);
+        final alvo = _inimigoPerto(p.lado, p.cx, p.cy, alcance, soUnidades: true, prefere: p.dados.contra.keys);
         if (alvo is Unidade) {
           p.recarga = p.dados.recarga;
-          _ferir(alvo, p.dados.ataque * (forte ? 1.5 : 1), p.lado);
+          _ferir(alvo, p.dados.ataque * (forte ? 1.5 : 1) * (p.dados.contra[alvo.tipo] ?? 1), p.lado);
           projeteis.add(Projetil(p.cx, p.cy - p.tamanho * 0.4, alvo.x, alvo.y, 0.35));
         }
       }
@@ -1440,8 +1540,9 @@ class Mundo {
       _depoisDaBriga(u);
       return;
     }
-    // Atacando um prédio mas apareceu soldado inimigo perto: briga com ele primeiro.
-    if (u.soldado && alvo is Predio) {
+    // Atacando um prédio mas apareceu soldado inimigo perto: briga com ele primeiro
+    // (menos a catapulta com estratégia, que continua derrubando).
+    if (u.soldado && alvo is Predio && !(u.tipo == TipoUnidade.catapulta && u.foco != null)) {
       u._procurar -= dt;
       if (u._procurar <= 0) {
         u._procurar = 0.5;
@@ -1508,6 +1609,10 @@ class Mundo {
     }
     final retomar = u.retomar;
     u.retomar = null;
+    if (retomar == null && u.foco != null && _seguirFoco(u)) {
+      u._procurar = 0;
+      return;
+    }
     if (retomar != null && coisa(retomar) != null) {
       final (gx, gy, volta) = (u.destinoX, u.destinoY, u.voltando);
       _atacar(u, retomar);

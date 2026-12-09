@@ -302,5 +302,19 @@
   "qgGuardar": "Store",
   "novQgTitulo": "Headquarters",
   "novQgTexto": "Build the Headquarters: soldiers go inside and vanish from the map. The town stays tidy, the enemy can't tell your strength and, if it comes close, everyone rushes out to fight.",
-  "qgGuardados": "{n} of {max} inside"
+  "qgGuardados": "{n} of {max} inside",
+  "estrategiaTitulo": "How to attack?",
+  "estrategiaFrente": "Head-on",
+  "estrategiaAldeoes": "Villagers",
+  "estrategiaPredios": "Buildings",
+  "estrategiaCentro": "Straight to Center",
+  "recuar": "Retreat",
+  "estrategiaCatapulta": "Catapults knock down walls and towers first.",
+  "balista": "Ballista",
+  "descBalista": "Giant arrow tower: long range and huge damage to catapults.",
+  "novBalistaTitulo": "Ballista",
+  "novBalistaTexto": "The ballista shoots far and wrecks catapults (and hurts knights). Put one near your walls and towers!",
+  "novEstrategiasTitulo": "Attack strategies",
+  "novEstrategiasTexto": "When you tap Attack!, choose: head-on, hunt the villagers, knock down the houses or go straight to the Center. Retreat brings everyone back.",
+  "estrategiaSub": "{n, plural, =1{1 soldier} other{{n} soldiers}}. Pick a plan:"
 }

@@ -443,5 +443,26 @@
         "type": "int"
       }
     }
+  },
+  "estrategiaTitulo": "Como atacar?",
+  "estrategiaFrente": "Pela frente",
+  "estrategiaAldeoes": "Aldeões",
+  "estrategiaPredios": "Casas e prédios",
+  "estrategiaCentro": "Direto ao Centro",
+  "recuar": "Recuar",
+  "estrategiaCatapulta": "Catapultas derrubam muros e torres primeiro.",
+  "balista": "Balista",
+  "descBalista": "Torre de flecha gigante: alcance longo e dano enorme em catapultas.",
+  "novBalistaTitulo": "Balista",
+  "novBalistaTexto": "A balista atira longe e acaba com catapultas (e machuca cavaleiros). Ponha uma perto dos muros e das torres!",
+  "novEstrategiasTitulo": "Estratégias de ataque",
+  "novEstrategiasTexto": "Ao tocar em Atacar!, escolha: pela frente, caçar os aldeões, derrubar as casas ou ir direto ao Centro. Recuar traz todo mundo de volta.",
+  "estrategiaSub": "{n, plural, =1{1 soldado} other{{n} soldados}}. Escolha o jeito:",
+  "@estrategiaSub": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   }
 }

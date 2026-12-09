@@ -322,6 +322,27 @@ void main() {
       await capturar(tester, '61-qg-painel');
     });
 
+    testWidgets('estratégias de ataque e balista', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final j = vilaCompleta();
+      final m = j.mundo;
+      final l = m.lugarPara(Lado.jogador, TipoPredio.balista)!;
+      m.porPredio(Lado.jogador, TipoPredio.balista, l.x, l.y);
+      final c = m.centroDe(Lado.jogador)!;
+      m.porUnidade(Lado.jogador, TipoUnidade.catapulta, c.cx + 3, c.cy - 4);
+      final estado = await abrirPartida(tester, s, faseNumero(24), j, '', ms: 300);
+      estado.atacar();
+      await esperar(tester, 500);
+      expect(find.byKey(const Key('estrategia_aldeoes')), findsOneWidget);
+      await capturar(tester, '63-estrategias');
+      await tester.tap(find.byKey(const Key('estrategia_predios')));
+      await esperar(tester, 300);
+      estado.avancar(4);
+      await esperar(tester, 300);
+      await capturar(tester, '64-ataque-predios');
+    });
+
     testWidgets('partida: exército atacando', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
@@ -481,6 +502,16 @@ void main() {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -1500));
       await esperar(tester, 400);
       await capturar(tester, '56-pequena-livre-rolada');
+    });
+
+    testWidgets('estratégias de ataque', (tester) async {
+      telaDeCelular(tester, tamanho: pequena, fonte: 1.3);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final j = vilaCompleta();
+      final estado = await abrirPartida(tester, s, faseNumero(24), j, '', ms: 300);
+      estado.atacar();
+      await esperar(tester, 500);
+      await capturar(tester, '65-pequena-estrategias');
     });
 
     testWidgets('centro de batalha', (tester) async {

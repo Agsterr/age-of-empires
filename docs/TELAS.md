@@ -41,6 +41,7 @@ O banner aparece como uma faixa cinza "Anúncio (banner)" nas capturas, para mos
 | `55-construir-armadilhas` | Fim da lista de construir com os centros e as armadilhas |
 | `56-pequena-livre`, `56-pequena-livre-rolada`, `57-pequena-centro-batalha` | Modo livre e centro de batalha na tela pequena |
 | `60-qg-cidade-arrumada`, `61-qg-painel` | Exército guardado no Quartel General (plaquinha com o número) e o painel Soltar/Guardar |
+| `63-estrategias`, `64-ataque-predios`, `65-pequena-estrategias` | Painel "Como atacar?" (com catapulta), o exército indo nas casas e o painel na tela pequena |
 | `58-tablet-livre`, `59-tablet-livre-partida` | Modo livre no tablet: escolha e partida com 3 vizinhos em guerra |
 
 Artes da loja (`test/artes_test.dart`): `docs/artes/icone-512.png`, `icone-adaptativo-frente.png`,

@@ -70,6 +70,9 @@ enum TipoPredio {
 
   /// Quartel General: guarda os soldados escondidos (o inimigo não vê quantos são); saem para atacar ou defender.
   quartelGeneral,
+
+  /// Balista: torre de flecha gigante, alcance longo, feita para derrubar catapultas (e boa contra cavaleiros).
+  balista,
 }
 
 /// Armadilhas: ficam no chão sem bloquear a passagem e o inimigo não as vê para atacar.
@@ -241,9 +244,13 @@ class DadosPredio {
     this.ataque = 0,
     this.alcance = 0,
     this.recarga = 1,
+    this.contra = const {},
   });
 
   final int tamanho, populacao;
+
+  /// Dano multiplicado contra estes (balista contra catapulta).
+  final Map<TipoUnidade, double> contra;
   final double vida, tempo, ataque, alcance, recarga;
   final Custo custo;
 }
@@ -283,6 +290,16 @@ const Map<TipoPredio, DadosPredio> dadosDoPredio = {
   TipoPredio.fogo: DadosPredio(tamanho: 1, vida: 30, custo: Custo(madeira: 40, ouro: 20), tempo: 3),
   TipoPredio.areia: DadosPredio(tamanho: 2, vida: 30, custo: Custo(madeira: 20, ouro: 40), tempo: 6),
   TipoPredio.madeireira: DadosPredio(tamanho: 2, vida: 200, custo: Custo(madeira: 60), tempo: 10),
+  TipoPredio.balista: DadosPredio(
+    tamanho: 1,
+    vida: 260,
+    custo: Custo(madeira: 100, ouro: 60),
+    tempo: 14,
+    ataque: 12,
+    alcance: 7,
+    recarga: 2.2,
+    contra: {TipoUnidade.catapulta: 3.5, TipoUnidade.cavaleiro: 1.5},
+  ),
   TipoPredio.quartelGeneral: DadosPredio(tamanho: 2, vida: 900, custo: Custo(madeira: 160, ouro: 80), tempo: 22),
 };
 

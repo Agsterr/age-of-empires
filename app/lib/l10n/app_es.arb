@@ -302,5 +302,19 @@
   "qgGuardar": "Guardar",
   "novQgTitulo": "Cuartel General",
   "novQgTexto": "Construye el Cuartel General: los soldados entran y desaparecen del mapa. La aldea queda ordenada, el enemigo no sabe tu fuerza y, si se acerca, todos salen a luchar.",
-  "qgGuardados": "{n} de {max} guardados"
+  "qgGuardados": "{n} de {max} guardados",
+  "estrategiaTitulo": "¿Cómo atacar?",
+  "estrategiaFrente": "De frente",
+  "estrategiaAldeoes": "Aldeanos",
+  "estrategiaPredios": "Casas y edificios",
+  "estrategiaCentro": "Directo al Centro",
+  "recuar": "Retirada",
+  "estrategiaCatapulta": "Las catapultas derriban muros y torres primero.",
+  "balista": "Balista",
+  "descBalista": "Torre de flecha gigante: largo alcance y mucho daño a catapultas.",
+  "novBalistaTitulo": "Balista",
+  "novBalistaTexto": "La balista dispara lejos y destroza catapultas (y hiere a caballeros). ¡Pon una cerca de los muros y torres!",
+  "novEstrategiasTitulo": "Estrategias de ataque",
+  "novEstrategiasTexto": "Al tocar ¡Atacar!, elige: de frente, cazar a los aldeanos, derribar las casas o ir directo al Centro. Retirada trae a todos de vuelta.",
+  "estrategiaSub": "{n, plural, =1{1 soldado} other{{n} soldados}}. Elige el plan:"
 }

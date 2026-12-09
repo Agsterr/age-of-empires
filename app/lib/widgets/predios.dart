@@ -221,6 +221,8 @@ void pintarPredio(
       _centroBatalha(canvas, area, dono);
     case TipoPredio.quartelGeneral:
       _quartelGeneral(canvas, area, dono, era);
+    case TipoPredio.balista:
+      _balista(canvas, area, dono, era, forte: melhorado);
     case TipoPredio.armadilha || TipoPredio.buraco || TipoPredio.fogo || TipoPredio.areia:
       break;
   }
@@ -350,6 +352,72 @@ void _torre(Canvas canvas, Rect area, Lado dono, Era era, {bool forte = false}) 
       ..close();
     canvas.drawPath(bandeira, Paint()..color = const Color(0xFFFFC233));
   }
+}
+
+/// Balista: base de pedra baixa com uma besta gigante virada para a frente (contra catapultas).
+void _balista(Canvas canvas, Rect area, Lado dono, Era era, {bool forte = false}) {
+  final t = area.width;
+  _contorno.strokeWidth = max(1, t * 0.05);
+  final pedra = _pedraCastelo(era);
+  // Base.
+  final base = Rect.fromLTWH(area.left + t * 0.08, area.bottom - t * 0.62, t * 0.84, t * 0.56);
+  canvas.drawRect(base, Paint()..color = pedra);
+  canvas.drawRect(Rect.fromLTWH(base.left, base.top, base.width, t * 0.1), Paint()..color = dono.cor);
+  canvas.drawRect(
+    Rect.fromLTWH(base.right - t * 0.16, base.top, t * 0.16, base.height),
+    Paint()..color = const Color(0x22000000),
+  );
+  canvas.drawRect(base, _contorno);
+  if (forte) {
+    canvas.drawRect(
+      Rect.fromLTWH(base.left, base.bottom - t * 0.16, base.width, t * 0.08),
+      Paint()..color = const Color(0xFFFFC233),
+    );
+  }
+  // Suporte de madeira.
+  final madeira = Paint()..color = const Color(0xFF8B5A2B);
+  final c = Offset(area.center.dx, base.top - t * 0.16);
+  canvas.drawRect(Rect.fromCenter(center: c.translate(0, t * 0.09), width: t * 0.14, height: t * 0.2), madeira);
+  // Trilho (corpo da besta) apontando para cima-frente.
+  final trilho = RRect.fromRectAndRadius(
+    Rect.fromCenter(center: c, width: t * 0.16, height: t * 0.62),
+    Radius.circular(t * 0.04),
+  );
+  canvas.drawRRect(trilho, madeira);
+  canvas.drawRRect(trilho, _contorno);
+  // Arco.
+  final arco = Path()
+    ..moveTo(c.dx - t * 0.46, c.dy - t * 0.02)
+    ..quadraticBezierTo(c.dx, c.dy - t * 0.5, c.dx + t * 0.46, c.dy - t * 0.02);
+  canvas.drawPath(
+    arco,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = max(2, t * 0.1)
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF5A3418),
+  );
+  // Corda puxada e a flecha grande.
+  final corda = Paint()
+    ..color = Colors.white
+    ..strokeWidth = max(1, t * 0.025);
+  final puxada = c.translate(0, t * 0.16);
+  canvas.drawLine(Offset(c.dx - t * 0.46, c.dy - t * 0.02), puxada, corda);
+  canvas.drawLine(Offset(c.dx + t * 0.46, c.dy - t * 0.02), puxada, corda);
+  canvas.drawLine(
+    puxada,
+    c.translate(0, -t * 0.38),
+    Paint()
+      ..color = const Color(0xFF3B2414)
+      ..strokeWidth = max(1.5, t * 0.05),
+  );
+  final ponta = Path()
+    ..moveTo(c.dx, c.dy - t * 0.5)
+    ..lineTo(c.dx - t * 0.08, c.dy - t * 0.36)
+    ..lineTo(c.dx + t * 0.08, c.dy - t * 0.36)
+    ..close();
+  canvas.drawPath(ponta, Paint()..color = const Color(0xFFB8C2D1));
+  canvas.drawPath(ponta, _contorno);
 }
 
 /// Plantação de mudinhas de árvore em fileiras.

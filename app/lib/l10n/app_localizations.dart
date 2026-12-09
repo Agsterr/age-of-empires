@@ -1910,6 +1910,90 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'{n} de {max} guardados'**
   String qgGuardados(int n, int max);
+
+  /// No description provided for @estrategiaTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Como atacar?'**
+  String get estrategiaTitulo;
+
+  /// No description provided for @estrategiaFrente.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pela frente'**
+  String get estrategiaFrente;
+
+  /// No description provided for @estrategiaAldeoes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aldeões'**
+  String get estrategiaAldeoes;
+
+  /// No description provided for @estrategiaPredios.
+  ///
+  /// In pt, this message translates to:
+  /// **'Casas e prédios'**
+  String get estrategiaPredios;
+
+  /// No description provided for @estrategiaCentro.
+  ///
+  /// In pt, this message translates to:
+  /// **'Direto ao Centro'**
+  String get estrategiaCentro;
+
+  /// No description provided for @recuar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recuar'**
+  String get recuar;
+
+  /// No description provided for @estrategiaCatapulta.
+  ///
+  /// In pt, this message translates to:
+  /// **'Catapultas derrubam muros e torres primeiro.'**
+  String get estrategiaCatapulta;
+
+  /// No description provided for @balista.
+  ///
+  /// In pt, this message translates to:
+  /// **'Balista'**
+  String get balista;
+
+  /// No description provided for @descBalista.
+  ///
+  /// In pt, this message translates to:
+  /// **'Torre de flecha gigante: alcance longo e dano enorme em catapultas.'**
+  String get descBalista;
+
+  /// No description provided for @novBalistaTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Balista'**
+  String get novBalistaTitulo;
+
+  /// No description provided for @novBalistaTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'A balista atira longe e acaba com catapultas (e machuca cavaleiros). Ponha uma perto dos muros e das torres!'**
+  String get novBalistaTexto;
+
+  /// No description provided for @novEstrategiasTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Estratégias de ataque'**
+  String get novEstrategiasTitulo;
+
+  /// No description provided for @novEstrategiasTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ao tocar em Atacar!, escolha: pela frente, caçar os aldeões, derrubar as casas ou ir direto ao Centro. Recuar traz todo mundo de volta.'**
+  String get novEstrategiasTexto;
+
+  /// No description provided for @estrategiaSub.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 soldado} other{{n} soldados}}. Escolha o jeito:'**
+  String estrategiaSub(int n);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

@@ -18,7 +18,7 @@ import '../widgets/mascote.dart';
 import '../widgets/miniatura.dart';
 import 'textos_do_jogo.dart';
 
-enum _Menu { reino, construir, colocar }
+enum _Menu { reino, construir, colocar, ataque }
 
 /// A partida em tempo real: recursos em cima, mapa no meio, comandos embaixo.
 class PartidaTela extends StatefulWidget {
@@ -292,6 +292,8 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
           Novidade.armadilhas => (t.novArmadilhasTitulo, t.novArmadilhasTexto),
           Novidade.areia => (t.novAreiaTitulo, t.novAreiaTexto),
           Novidade.quartelGeneral => (t.novQgTitulo, t.novQgTexto),
+          Novidade.balista => (t.novBalistaTitulo, t.novBalistaTexto),
+          Novidade.estrategias => (t.novEstrategiasTitulo, t.novEstrategiasTexto),
         };
         await mostrarDica(context, progresso: p, id: 'nov_${n.name}', titulo: titulo, texto: texto, humor: Humor.uau);
       }
@@ -650,8 +652,16 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     _colocar(sug.$1, sug.$2, sug.$3);
   }
 
+  /// Atacar!: abre a escolha da estratégia (no tutorial, ataca direto).
   void atacar() {
     if (m.exercitoDe(Lado.jogador).isEmpty) return _aviso(context.t.semSoldados);
+    if (fase.numero != 1) {
+      setState(() {
+        predioSelecionado = null;
+        _menu = _Menu.ataque;
+      });
+      return;
+    }
     final ids = selecionadas.where((id) => m.unidades[id]?.soldado ?? false).toList();
     setState(() {
       if (ids.isEmpty) {
@@ -665,6 +675,21 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
         }
       }
       selecionadas.clear();
+    });
+    _vibrar();
+  }
+
+  /// Ordem do painel de ataque: a estratégia (ou recuar) vale para os escolhidos ou para o exército todo.
+  void ordem(Estrategia? e) {
+    final ids = selecionadas.where((id) => m.unidades[id]?.soldado ?? false).toList();
+    setState(() {
+      if (e == null) {
+        m.recuar(Lado.jogador, ids: ids.isEmpty ? null : ids);
+      } else {
+        m.atacarCom(Lado.jogador, e, ids: ids.isEmpty ? null : ids);
+      }
+      selecionadas.clear();
+      _menu = _Menu.reino;
     });
     _vibrar();
   }
@@ -1232,6 +1257,8 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
       conteudo = _painelColocar(t, colocando!);
     } else if (_menu == _Menu.construir) {
       conteudo = _painelConstruir(t);
+    } else if (_menu == _Menu.ataque) {
+      conteudo = _painelAtaque(t);
     } else if (selecionadas.isNotEmpty) {
       conteudo = _painelSelecao(t);
     } else {
@@ -1746,6 +1773,51 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
               ),
             ],
           ),
+      ],
+    );
+  }
+
+  Widget _painelAtaque(Textos t) {
+    final escolhidos = selecionadas.where((id) => m.unidades[id]?.soldado ?? false).length;
+    final n = escolhidos > 0 ? escolhidos : m.exercitoDe(Lado.jogador).length;
+    final catapultas = m.exercitoDe(Lado.jogador).any((u) => u.tipo == TipoUnidade.catapulta);
+    Widget botao(Estrategia? e, IconData icone, String texto, List<Color> cores) => Expanded(
+      child: SizedBox(
+        height: 74,
+        child: _BotaoPainel(
+          chave: Key('estrategia_${e?.name ?? 'recuar'}'),
+          icone: icone,
+          texto: texto,
+          cores: cores,
+          onTap: () => ordem(e),
+        ),
+      ),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _cabecalho(
+          t.estrategiaTitulo,
+          sub: catapultas ? '${t.estrategiaSub(n)} ${t.estrategiaCatapulta}' : t.estrategiaSub(n),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            botao(Estrategia.frente, Icons.sports_martial_arts_rounded, t.estrategiaFrente, BotaoGrande.rosa),
+            const SizedBox(width: 5),
+            botao(Estrategia.aldeoes, Icons.agriculture_rounded, t.estrategiaAldeoes, BotaoGrande.rosa),
+            const SizedBox(width: 5),
+            botao(Estrategia.predios, Icons.house_rounded, t.estrategiaPredios, BotaoGrande.rosa),
+          ],
+        ),
+        const SizedBox(height: 5),
+        Row(
+          children: [
+            botao(Estrategia.centro, Icons.fort_rounded, t.estrategiaCentro, BotaoGrande.rosa),
+            const SizedBox(width: 5),
+            botao(null, Icons.undo_rounded, t.recuar, BotaoGrande.azul),
+          ],
+        ),
       ],
     );
   }

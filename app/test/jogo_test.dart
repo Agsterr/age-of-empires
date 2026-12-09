@@ -713,6 +713,73 @@ void main() {
     expect(m.escondido(guarda), isFalse, reason: 'saiu para brigar: aparece');
   });
 
+  group('estratégias de ataque', () {
+    /// Vila vermelha com aldeões, casa, muro e torre; o exército do jogador perto do meio.
+    (Mundo, List<int>) campo() {
+      final m = mundoSimples();
+      m.porPredio(Lado.vermelho, TipoPredio.casa, 3, 2);
+      m.porPredio(Lado.vermelho, TipoPredio.torre, 14, 3);
+      for (var x = 6; x < 14; x++) {
+        m.porPredio(Lado.vermelho, TipoPredio.muro, x, 6);
+      }
+      m.porUnidade(Lado.vermelho, TipoUnidade.aldeao, 4.5, 4.5);
+      m.porUnidade(Lado.vermelho, TipoUnidade.aldeao, 16.5, 2.5);
+      final ids = [for (var i = 0; i < 4; i++) m.porUnidade(Lado.jogador, TipoUnidade.cavaleiro, 8.5 + i, 11.5).id];
+      return (m, ids);
+    }
+
+    test('aldeões: os soldados caçam os trabalhadores primeiro', () {
+      final (m, ids) = campo();
+      m.atacarCom(Lado.jogador, Estrategia.aldeoes);
+      final alvo = m.unidades[ids.first]!.alvo;
+      expect(m.unidades[alvo]?.aldeao, isTrue);
+      rodar(m, 60);
+      expect(m.aldeoesDe(Lado.vermelho), isEmpty);
+    });
+
+    test('casas e prédios: a casa é a primeira', () {
+      final (m, ids) = campo();
+      m.atacarCom(Lado.jogador, Estrategia.predios);
+      expect((m.coisa(m.unidades[ids.first]!.alvo!) as Predio).tipo, TipoPredio.casa);
+      rodar(m, 90);
+      expect(m.predios.values.where((p) => p.tipo == TipoPredio.casa && p.lado == Lado.vermelho), isEmpty);
+    });
+
+    test('direto ao Centro e catapulta mirando o muro', () {
+      final (m, ids) = campo();
+      final cat = m.porUnidade(Lado.jogador, TipoUnidade.catapulta, 9.5, 12.5);
+      m.atacarCom(Lado.jogador, Estrategia.centro);
+      expect(m.unidades[ids.first]!.alvo, m.centroDe(Lado.vermelho)!.id);
+      final alvoDaCatapulta = m.coisa(cat.alvo!) as Predio;
+      expect([TipoPredio.muro, TipoPredio.torre], contains(alvoDaCatapulta.tipo));
+    });
+
+    test('recuar: voltam para casa sem brigar e entram no QG', () {
+      final (m, ids) = campo();
+      final qg = m.porPredio(Lado.jogador, TipoPredio.quartelGeneral, 12, 18);
+      m.atacarCom(Lado.jogador, Estrategia.frente);
+      rodar(m, 2);
+      m.recuar(Lado.jogador);
+      for (final id in ids) {
+        expect(m.unidades[id]!.tarefa, Tarefa.mover);
+        expect(m.unidades[id]!.foco, isNull);
+      }
+      rodar(m, 30);
+      expect(m.guardadosEm(qg).length, ids.length);
+    });
+  });
+
+  test('balista acaba com catapultas', () {
+    final m = mundoSimples();
+    m.porPredio(Lado.jogador, TipoPredio.balista, 9, 12);
+    final cat = m.porUnidade(Lado.vermelho, TipoUnidade.catapulta, 9.5, 6.5);
+    final cav = m.porUnidade(Lado.vermelho, TipoUnidade.cavaleiro, 4.5, 6.5);
+    expect(dadosDoPredio[TipoPredio.balista]!.alcance, greaterThan(dadosDoPredio[TipoPredio.torre]!.alcance));
+    rodar(m, 0.2);
+    expect(cat.vida, lessThan(cat.vidaMaxima - 30), reason: 'prefere a catapulta e bate forte');
+    expect(cav.vida, cav.vidaMaxima);
+  });
+
   group('modo livre', () {
     test('mapa grande, tudo liberado e sem vitória', () {
       final f = const ModoLivre(vizinhos: 1, semente: 7).fase;

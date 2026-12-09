@@ -31,6 +31,7 @@ Regras em `app/lib/jogo/` (Dart puro): `regras.dart` (números), `mundo.dart` (s
 | Forja (fase 9) | 110 madeira | 16 s | Pesquisa tecnologias (uma por vez em cada forja) |
 | Mina de ouro (fase 12) | 80 madeira | 12 s | Encostada num veio de ouro, **em qualquer lugar do mapa**: tira 0,45 ouro/s sozinha e guarda o ouro dos aldeões |
 | Viveiro (fase 13) | 40 comida + 20 madeira | 8 s | Plantação de árvores: madeira sem fim com 1 aldeão (como a fazenda) |
+| Balista (fase 22) | 100 madeira + 60 ouro | 14 s | Torre anti-catapulta: alcance 7, dano 12 (×3,5 em catapulta, ×1,5 em cavaleiro), mira primeiro nelas |
 | Quartel General (fase 7) | 160 madeira + 80 ouro | 22 s | Guarda até 30 soldados escondidos (veja abaixo) |
 | Centro de pesquisa (fase 15) | 150 madeira + 50 ouro | 20 s | Pesquisa as tecnologias da economia |
 | Centro de batalha (fase 16) | 150 madeira + 80 ouro | 22 s | Pesquisa as tecnologias do exército |
@@ -118,6 +119,21 @@ com mercado e muita comida/madeira mas pouco ouro, **vender**; com 8+ soldados e
 (armas, armaduras, ferramentas, e torres/muros se você tiver). Os reinos inimigos das fases não usam mercado, forja nem
 mina (o equilíbrio das fases continua o mesmo); no modo livre eles constroem madeireira e mina.
 
+## Estratégias de ataque (a partir da fase 2; explicadas na 6)
+**Atacar!** abre o painel "Como atacar?" (vale para os soldados escolhidos ou para o exército todo, com o QG):
+| Estratégia | O que fazem |
+|---|---|
+| Pela frente | Vão ao Centro inimigo brigando com o que aparecer (o de sempre) |
+| Aldeões | Caçam os aldeões inimigos, um atrás do outro, sem parar para derrubar prédios |
+| Casas e prédios | Derrubam a vila: casas primeiro, o Centro por último (muros só se estiverem no caminho) |
+| Direto ao Centro | Vão no Centro da Vila (brigam só com soldado que encostar) |
+| Recuar | Voltam para casa sem parar para brigar e entram no QG, se tiver vaga |
+
+Em qualquer estratégia as **catapultas** miram primeiro muros, torres e balistas e não param para brigar.
+Cada soldado guarda a estratégia (`Unidade.foco`, vai no salvo) e escolhe o próximo alvo sozinho depois de cada
+briga; mandar o soldado para outro lugar apaga a estratégia. No tutorial o botão ataca direto. Os reinos inimigos e o
+Leo continuam com o ataque "pela frente".
+
 ## Quartel General e exército escondido
 - **Quartel General (QG, fase 7):** soldado novo vai direto para dentro dele, e soldado parado na cidade (até 12 casas
   do Centro) sem inimigo perto volta sozinho depois de 5 s. Guardados somem do mapa (a cidade fica arrumada), não
@@ -183,7 +199,7 @@ fases alternadas, até 3 reinos na fase 48) e **Era Lendária** (51–60, terra 
 a partir da 56). Nas duas últimas as ondas param de crescer como antes (o rio já atrasa a defesa).
 Libera: fazenda na fase 2, torre na 3, madeireira na 4, arqueiro na 6, muro, veteranos e Quartel General na 7, mercado na 8,
 forja na 9, cavaleiro na 11, mina de ouro na 12, viveiro na 13, centro de pesquisa na 15, centro de batalha na 16,
-estacas, buraco e fogo na 17, areia movediça na 19, catapulta na 21. Fase 10 de cada era é o chefe
+estacas, buraco e fogo na 17, areia movediça na 19, catapulta na 21, balista na 22. Fase 10 de cada era é o chefe
 (inimigo com quartel, guardas e torre).
 
 | Fase | Era | Objetivo | Inimigos (nível) | Mapa | Meta 3★ | Novidade |
@@ -193,7 +209,7 @@ estacas, buraco e fogo na 17, areia movediça na 19, catapulta na 21. Fase 10 de
 | 3 | pedra | Sobreviver a 3 ondas | — | 20×28 | 5:30 | sobreviver, torre |
 | 4 | pedra | Derrubar o Centro | n0 | 20×28 | 5:40 | madeireira |
 | 5 | pedra | Juntar 200 ouro + 200 madeira | n1 | 20×28 | 2:40 | poderes |
-| 6 | pedra | Derrubar o Centro | n1 | 20×28 | 5:50 | arqueiro |
+| 6 | pedra | Derrubar o Centro | n1 | 20×28 | 5:50 | arqueiro, estratégias de ataque |
 | 7 | pedra | Sobreviver a 3 ondas | — | 20×28 | 5:30 | muro, veteranos, Quartel General |
 | 8 | pedra | Derrubar o Centro | n1 | 20×28 | 6:20 | mercado |
 | 9 | pedra | Sobreviver a 3 ondas | — | 20×28 | 5:30 | forja |
@@ -209,7 +225,7 @@ estacas, buraco e fogo na 17, areia movediça na 19, catapulta na 21. Fase 10 de
 | 19 | bronze | Sobreviver a 4 ondas | — | 20×28 | 6:30 | areia movediça |
 | 20 | bronze | Derrubar o Centro | n2 | 20×28 | 12:00 | chefe |
 | 21 | medieval | Derrubar o Centro | n2 | 20×28 | 9:10 | catapulta |
-| 22 | medieval | Juntar 600 comida + 460 madeira | n1 | 20×28 | 3:30 |  |
+| 22 | medieval | Juntar 600 comida + 460 madeira | n1 | 20×28 | 3:30 | balista |
 | 23 | medieval | Sobreviver a 4 ondas | — | 20×28 | 6:20 |  |
 | 24 | medieval | Derrubar o Centro | n2 | 20×28 | 5:10 |  |
 | 25 | medieval | Juntar 360 ouro + 360 madeira | n1 | 20×28 | 3:40 |  |

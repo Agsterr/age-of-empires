@@ -1001,4 +1001,51 @@ class TextosEn extends Textos {
   String qgGuardados(int n, int max) {
     return '$n of $max inside';
   }
+
+  @override
+  String get estrategiaTitulo => 'How to attack?';
+
+  @override
+  String get estrategiaFrente => 'Head-on';
+
+  @override
+  String get estrategiaAldeoes => 'Villagers';
+
+  @override
+  String get estrategiaPredios => 'Buildings';
+
+  @override
+  String get estrategiaCentro => 'Straight to Center';
+
+  @override
+  String get recuar => 'Retreat';
+
+  @override
+  String get estrategiaCatapulta => 'Catapults knock down walls and towers first.';
+
+  @override
+  String get balista => 'Ballista';
+
+  @override
+  String get descBalista => 'Giant arrow tower: long range and huge damage to catapults.';
+
+  @override
+  String get novBalistaTitulo => 'Ballista';
+
+  @override
+  String get novBalistaTexto =>
+      'The ballista shoots far and wrecks catapults (and hurts knights). Put one near your walls and towers!';
+
+  @override
+  String get novEstrategiasTitulo => 'Attack strategies';
+
+  @override
+  String get novEstrategiasTexto =>
+      'When you tap Attack!, choose: head-on, hunt the villagers, knock down the houses or go straight to the Center. Retreat brings everyone back.';
+
+  @override
+  String estrategiaSub(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n soldiers', one: '1 soldier');
+    return '$_temp0. Pick a plan:';
+  }
 }

@@ -853,7 +853,7 @@ class _PintorPequeno extends CustomPainter {
 /// Muro de pedra e torre forte aparecem desenhados diferente depois da tecnologia.
 bool _melhorado(Mundo m, Predio p) => switch (p.tipo) {
   TipoPredio.muro => m.tem(p.lado, Tecnologia.muros),
-  TipoPredio.torre => m.tem(p.lado, Tecnologia.torres),
+  TipoPredio.torre || TipoPredio.balista => m.tem(p.lado, Tecnologia.torres),
   _ => false,
 };
 

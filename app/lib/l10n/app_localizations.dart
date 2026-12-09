@@ -918,7 +918,7 @@ abstract class Textos {
   /// No description provided for @novDoisInimigosTexto.
   ///
   /// In pt, this message translates to:
-  /// **'O Reino Laranja também quer a sua vila. Derrube os dois Centros da Vila!'**
+  /// **'O Reino Laranja também quer a sua vila. O mapa ficou maior: arraste o dedo para andar por ele. Derrube os dois Centros da Vila!'**
   String get novDoisInimigosTexto;
 
   /// No description provided for @novImperadorTitulo.
@@ -990,7 +990,7 @@ abstract class Textos {
   /// No description provided for @ajuda4Texto.
   ///
   /// In pt, this message translates to:
-  /// **'Toque em Atacar! e todo o exército vai até o inimigo. Ou toque num soldado e depois num inimigo.'**
+  /// **'Toque em Atacar! e todo o exército vai até o inimigo. Ou toque num soldado e depois num inimigo. Segure o dedo e arraste para escolher vários.'**
   String get ajuda4Texto;
 
   /// No description provided for @ajuda5Titulo.
@@ -1002,7 +1002,7 @@ abstract class Textos {
   /// No description provided for @ajuda5Texto.
   ///
   /// In pt, this message translates to:
-  /// **'Cumpra a missão lá em cima. Vença rápido para 3 estrelas. Na dúvida, toque no balão do Leo: ele faz por você!'**
+  /// **'Cumpra a missão lá em cima; rápido vale 3 estrelas. Mapa grande? Arraste o dedo para andar. Na dúvida, toque no Leo!'**
   String get ajuda5Texto;
 
   /// No description provided for @proximo.
@@ -1154,6 +1154,54 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'Treina soldados no quartel'**
   String get autoSoldadosTexto;
+
+  /// No description provided for @eraOuro.
+  ///
+  /// In pt, this message translates to:
+  /// **'Era do Ouro'**
+  String get eraOuro;
+
+  /// No description provided for @eraLendaria.
+  ///
+  /// In pt, this message translates to:
+  /// **'Era Lendária'**
+  String get eraLendaria;
+
+  /// No description provided for @eraOuroTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'O outono pintou o reino de dourado. Agora há rios no caminho: os exércitos só passam pelas pontes!'**
+  String get eraOuroTexto;
+
+  /// No description provided for @eraLendariaTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'A terra mágica dos reinos lendários. Dois imperadores contra você e rios por toda parte. Só os maiores chegam ao fim!'**
+  String get eraLendariaTexto;
+
+  /// No description provided for @novRioTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rio com pontes'**
+  String get novRioTitulo;
+
+  /// No description provided for @novRioTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ninguém atravessa a água: todo mundo passa pelas pontes. Uma torre perto da ponte segura muitos inimigos!'**
+  String get novRioTexto;
+
+  /// No description provided for @novTresInimigosTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Três reinos!'**
+  String get novTresInimigosTitulo;
+
+  /// No description provided for @novTresInimigosTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Reino Roxo entrou na guerra. Arraste o dedo para andar pelo mapa e toque no mapinha do canto para ir longe. Derrube os três Centros da Vila!'**
+  String get novTresInimigosTexto;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

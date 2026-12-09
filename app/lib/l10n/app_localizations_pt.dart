@@ -445,7 +445,8 @@ class TextosPt extends Textos {
   String get novDoisInimigosTitulo => 'Dois inimigos!';
 
   @override
-  String get novDoisInimigosTexto => 'O Reino Laranja também quer a sua vila. Derrube os dois Centros da Vila!';
+  String get novDoisInimigosTexto =>
+      'O Reino Laranja também quer a sua vila. O mapa ficou maior: arraste o dedo para andar por ele. Derrube os dois Centros da Vila!';
 
   @override
   String get novImperadorTitulo => 'O Imperador';
@@ -486,14 +487,14 @@ class TextosPt extends Textos {
 
   @override
   String get ajuda4Texto =>
-      'Toque em Atacar! e todo o exército vai até o inimigo. Ou toque num soldado e depois num inimigo.';
+      'Toque em Atacar! e todo o exército vai até o inimigo. Ou toque num soldado e depois num inimigo. Segure o dedo e arraste para escolher vários.';
 
   @override
   String get ajuda5Titulo => 'Vencer';
 
   @override
   String get ajuda5Texto =>
-      'Cumpra a missão lá em cima. Vença rápido para 3 estrelas. Na dúvida, toque no balão do Leo: ele faz por você!';
+      'Cumpra a missão lá em cima; rápido vale 3 estrelas. Mapa grande? Arraste o dedo para andar. Na dúvida, toque no Leo!';
 
   @override
   String get proximo => 'Próximo';
@@ -573,4 +574,32 @@ class TextosPt extends Textos {
 
   @override
   String get autoSoldadosTexto => 'Treina soldados no quartel';
+
+  @override
+  String get eraOuro => 'Era do Ouro';
+
+  @override
+  String get eraLendaria => 'Era Lendária';
+
+  @override
+  String get eraOuroTexto =>
+      'O outono pintou o reino de dourado. Agora há rios no caminho: os exércitos só passam pelas pontes!';
+
+  @override
+  String get eraLendariaTexto =>
+      'A terra mágica dos reinos lendários. Dois imperadores contra você e rios por toda parte. Só os maiores chegam ao fim!';
+
+  @override
+  String get novRioTitulo => 'Rio com pontes';
+
+  @override
+  String get novRioTexto =>
+      'Ninguém atravessa a água: todo mundo passa pelas pontes. Uma torre perto da ponte segura muitos inimigos!';
+
+  @override
+  String get novTresInimigosTitulo => 'Três reinos!';
+
+  @override
+  String get novTresInimigosTexto =>
+      'O Reino Roxo entrou na guerra. Arraste o dedo para andar pelo mapa e toque no mapinha do canto para ir longe. Derrube os três Centros da Vila!';
 }

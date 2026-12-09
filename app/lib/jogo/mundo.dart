@@ -174,6 +174,15 @@ class Mundo {
 
   // ---------- montar o mapa ----------
 
+  /// Água do rio (casas por onde ninguém passa) e as pontes (só enfeite: são casas livres no meio do rio).
+  final Set<Point<int>> agua = {}, pontes = {};
+
+  void porAgua(int x, int y) {
+    if (!dentro(x, y)) return;
+    agua.add(Point(x, y));
+    _bloqueado[y * largura + x] = true;
+  }
+
   Fonte porFonte(TipoFonte tipo, int x, int y) {
     final f = Fonte(_proximoId++, tipo, x, y);
     fontes[f.id] = f;
@@ -281,7 +290,8 @@ class Mundo {
     final t = dadosDoPredio[tipo]!.tamanho;
     for (var i = x; i < x + t; i++) {
       for (var j = y; j < y + t; j++) {
-        if (!livre(i, j)) return false;
+        // Ponte não se bloqueia: é o único caminho para o outro lado do rio.
+        if (!livre(i, j) || pontes.contains(Point(i, j))) return false;
       }
     }
     return true;

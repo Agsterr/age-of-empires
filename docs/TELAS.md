@@ -25,8 +25,10 @@ O banner aparece como uma faixa cinza "Anúncio (banner)" nas capturas, para mos
 | `14-inicio-en`, `15-partida-es` | Inglês e espanhol |
 | `16-dica-poderes`, `17-dica-bronze` | Balões de novidade do Leo |
 | `18-auto`, `19-auto-ligado` | Painel do modo automático e a barra com ele ligado |
-| `20..27-pequena-*` | Celular pequeno com fonte grande |
-| `30-tablet-partida`, `31-tablet-inicio` | Tablet |
+| `20..28-pequena-*` | Celular pequeno com fonte grande (`28`: três reinos no mapa grande) |
+| `30-tablet-partida`, `31-tablet-inicio`, `32-tablet-lendaria` | Tablet |
+| `40-ouro-rio` | Era do Ouro: outono, rio e pontes |
+| `41-lendaria-tres-reinos`, `42-lendaria-arrastado` | Mapa grande com mapinha e botão da vila; depois de arrastar o dedo |
 
 Artes da loja (`test/artes_test.dart`): `docs/artes/icone-512.png`, `icone-adaptativo-frente.png`,
 `destaque-1024x500-{pt,en,es}.png` e `docs/play-store/{pt,en,es}/1..6.png` (1080×1920).

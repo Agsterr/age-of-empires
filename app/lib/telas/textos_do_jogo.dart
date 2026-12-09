@@ -13,6 +13,8 @@ String nomeDaEra(BuildContext context, Era era) {
     Era.bronze => t.eraBronze,
     Era.medieval => t.eraMedieval,
     Era.imperial => t.eraImperial,
+    Era.ouro => t.eraOuro,
+    Era.lendaria => t.eraLendaria,
   };
 }
 
@@ -23,6 +25,8 @@ String textoDaEra(BuildContext context, Era era) {
     Era.bronze => t.eraBronzeTexto,
     Era.medieval => t.eraMedievalTexto,
     Era.imperial => t.eraImperialTexto,
+    Era.ouro => t.eraOuroTexto,
+    Era.lendaria => t.eraLendariaTexto,
   };
 }
 

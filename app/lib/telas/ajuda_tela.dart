@@ -69,7 +69,7 @@ class _AjudaTelaState extends State<AjudaTela> {
                                 children: [
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(26),
-                                    child: SizedBox(height: (c.maxHeight * 0.5).clamp(200, 380), child: exemplo),
+                                    child: SizedBox(height: (c.maxHeight * 0.42).clamp(150, 380), child: exemplo),
                                   ),
                                   const SizedBox(height: 14),
                                   Text(

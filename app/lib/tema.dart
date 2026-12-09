@@ -24,12 +24,14 @@ extension CoresDoLado on Lado {
     Lado.jogador => const Color(0xFF2F8CFF),
     Lado.vermelho => const Color(0xFFFF3D5A),
     Lado.laranja => const Color(0xFFFF9F1C),
+    Lado.roxo => const Color(0xFF8E44EC),
   };
 
   Color get corClara => switch (this) {
     Lado.jogador => const Color(0xFF8CC8FF),
     Lado.vermelho => const Color(0xFFFF9AAA),
     Lado.laranja => const Color(0xFFFFD27A),
+    Lado.roxo => const Color(0xFFCDA8FF),
   };
 
   Color get corEscura => Color.lerp(cor, Colors.black, 0.45)!;
@@ -58,6 +60,8 @@ extension CoresDaEra on Era {
     Era.bronze => const [Color(0xFFFFE08A), Color(0xFFF2B957), Color(0xFFD08A35)],
     Era.medieval => const [Color(0xFF7FE0B0), Color(0xFF3FB98A), Color(0xFF238A6C)],
     Era.imperial => const [Color(0xFFF4FAFF), Color(0xFFCFE3F7), Color(0xFF9DBDE3)],
+    Era.ouro => const [Color(0xFFFFD9A8), Color(0xFFF2B276), Color(0xFFD9824A)],
+    Era.lendaria => const [Color(0xFFE6D9FF), Color(0xFFBFA6F5), Color(0xFF8E6BDB)],
   };
 
   /// Água em volta do mapa.
@@ -66,6 +70,8 @@ extension CoresDaEra on Era {
     Era.bronze => const Color(0xFF2FC4D0),
     Era.medieval => const Color(0xFF3A8EF0),
     Era.imperial => const Color(0xFF5B7BEA),
+    Era.ouro => const Color(0xFF2BB0C9),
+    Era.lendaria => const Color(0xFF4FD3E8),
   };
 
   /// Degradê do selo da era (mapa de fases, títulos).
@@ -74,6 +80,8 @@ extension CoresDaEra on Era {
     Era.bronze => const [Color(0xFFFFC23D), Color(0xFFFF7A1C)],
     Era.medieval => const [Color(0xFFFF6FA8), Color(0xFF9B3CF0)],
     Era.imperial => const [Color(0xFF6FE7FF), Color(0xFF3D6BF0)],
+    Era.ouro => const [Color(0xFFFFE066), Color(0xFFE08A10)],
+    Era.lendaria => const [Color(0xFFF08CFF), Color(0xFF6A2CD9)],
   };
 
   IconData get icone => switch (this) {
@@ -81,6 +89,8 @@ extension CoresDaEra on Era {
     Era.bronze => Icons.wb_sunny_rounded,
     Era.medieval => Icons.fort_rounded,
     Era.imperial => Icons.ac_unit_rounded,
+    Era.ouro => Icons.eco_rounded,
+    Era.lendaria => Icons.auto_awesome_rounded,
   };
 }
 

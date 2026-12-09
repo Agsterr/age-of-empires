@@ -4,7 +4,8 @@ library;
 enum Lado {
   jogador,
   vermelho,
-  laranja;
+  laranja,
+  roxo;
 
   bool get inimigo => this != Lado.jogador;
 }

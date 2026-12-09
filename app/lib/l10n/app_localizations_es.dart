@@ -446,7 +446,8 @@ class TextosEs extends Textos {
   String get novDoisInimigosTitulo => '¡Dos enemigos!';
 
   @override
-  String get novDoisInimigosTexto => 'El Reino Naranja también quiere tu aldea. ¡Derriba los dos Centros del pueblo!';
+  String get novDoisInimigosTexto =>
+      'El Reino Naranja también quiere tu aldea. El mapa es más grande: arrastra el dedo para moverte por él. ¡Derriba los dos Centros del pueblo!';
 
   @override
   String get novImperadorTitulo => 'El Emperador';
@@ -487,14 +488,14 @@ class TextosEs extends Textos {
 
   @override
   String get ajuda4Texto =>
-      'Toca ¡Atacar! y todo el ejército va hacia el enemigo. O toca un soldado y luego un enemigo.';
+      'Toca ¡Atacar! y todo el ejército va hacia el enemigo. O toca un soldado y luego un enemigo. Mantén el dedo y arrastra para elegir varios.';
 
   @override
   String get ajuda5Titulo => 'Ganar';
 
   @override
   String get ajuda5Texto =>
-      'Cumple la misión de arriba. Gana rápido para 3 estrellas. Si dudas, toca el globo de Leo: ¡lo hace por ti!';
+      'Cumple la misión de arriba; rápido vale 3 estrellas. ¿Mapa grande? Arrastra el dedo para moverte. ¿Dudas? ¡Toca a Leo!';
 
   @override
   String get proximo => 'Siguiente';
@@ -574,4 +575,32 @@ class TextosEs extends Textos {
 
   @override
   String get autoSoldadosTexto => 'Entrena soldados en el cuartel';
+
+  @override
+  String get eraOuro => 'Edad de Oro';
+
+  @override
+  String get eraLendaria => 'Era Legendaria';
+
+  @override
+  String get eraOuroTexto =>
+      'El otoño pintó el reino de dorado. Ahora hay ríos en el camino: ¡los ejércitos solo cruzan por los puentes!';
+
+  @override
+  String get eraLendariaTexto =>
+      'La tierra mágica de los reinos legendarios. Dos emperadores contra ti y ríos por todas partes. ¡Solo los más grandes llegan al final!';
+
+  @override
+  String get novRioTitulo => 'Río con puentes';
+
+  @override
+  String get novRioTexto =>
+      'Nadie cruza el agua: todos pasan por los puentes. ¡Una torre cerca del puente frena a muchos enemigos!';
+
+  @override
+  String get novTresInimigosTitulo => '¡Tres reinos!';
+
+  @override
+  String get novTresInimigosTexto =>
+      'El Reino Morado entró en la guerra. Arrastra el dedo para moverte por el mapa y toca el mapita de la esquina para ir lejos. ¡Derriba los tres Centros del pueblo!';
 }

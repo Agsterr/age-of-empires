@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reinos_max/jogo/comandante.dart';
 import 'package:reinos_max/jogo/fases.dart';
@@ -200,8 +202,8 @@ void main() {
   });
 
   group('fases', () {
-    test('40 fases, 10 por era, com o que cada uma libera', () {
-      expect(todasAsFases, hasLength(40));
+    test('60 fases, 10 por era, com o que cada uma libera', () {
+      expect(todasAsFases, hasLength(60));
       for (final e in Era.values) {
         expect(todasAsFases.where((f) => f.era == e), hasLength(fasesPorEra));
       }
@@ -230,8 +232,42 @@ void main() {
     });
 
     test('a dificuldade cresce', () {
-      expect(faseNumero(40).nivelIa, greaterThan(faseNumero(2).nivelIa));
+      expect(faseNumero(60).nivelIa, greaterThan(faseNumero(2).nivelIa));
       expect(todasAsFases.any((f) => f.inimigos == 2), isTrue);
+      expect(faseNumero(60).inimigos, 3);
+    });
+
+    test('rio: só se atravessa pelas pontes', () {
+      final f = faseNumero(41);
+      expect(f.rio, isTrue);
+      final m = f.nova().mundo;
+      expect(m.agua, isNotEmpty);
+      expect(m.pontes, isNotEmpty);
+      for (final a in m.agua) {
+        expect(m.livre(a.x, a.y), isFalse, reason: 'água em $a');
+      }
+      // Nenhuma fonte nem prédio em cima da água.
+      expect(m.fontes.values.where((x) => m.agua.contains(Point(x.x, x.y))), isEmpty);
+      expect(m.fontes.values.where((x) => m.pontes.contains(Point(x.x, x.y))), isEmpty);
+      final p = m.pontes.first;
+      expect(m.lugarLivre(TipoPredio.torre, p.x, p.y), isFalse);
+    });
+
+    test('com 2 ou 3 reinos o mapa é grande; com 1, cabe na tela', () {
+      for (final f in todasAsFases) {
+        expect(f.mapaGrande, f.inimigos >= 2, reason: 'fase ${f.numero}');
+      }
+      final j = faseNumero(48).nova();
+      expect(j.mundo.largura, larguraGrande);
+      expect(j.inimigos.map((c) => c.lado), containsAll([Lado.vermelho, Lado.laranja, Lado.roxo]));
+      final centros = j.mundo.predios.values.where((p) => p.tipo == TipoPredio.centro);
+      expect(centros, hasLength(4));
+      // Cada centro dentro do mapa e longe dos outros.
+      for (final a in centros) {
+        for (final b in centros.where((b) => b != a)) {
+          expect(Mundo.distancia(a.cx, a.cy, b.cx, b.cy), greaterThan(10));
+        }
+      }
     });
   });
 

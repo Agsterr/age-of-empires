@@ -7,21 +7,45 @@ import '../jogo/mundo.dart';
 import '../tema.dart';
 import 'predios.dart';
 
-/// Converte casas do mapa em pixels da tela (o mapa inteiro cabe na área, centralizado).
+/// Converte casas do mapa em pixels da tela.
+///
+/// Mostra no máximo [larguraDoMapa] x [alturaDoMapa] casas de uma vez (com [zoom] 1); o mapa grande passa disso e
+/// a câmera ([centro], em casas) escolhe o pedaço visível, sem deixar ver fora do mapa.
 class Disposicao {
-  Disposicao(Size tamanho, this.largura, this.altura) {
-    escala = min(tamanho.width / largura, tamanho.height / altura);
-    origem = Offset((tamanho.width - largura * escala) / 2, (tamanho.height - altura * escala) / 2);
+  Disposicao(this.tamanho, this.largura, this.altura, {Offset? centro, double zoom = 1}) {
+    base = min(tamanho.width / min(largura, larguraDoMapa), tamanho.height / min(altura, alturaDoMapa));
+    inteiro = min(tamanho.width / largura, tamanho.height / altura);
+    escala = max(inteiro, min(base * zoom, base * zoomMaximo));
+    final c = centro ?? Offset(largura / 2, altura / 2);
+    double eixo(double tela, int casas, double meio) {
+      final total = casas * escala;
+      if (total <= tela) return (tela - total) / 2;
+      return (tela / 2 - meio * escala).clamp(tela - total, 0);
+    }
+
+    origem = Offset(eixo(tamanho.width, largura, c.dx), eixo(tamanho.height, altura, c.dy));
   }
 
+  static const zoomMaximo = 2.0;
+
+  final Size tamanho;
   final int largura, altura;
-  late final double escala;
+  late final double escala, base, inteiro;
   late final Offset origem;
+
+  /// Menor zoom que ainda faz sentido (o mapa inteiro na tela).
+  double get zoomMinimo => min(1, inteiro / base);
 
   Offset tela(double x, double y) => origem + Offset(x * escala, y * escala);
   Offset casa(Offset p) => (p - origem) / escala;
   Rect retangulo(int x, int y, int tamanho) =>
       Rect.fromLTWH(origem.dx + x * escala, origem.dy + y * escala, tamanho * escala, tamanho * escala);
+
+  /// Pedaço do mapa que aparece, em casas.
+  Rect get vista => Rect.fromPoints(casa(Offset.zero), casa(Offset(tamanho.width, tamanho.height)));
+
+  /// O mapa inteiro cabe na tela (não precisa arrastar).
+  bool get cabeInteiro => largura * escala <= tamanho.width + 0.5 && altura * escala <= tamanho.height + 0.5;
 }
 
 /// Toque que aparece por um instante (onde o jogador mandou alguém ir).
@@ -45,6 +69,8 @@ class Campo extends StatelessWidget {
     this.sugestao,
     this.dedo,
     this.marcas = const [],
+    this.camera,
+    this.zoom = 1,
   });
 
   final Mundo mundo;
@@ -65,8 +91,14 @@ class Campo extends StatelessWidget {
   final Offset? dedo;
   final List<Marca> marcas;
 
+  /// Centro da câmera em casas (mapa grande) e zoom (1 = normal).
+  final Offset? camera;
+  final double zoom;
+
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size.infinite, painter: _Pintor(this));
+  Widget build(BuildContext context) => ClipRect(
+    child: CustomPaint(size: Size.infinite, painter: _Pintor(this)),
+  );
 }
 
 class _Pintor extends CustomPainter {
@@ -78,7 +110,7 @@ class _Pintor extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final m = c.mundo;
-    final d = Disposicao(size, m.largura, m.altura);
+    final d = Disposicao(size, m.largura, m.altura, centro: c.camera, zoom: c.zoom);
     final t = d.escala;
     final agora = c.relogio.value;
     final mapa = Rect.fromLTWH(d.origem.dx, d.origem.dy, m.largura * t, m.altura * t);
@@ -86,8 +118,10 @@ class _Pintor extends CustomPainter {
     // Chão.
     final chao = _chaos.putIfAbsent((m.largura * 1000 + m.altura, c.era), () => _Chao(m.largura, m.altura, c.era));
     canvas.save();
+    canvas.clipRect(Offset.zero & size);
     canvas.clipRRect(RRect.fromRectAndRadius(mapa, Radius.circular(t * 0.8)));
     chao.pintar(canvas, d);
+    _rio(canvas, d, m, agora);
 
     // Fazendas e marcas no chão primeiro (ficam por baixo de tudo).
     for (final p in m.predios.values.where((p) => p.tipo == TipoPredio.fazenda)) {
@@ -312,6 +346,37 @@ class _Pintor extends CustomPainter {
     }
   }
 
+  /// Água do rio (com ondinhas que andam) e as pontes de tábuas.
+  void _rio(Canvas canvas, Disposicao d, Mundo m, double agora) {
+    if (m.agua.isEmpty) return;
+    final t = d.escala;
+    final agua = Paint()..color = c.era.agua;
+    final onda = Paint()
+      ..color = Colors.white.withValues(alpha: 0.45)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = max(1, t * 0.06)
+      ..strokeCap = StrokeCap.round;
+    for (final a in m.agua) {
+      final r = d.retangulo(a.x, a.y, 1);
+      canvas.drawRect(r.inflate(0.5), agua);
+      final fase = (agora * 0.6 + a.x * 0.37 + a.y * 0.21) % 1.0;
+      final y = r.top + r.height * (0.3 + 0.4 * fase);
+      canvas.drawLine(Offset(r.left + t * 0.2, y), Offset(r.left + t * 0.55, y), onda);
+    }
+    final tabua = Paint()..color = const Color(0xFFA0642E);
+    final risco = Paint()
+      ..color = const Color(0xFF6B3E18)
+      ..strokeWidth = max(1, t * 0.05);
+    for (final p in m.pontes) {
+      final r = d.retangulo(p.x, p.y, 1);
+      canvas.drawRect(r.inflate(0.5), tabua);
+      for (var i = 1; i < 4; i++) {
+        final y = r.top + r.height * i / 4;
+        canvas.drawLine(Offset(r.left, y), Offset(r.right, y), risco);
+      }
+    }
+  }
+
   @override
   bool shouldRepaint(_Pintor velho) => true;
 }
@@ -373,6 +438,8 @@ void pintarArvore(Canvas canvas, Offset base, double t, Era era, int semente) {
     Era.bronze => const Color(0xFF4CA83A),
     Era.medieval => const Color(0xFF178A5A),
     Era.imperial => const Color(0xFF2F7F6A),
+    Era.ouro => const Color(0xFFE07A26),
+    Era.lendaria => const Color(0xFF2FB3A6),
   };
   final clara = Color.lerp(copa, Colors.white, 0.25)!;
   final w = 1 + (semente % 3) * 0.06;
@@ -390,6 +457,18 @@ void pintarArvore(Canvas canvas, Offset base, double t, Era era, int semente) {
   canvas.drawCircle(base.translate(-t * 0.1, -t * 0.9), t * 0.15, Paint()..color = clara);
   if (era == Era.imperial) {
     canvas.drawCircle(base.translate(0, -t * 1.0), t * 0.2, Paint()..color = Colors.white);
+  }
+  if (era == Era.ouro) {
+    // Folhas de outono de várias cores.
+    canvas.drawCircle(base.translate(t * 0.2, -t * 0.62), t * 0.14, Paint()..color = const Color(0xFFD9442B));
+    canvas.drawCircle(base.translate(-t * 0.22, -t * 0.75), t * 0.12, Paint()..color = const Color(0xFFFFC233));
+  }
+  if (era == Era.lendaria) {
+    // Brilhinhos mágicos.
+    final brilho = Paint()..color = const Color(0xFFFFF6A8);
+    canvas.drawCircle(base.translate(t * 0.22, -t * 0.95), t * 0.06, brilho);
+    canvas.drawCircle(base.translate(-t * 0.26, -t * 0.62), t * 0.05, brilho);
+    canvas.drawCircle(base.translate(t * 0.05, -t * 0.6), t * 0.04, Paint()..color = const Color(0xFFFF9EE6));
   }
 }
 
@@ -622,4 +701,89 @@ void pintarDedo(Canvas canvas, Offset alvo, double t, double agora) {
     textDirection: TextDirection.ltr,
   )..layout();
   icone.paint(canvas, ponta.translate(-icone.width * 0.32, 0));
+}
+
+/// Mapinha do canto (mapa grande): mostra tudo de longe e o pedaço que está na tela. Tocar ou arrastar nele leva a
+/// câmera até lá.
+class MapaPequeno extends StatelessWidget {
+  const MapaPequeno({
+    super.key,
+    required this.mundo,
+    required this.era,
+    required this.relogio,
+    required this.vista,
+    required this.irPara,
+    this.largura = 84,
+  });
+
+  final Mundo mundo;
+  final Era era;
+  final ValueNotifier<double> relogio;
+  final Rect vista;
+  final void Function(Offset casa) irPara;
+  final double largura;
+
+  @override
+  Widget build(BuildContext context) {
+    final altura = largura * mundo.altura / mundo.largura;
+    void tocar(Offset p) => irPara(Offset(p.dx / largura * mundo.largura, p.dy / altura * mundo.altura));
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (d) => tocar(d.localPosition),
+      onPanStart: (d) => tocar(d.localPosition),
+      onPanUpdate: (d) => tocar(d.localPosition),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.white, width: 2),
+          boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 6, offset: Offset(0, 2))],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: CustomPaint(size: Size(largura, altura), painter: _PintorPequeno(mundo, era, relogio, vista)),
+        ),
+      ),
+    );
+  }
+}
+
+class _PintorPequeno extends CustomPainter {
+  _PintorPequeno(this.m, this.era, this.relogio, this.vista) : super(repaint: relogio);
+  final Mundo m;
+  final Era era;
+  final ValueNotifier<double> relogio;
+  final Rect vista;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = size.width / m.largura;
+    Rect r(num x, num y, num w, num h) => Rect.fromLTWH(x * t, y * t, w * t, h * t);
+    canvas.drawRect(Offset.zero & size, Paint()..color = era.chao[1]);
+    final agua = Paint()..color = era.agua;
+    for (final a in m.agua) {
+      canvas.drawRect(r(a.x, a.y, 1, 1).inflate(0.3), agua);
+    }
+    final arvore = Paint()..color = const Color(0x55145A2A);
+    final ouro = Paint()..color = Cores.ouro;
+    for (final f in m.fontes.values) {
+      canvas.drawRect(r(f.x, f.y, 1, 1), f.recurso == Recurso.ouro ? ouro : arvore);
+    }
+    for (final p in m.predios.values) {
+      canvas.drawRect(r(p.x, p.y, p.tamanho, p.tamanho), Paint()..color = p.lado.cor);
+    }
+    for (final u in m.unidades.values) {
+      canvas.drawCircle(Offset(u.x * t, u.y * t), max(1.6, t * 0.45), Paint()..color = u.lado.corEscura);
+      canvas.drawCircle(Offset(u.x * t, u.y * t), max(1.1, t * 0.32), Paint()..color = u.lado.cor);
+    }
+    canvas.drawRect(
+      Rect.fromLTRB(vista.left * t, vista.top * t, vista.right * t, vista.bottom * t),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..color = Colors.white,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PintorPequeno velho) => true;
 }

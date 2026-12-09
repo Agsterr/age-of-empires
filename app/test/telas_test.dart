@@ -7,6 +7,7 @@ import 'package:reinos_max/telas/ajuda_tela.dart';
 import 'package:reinos_max/telas/loja_tela.dart';
 import 'package:reinos_max/telas/mapa_tela.dart';
 import 'package:reinos_max/telas/partida_tela.dart';
+import 'package:reinos_max/widgets/campo.dart';
 
 import 'suporte/capturas.dart';
 
@@ -198,6 +199,43 @@ void main() {
       final f = faseNumero(38);
       await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 180), '13-imperial');
     });
+
+    testWidgets('era do ouro com rio e pontes', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = faseNumero(41);
+      await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 160), '40-ouro-rio');
+    });
+
+    testWidgets('mapa grande: arrastar o dedo anda pelo mapa; o mapinha leva longe', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = faseNumero(56);
+      final estado = await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 160), '41-lendaria-tres-reinos');
+      expect(find.byKey(const ValueKey('mapinha')), findsOneWidget);
+      final antes = estado.camera!;
+      // Arrastar para baixo mostra o que está mais em cima do mapa.
+      await tester.dragFrom(tester.getCenter(find.byType(Campo)), const Offset(0, 260));
+      await esperar(tester, 300);
+      expect(estado.camera!.dy, lessThan(antes.dy - 5));
+      await capturar(tester, '42-lendaria-arrastado');
+      // Tocar no alto do mapinha leva a câmera até os inimigos de cima.
+      await tester.tapAt(tester.getTopLeft(find.byKey(const ValueKey('mapinha'))) + const Offset(36, 6));
+      await esperar(tester, 300);
+      expect(estado.camera!.dy, lessThan(15)); // meia tela de altura: já mostra o topo
+      // O botão da casa volta para a vila.
+      await tester.tap(find.byKey(const ValueKey('minhaVila')));
+      await esperar(tester, 300);
+      expect(estado.camera!.dy, greaterThan(25));
+    });
+
+    testWidgets('mapa pequeno: sem mapinha', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = faseNumero(14);
+      await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 60), '', ms: 300);
+      expect(find.byKey(const ValueKey('mapinha')), findsNothing);
+    });
   });
 
   group('outros idiomas', () {
@@ -240,6 +278,13 @@ void main() {
       final s = await servicosDeTeste(valores: progressoDeExemplo);
       final f = faseNumero(14);
       await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 150), '21-pequena-partida');
+    });
+
+    testWidgets('partida com três reinos', (tester) async {
+      telaDeCelular(tester, tamanho: pequena, fonte: 1.3);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = faseNumero(48);
+      await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 150), '28-pequena-tres-reinos');
     });
 
     testWidgets('partida: quartel escolhido', (tester) async {
@@ -286,7 +331,7 @@ void main() {
     testWidgets('como jogar', (tester) async {
       telaDeCelular(tester, tamanho: pequena, fonte: 1.3);
       final s = await servicosDeTeste();
-      await abrir(tester, s, AjudaTela(servicos: s, paginaInicial: 1), '27-pequena-como-jogar');
+      await abrir(tester, s, AjudaTela(servicos: s, paginaInicial: 4), '27-pequena-como-jogar');
     });
   });
 
@@ -296,6 +341,13 @@ void main() {
       final s = await servicosDeTeste(valores: progressoDeExemplo);
       final f = faseNumero(26);
       await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 180), '30-tablet-partida');
+    });
+
+    testWidgets('partida lendária', (tester) async {
+      telaDeCelular(tester, tamanho: const Size(800, 1280), dpr: 2);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = faseNumero(58);
+      await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 180), '32-tablet-lendaria');
     });
 
     testWidgets('início', (tester) async {

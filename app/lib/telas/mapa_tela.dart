@@ -11,7 +11,7 @@ import '../widgets/fundo.dart';
 import 'partida_tela.dart';
 import 'textos_do_jogo.dart';
 
-/// As 40 fases, separadas pelas 4 eras.
+/// As 60 fases, separadas pelas 6 eras.
 class MapaTela extends StatefulWidget {
   const MapaTela({super.key, required this.servicos});
 

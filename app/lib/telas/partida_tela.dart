@@ -62,6 +62,11 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   final _marcas = <Marca>[];
   Offset? _arrasteInicio, _arrasteFim;
 
+  /// Câmera: centro do pedaço visível (em casas) e zoom. No mapa grande se anda arrastando o dedo.
+  Offset? camera;
+  double zoom = 1;
+  double _zoomInicio = 1;
+
   final conselheiro = Conselheiro();
 
   /// Modo automático (botão Auto). Fica desligado no tutorial.
@@ -93,6 +98,9 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     _ticker = createTicker(_quadro);
     if (!widget.parado) _ticker.start();
     conselho = conselheiro.olhar(m);
+    final casa = m.lugarDoCentro[Lado.jogador];
+    // Começa olhando para a vila do jogador (um pouco à frente dela).
+    if (casa != null) camera = Offset(casa.x + 1.5, casa.y - 4.0);
     if (!fase.tutorial) {
       auto
         ..aldeoes = s.progresso.autoLigado('aldeoes')
@@ -192,6 +200,8 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
           Novidade.catapulta => (t.novCatapultaTitulo, t.novCatapultaTexto),
           Novidade.doisInimigos => (t.novDoisInimigosTitulo, t.novDoisInimigosTexto),
           Novidade.imperador => (t.novImperadorTitulo, t.novImperadorTexto),
+          Novidade.tresInimigos => (t.novTresInimigosTitulo, t.novTresInimigosTexto),
+          Novidade.rio => (t.novRioTitulo, t.novRioTexto),
         };
         await mostrarDica(context, progresso: p, id: 'nov_${n.name}', titulo: titulo, texto: texto, humor: Humor.uau);
       }
@@ -323,7 +333,38 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   Disposicao? get _disposicao {
     final caixa = _chaveMapa.currentContext?.findRenderObject() as RenderBox?;
     if (caixa == null || !caixa.hasSize) return null;
-    return Disposicao(caixa.size, m.largura, m.altura);
+    return Disposicao(caixa.size, m.largura, m.altura, centro: camera, zoom: zoom);
+  }
+
+  /// Leva a câmera até a casa (x, y) se ela estiver fora da tela (ou perto da borda).
+  void olharPara(double x, double y) {
+    final d = _disposicao;
+    if (d == null || d.cabeInteiro) return;
+    if (d.vista.deflate(1.5).contains(Offset(x, y))) return;
+    setState(() => camera = Offset(x, y));
+  }
+
+  void _moverCamera(Offset centro, {double? novoZoom}) {
+    final d = _disposicao;
+    if (d == null) return;
+    final z = (novoZoom ?? zoom).clamp(d.zoomMinimo, Disposicao.zoomMaximo);
+    // Prende a câmera dentro do mapa (a Disposição já não deixa ver fora).
+    final nova = Disposicao(d.tamanho, m.largura, m.altura, centro: centro, zoom: z);
+    setState(() {
+      zoom = z;
+      camera = nova.vista.center;
+    });
+  }
+
+  void _escalaComeca(ScaleStartDetails d) => _zoomInicio = zoom;
+
+  void _escalaMuda(ScaleUpdateDetails e) {
+    final d = _disposicao;
+    if (d == null) return;
+    _moverCamera(
+      d.vista.center - e.focalPointDelta / d.escala,
+      novoZoom: e.pointerCount >= 2 ? _zoomInicio * e.scale : null,
+    );
   }
 
   /// Toque no mapa, em pixels do widget do mapa.
@@ -470,6 +511,8 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
       colocando = tipo;
       _fantasma = null;
     });
+    final sug = _sugestao;
+    if (sug != null) olharPara(sug.$2 + 1.0, sug.$3 + 1.0);
   }
 
   (TipoPredio, int, int)? get _sugestao {
@@ -565,7 +608,10 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   void seguirConselho() {
     final c = conselheiro.olhar(m);
     final onde = conselheiro.fazer(m, c);
-    if (onde != null) _marca(onde.x, onde.y, Cores.ouro);
+    if (onde != null) {
+      _marca(onde.x, onde.y, Cores.ouro);
+      olharPara(onde.x, onde.y);
+    }
     setState(() {
       conselho = conselheiro.olhar(m);
       _pensarLeo = 1.2;
@@ -743,12 +789,16 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
                               onTapUp: (d) => tocarNoMapa(d.localPosition),
-                              onPanStart: (d) => setState(() {
+                              // Arrastar anda pelo mapa; dois dedos dão zoom.
+                              onScaleStart: _escalaComeca,
+                              onScaleUpdate: _escalaMuda,
+                              // Segurar e arrastar faz um quadro que escolhe vários de uma vez.
+                              onLongPressStart: (d) => setState(() {
                                 _arrasteInicio = d.localPosition;
                                 _arrasteFim = d.localPosition;
                               }),
-                              onPanUpdate: (d) => setState(() => _arrasteFim = d.localPosition),
-                              onPanEnd: (_) {
+                              onLongPressMoveUpdate: (d) => setState(() => _arrasteFim = d.localPosition),
+                              onLongPressEnd: (_) {
                                 if (_arrasteInicio != null && _arrasteFim != null) {
                                   _arrastar(_arrasteInicio!, _arrasteFim!);
                                 }
@@ -768,6 +818,8 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
                                       sugestao: _sugestao,
                                       dedo: _dedoNoMapa,
                                       marcas: _marcas,
+                                      camera: camera,
+                                      zoom: zoom,
                                     ),
                                   ),
                                   if (_arrasteInicio != null && _arrasteFim != null)
@@ -787,6 +839,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
                             ),
                           ),
                         ),
+                        if (!terminou) _mapinha(),
                       ],
                     ),
                   ),
@@ -802,6 +855,59 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
       ),
     );
   }
+
+  /// Mapinha e botão "minha vila" no canto, quando o mapa não cabe inteiro na tela.
+  Widget _mapinha() => Positioned.fill(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(4, 2, 4, 2),
+      child: LayoutBuilder(
+        builder: (context, caixa) {
+          final d = Disposicao(caixa.biggest, m.largura, m.altura, centro: camera, zoom: zoom);
+          if (d.cabeInteiro) return const SizedBox.shrink();
+          final casa = m.lugarDoCentro[Lado.jogador];
+          return Stack(
+            children: [
+              Positioned(
+                top: 6,
+                right: 6,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    MapaPequeno(
+                      key: const ValueKey('mapinha'),
+                      mundo: m,
+                      era: fase.era,
+                      relogio: relogio,
+                      vista: d.vista,
+                      largura: caixa.maxWidth > 500 ? 110 : 72,
+                      irPara: (c) => _moverCamera(c),
+                    ),
+                    if (casa != null) ...[
+                      const SizedBox(height: 6),
+                      Material(
+                        color: Lado.jogador.cor,
+                        shape: const CircleBorder(side: BorderSide(color: Colors.white, width: 2)),
+                        elevation: 3,
+                        child: InkWell(
+                          key: const ValueKey('minhaVila'),
+                          customBorder: const CircleBorder(),
+                          onTap: () => _moverCamera(Offset(casa.x + 1.5, casa.y - 4.0)),
+                          child: const Padding(
+                            padding: EdgeInsets.all(7),
+                            child: Icon(Icons.home_rounded, color: Colors.white, size: 20),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
 
   /// Barra entre o Leo e o mapa: velocidade, modo automático e poderes (fora do mapa para não tapar nada).
   Widget _ferramentas(Textos t) => Padding(

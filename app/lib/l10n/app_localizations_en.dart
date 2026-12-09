@@ -446,7 +446,8 @@ class TextosEn extends Textos {
   String get novDoisInimigosTitulo => 'Two enemies!';
 
   @override
-  String get novDoisInimigosTexto => 'The Orange Kingdom wants your town too. Destroy both Town Centers!';
+  String get novDoisInimigosTexto =>
+      'The Orange Kingdom wants your town too. The map got bigger: drag your finger to move around it. Destroy both Town Centers!';
 
   @override
   String get novImperadorTitulo => 'The Emperor';
@@ -486,14 +487,15 @@ class TextosEn extends Textos {
   String get ajuda4Titulo => 'Attack';
 
   @override
-  String get ajuda4Texto => 'Tap Attack! and the whole army marches to the enemy. Or tap a soldier and then an enemy.';
+  String get ajuda4Texto =>
+      'Tap Attack! and the whole army goes to the enemy. Or tap a soldier and then an enemy. Hold your finger and drag to pick several.';
 
   @override
   String get ajuda5Titulo => 'Win';
 
   @override
   String get ajuda5Texto =>
-      'Complete the mission at the top. Win fast for 3 stars. When in doubt, tap Leo\'s bubble: he does it for you!';
+      'Complete the mission at the top; fast wins get 3 stars. Big map? Drag your finger to move. Not sure? Tap Leo!';
 
   @override
   String get proximo => 'Next';
@@ -573,4 +575,32 @@ class TextosEn extends Textos {
 
   @override
   String get autoSoldadosTexto => 'Trains soldiers at the barracks';
+
+  @override
+  String get eraOuro => 'Golden Age';
+
+  @override
+  String get eraLendaria => 'Legendary Age';
+
+  @override
+  String get eraOuroTexto =>
+      'Autumn painted the kingdom gold. Now there are rivers in the way: armies can only cross at the bridges!';
+
+  @override
+  String get eraLendariaTexto =>
+      'The magic land of legendary kingdoms. Two emperors against you and rivers everywhere. Only the greatest reach the end!';
+
+  @override
+  String get novRioTitulo => 'River and bridges';
+
+  @override
+  String get novRioTexto =>
+      'Nobody crosses the water: everyone goes over the bridges. A tower near a bridge stops many enemies!';
+
+  @override
+  String get novTresInimigosTitulo => 'Three kingdoms!';
+
+  @override
+  String get novTresInimigosTexto =>
+      'The Purple Kingdom joined the war. Drag your finger to move around the map and tap the small map in the corner to go far. Destroy all three Town Centers!';
 }

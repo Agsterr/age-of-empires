@@ -11,6 +11,8 @@ Color _parede(Era era) => switch (era) {
   Era.bronze => const Color(0xFFF0CC85),
   Era.medieval => const Color(0xFFF7EAD0),
   Era.imperial => const Color(0xFFE9EEF6),
+  Era.ouro => const Color(0xFFFFF0D2),
+  Era.lendaria => const Color(0xFFF1E9FF),
 };
 
 Color _pedraCastelo(Era era) => switch (era) {
@@ -18,6 +20,8 @@ Color _pedraCastelo(Era era) => switch (era) {
   Era.bronze => const Color(0xFFE2B76A),
   Era.medieval => const Color(0xFFC3C6D6),
   Era.imperial => const Color(0xFFF1F4FA),
+  Era.ouro => const Color(0xFFF0CD7E),
+  Era.lendaria => const Color(0xFFD9CBF7),
 };
 
 final _contorno = Paint()
@@ -98,7 +102,7 @@ void pintarCastelo(Canvas canvas, Offset c, double r, Lado dono, Era era) {
       canvas.drawRect(a, Paint()..color = pedra);
       canvas.drawRect(a, _contorno);
     }
-    if (era == Era.imperial || era == Era.medieval) {
+    if (era.index >= Era.medieval.index) {
       // Telhado cônico na cor do dono.
       final cone = Path()
         ..moveTo(corpo.left - largura * 0.08, corpo.top - ameia * 0.9)

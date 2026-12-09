@@ -4,10 +4,23 @@ import 'comandante.dart';
 import 'mundo.dart';
 
 /// As quatro eras da campanha (10 fases cada).
-enum Era { pedra, bronze, medieval, imperial }
+enum Era { pedra, bronze, medieval, imperial, ouro, lendaria }
 
 /// O que a fase traz de novo (o Leo explica no começo).
-enum Novidade { tutorial, fazenda, torre, sobreviver, juntar, arqueiro, cavaleiro, catapulta, doisInimigos, imperador }
+enum Novidade {
+  tutorial,
+  fazenda,
+  torre,
+  sobreviver,
+  juntar,
+  arqueiro,
+  cavaleiro,
+  catapulta,
+  doisInimigos,
+  imperador,
+  rio,
+  tresInimigos,
+}
 
 /// Partida pronta para jogar: o mundo e os cérebros dos inimigos.
 class Jogo {
@@ -36,6 +49,9 @@ class Fase {
     this.novidades = const {},
     required this.unidades,
     required this.predios,
+    this.rio = false,
+    this.largura = larguraDoMapa,
+    this.altura = alturaDoMapa,
   });
 
   final int numero;
@@ -48,6 +64,13 @@ class Fase {
   final Set<Novidade> novidades;
   final Set<TipoUnidade> unidades;
   final Set<TipoPredio> predios;
+
+  /// Rio no meio do mapa, com pontes (eras do Ouro e Lendária).
+  final bool rio;
+
+  /// Tamanho do mapa em casas. Com 2 ou 3 reinos o mapa é grande e se anda nele arrastando o dedo.
+  final int largura, altura;
+  bool get mapaGrande => largura > larguraDoMapa;
 
   /// Vencer até este tempo vale 3 estrelas.
   final int metaSegundos;
@@ -71,6 +94,9 @@ class Fase {
 const fasesPorEra = 10;
 const larguraDoMapa = 20, alturaDoMapa = 28;
 
+/// Mapa grande (batalhas com 2 ou 3 reinos).
+const larguraGrande = 30, alturaGrande = 40;
+
 final List<Fase> todasAsFases = List.unmodifiable([
   for (var n = 1; n <= fasesPorEra * Era.values.length; n++) _fase(n),
 ]);
@@ -81,7 +107,8 @@ Fase faseNumero(int n) => todasAsFases[n - 1];
 /// Achado por `flutter test test/equilibrio_test.dart --dart-define=PROCURAR=true`.
 const metaSimulada = <int>[
   280, 140, 330, 350, 160, 370, 330, 390, 330, 570, 310, 180, 390, 310, 180, 560, 390, 420, 390, 940, //
-  610, 210, 380, 310, 220, 320, 450, 430, 390, 370, 290, 210, 480, 370, 240, 370, 440, 430, 560, 1000,
+  610, 210, 380, 310, 220, 380, 450, 500, 390, 460, 290, 210, 480, 310, 240, 330, 440, 360, 560, 1000,
+  290, 230, 500, 310, 230, 390, 480, 330, 570, 910, 560, 240, 450, 380, 240, 370, 530, 460, 700, 360,
 ];
 
 /// Objetivo de cada fase dentro da era.
@@ -121,6 +148,8 @@ Fase _fase(int n) {
     if (n == 21) Novidade.catapulta,
     if (n == 26) Novidade.doisInimigos,
     if (n == 36) Novidade.imperador,
+    if (n == 41) Novidade.rio,
+    if (n == 48) Novidade.tresInimigos,
   };
 
   final nivel = switch (era) {
@@ -128,16 +157,32 @@ Fase _fase(int n) {
     Era.bronze => k < 5 ? 1 : 2,
     Era.medieval => 2,
     Era.imperial => k < 5 ? 2 : 3,
+    Era.ouro => k < 3 ? 2 : 3,
+    Era.lendaria => 3,
   };
-  final inimigos = (era == Era.medieval && k >= 5) || (era == Era.imperial && k >= 3 && k != 9) ? 2 : 1;
+  final inimigos = switch (era) {
+    Era.medieval => k >= 5 ? 2 : 1,
+    Era.imperial => k >= 3 && k != 9 ? 2 : 1,
+    Era.ouro => k == 7 ? 3 : (k >= 3 && k != 9 ? 2 : 1),
+    Era.lendaria => k >= 5 ? 3 : (k >= 2 ? 2 : 1),
+    _ => 1,
+  };
+  // Rio: na Era do Ouro em fases alternadas (e no chefe); na Lendária em todas menos as de juntar.
+  final rio = switch (era) {
+    Era.ouro => (k.isEven && k != 6) || k == 9,
+    Era.lendaria => objetivo != Objetivo.juntar,
+    _ => false,
+  };
 
   final ondas = <Onda>[];
   if (objetivo == Objetivo.sobreviver) {
-    final quantas = n == 3 ? 3 : 3 + (e + 1) ~/ 2;
+    final quantas = n == 3 ? 3 : min(5, 3 + (e + 1) ~/ 2);
+    // Depois da era imperial as ondas crescem devagar (o rio já atrasa a defesa).
+    final eForca = e <= 3 ? e : 4;
     for (var i = 0; i < quantas; i++) {
-      final forca = 1 + i + e + k ~/ 5;
+      final forca = 1 + i + eForca + k ~/ 5;
       ondas.add(
-        Onda(150.0 + i * (60 - e * 3), {
+        Onda(150.0 + i * (60 - min(e, 3) * 3), {
           TipoUnidade.guerreiro: (forca * (n >= 6 ? 0.6 : 1)).ceil(),
           if (n >= 6) TipoUnidade.arqueiro: forca ~/ 3,
           if (n >= 11 && i >= 1) TipoUnidade.cavaleiro: (forca ~/ 3),
@@ -155,20 +200,24 @@ Fase _fase(int n) {
       ? {Recurso.comida: 400 + e * 100, Recurso.madeira: 300 + e * 80}
       : {Recurso.ouro: 200 + e * 80, Recurso.madeira: 200 + e * 80};
 
-  final metaSegundos = n - 1 < metaSimulada.length ? metaSimulada[n - 1] : 300;
+  final metaSegundos = metaSimulada[n - 1];
 
+  final quantos = objetivo == Objetivo.sobreviver ? 0 : (n == 2 ? 0 : inimigos);
   return Fase(
     numero: n,
     era: era,
     objetivo: objetivo,
     nivelIa: nivel,
-    inimigos: objetivo == Objetivo.sobreviver ? 0 : (n == 2 ? 0 : inimigos),
+    inimigos: quantos,
     ondas: ondas,
     meta: meta,
     novidades: novidades,
     unidades: unidades,
     predios: predios,
     metaSegundos: metaSegundos,
+    rio: rio,
+    largura: quantos >= 2 ? larguraGrande : larguraDoMapa,
+    altura: quantos >= 2 ? alturaGrande : alturaDoMapa,
   );
 }
 
@@ -205,25 +254,23 @@ Jogo _montar(Fase f, int ajuste) {
   final semente = f.numero * 7919 + ajuste;
   final sorte = Random(semente);
   final m =
-      Mundo(
-          largura: larguraDoMapa,
-          altura: alturaDoMapa,
-          objetivo: f.objetivo,
-          ondas: f.ondas,
-          meta: f.meta,
-          semente: semente,
-        )
+      Mundo(largura: f.largura, altura: f.altura, objetivo: f.objetivo, ondas: f.ondas, meta: f.meta, semente: semente)
         ..unidadesLiberadas = f.unidades
         ..prediosLiberados = f.predios;
 
-  const w = larguraDoMapa, h = alturaDoMapa;
-  // Bases: jogador embaixo no meio; inimigos em cima.
+  final w = f.largura, h = f.altura;
+  // Bases: jogador embaixo no meio; inimigos em cima (com 3, o do meio fica no alto e os outros dois nos lados).
   final bases = <Lado, Point<int>>{Lado.jogador: Point(w ~/ 2 - 1, h - 5)};
-  final inimigos = [Lado.vermelho, Lado.laranja].take(f.inimigos).toList();
+  final inimigos = [Lado.vermelho, Lado.laranja, Lado.roxo].take(f.inimigos).toList();
   if (inimigos.length == 1) bases[Lado.vermelho] = Point(w ~/ 2 - 1, 2);
   if (inimigos.length == 2) {
-    bases[Lado.vermelho] = const Point(2, 2);
-    bases[Lado.laranja] = const Point(w - 5, 2);
+    bases[Lado.vermelho] = const Point(3, 3);
+    bases[Lado.laranja] = Point(w - 6, 3);
+  }
+  if (inimigos.length == 3) {
+    bases[Lado.vermelho] = const Point(3, 8);
+    bases[Lado.laranja] = Point(w - 6, 8);
+    bases[Lado.roxo] = Point(w ~/ 2 - 1, 2);
   }
 
   final reservado = <Point<int>>{};
@@ -240,8 +287,33 @@ Jogo _montar(Fase f, int ajuste) {
   // Corredor do meio para os exércitos passarem.
   reservar(w ~/ 2 - 2, 0, w ~/ 2 + 1, h - 1);
 
+  // Rio no meio: duas faixas de água, uma ponte no meio e outra de um dos lados.
+  final yRio = h ~/ 2 - 1;
+  if (f.rio) {
+    // No mapa grande há ponte dos dois lados.
+    final ladoPonte = f.mapaGrande ? 3 : (sorte.nextBool() ? 2 : w - 4);
+    bool ponte(int x) =>
+        (x >= w ~/ 2 - 1 && x <= w ~/ 2) ||
+        x == ladoPonte ||
+        x == ladoPonte + 1 ||
+        (f.mapaGrande && (x == w - 5 || x == w - 4));
+    for (var x = 0; x < w; x++) {
+      for (final y in [yRio, yRio + 1]) {
+        if (ponte(x)) {
+          m.pontes.add(Point(x, y));
+        } else {
+          m.porAgua(x, y);
+        }
+      }
+    }
+  }
+
   void fonte(TipoFonte t, int x, int y) {
     if (!m.dentro(x, y) || !m.livre(x, y)) return;
+    // Nada em cima das pontes nem logo na saída delas.
+    if (m.pontes.contains(Point(x, y)) || m.pontes.contains(Point(x, y - 1)) || m.pontes.contains(Point(x, y + 1))) {
+      return;
+    }
     m.porFonte(t, x, y);
   }
 
@@ -281,8 +353,9 @@ Jogo _montar(Fase f, int ajuste) {
   }
 
   // Meio do mapa: bosques e uma mina no caminho.
-  for (var i = 0; i < 9; i++) {
-    final cx = sorte.nextBool() ? sorte.nextInt(5) + 1 : w - 2 - sorte.nextInt(5);
+  final faixa = f.mapaGrande ? 8 : 5;
+  for (var i = 0; i < (f.mapaGrande ? 18 : 9); i++) {
+    final cx = sorte.nextBool() ? sorte.nextInt(faixa) + 1 : w - 2 - sorte.nextInt(faixa);
     final cy = 9 + sorte.nextInt(h - 18);
     for (var j = 0; j < 4; j++) {
       final p = Point(cx + sorte.nextInt(3) - 1, cy + sorte.nextInt(3) - 1);
@@ -290,8 +363,19 @@ Jogo _montar(Fase f, int ajuste) {
     }
   }
   final minaX = sorte.nextBool() ? 3 : w - 4;
-  for (final p in [Point(minaX, h ~/ 2), Point(minaX + 1, h ~/ 2), Point(minaX, h ~/ 2 - 1)]) {
+  final minaY = f.rio ? yRio + 4 : h ~/ 2;
+  for (final p in [Point(minaX, minaY), Point(minaX + 1, minaY), Point(minaX, minaY - 1)]) {
     fonte(TipoFonte.mina, p.x, p.y);
+  }
+  if (f.mapaGrande) {
+    // Mapa grande: outra mina do outro lado e frutas no caminho.
+    final outraX = minaX == 3 ? w - 4 : 3;
+    for (final p in [Point(outraX, minaY), Point(outraX + 1, minaY), Point(outraX, minaY - 1)]) {
+      fonte(TipoFonte.mina, p.x, p.y);
+    }
+    for (var i = 0; i < 4; i++) {
+      fonte(TipoFonte.frutas, w ~/ 2 - 5 + i % 2, h - 14 + i ~/ 2);
+    }
   }
   if (f.objetivo == Objetivo.sobreviver || f.objetivo == Objetivo.juntar) {
     // Mais frutas e ouro perto de casa.

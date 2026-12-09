@@ -374,6 +374,27 @@ void main() {
       await capturar(tester, '68-estrategias-fogo');
     });
 
+    testWidgets('formação em cunha marchando', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: {...progressoDeExemplo, 'formacao': 'cunha'});
+      final j = vilaCompleta();
+      final m = j.mundo;
+      final c = m.centroDe(Lado.jogador)!;
+      for (var i = 0; i < 6; i++) {
+        m.porUnidade(Lado.jogador, TipoUnidade.arqueiro, c.cx - 3 + i, c.cy - 3);
+      }
+      final estado = await abrirPartida(tester, s, faseNumero(24), j, '', ms: 300);
+      expect(m.formacao, Formacao.cunha);
+      estado.atacar();
+      await esperar(tester, 400);
+      await capturar(tester, '69-formacao-escolha');
+      await tester.tap(find.byKey(const Key('estrategia_frente')));
+      await esperar(tester, 300);
+      estado.avancar(2.5);
+      await esperar(tester, 300);
+      await capturar(tester, '70-formacao-cunha');
+    });
+
     testWidgets('partida: exército atacando', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);

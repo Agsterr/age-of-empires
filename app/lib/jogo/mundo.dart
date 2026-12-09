@@ -73,6 +73,9 @@ enum Tarefa { parado, mover, atacarMovendo, atacar, coletar, construir, apagar }
 /// Em qualquer uma, as catapultas miram primeiro muros e torres.
 enum Estrategia { frente, aldeoes, predios, centro, incendiar }
 
+/// Formação do exército do jogador ao andar e atacar: luta de perto na frente, arqueiros no meio, catapultas atrás.
+enum Formacao { linha, bloco, cunha, espalhada }
+
 class Unidade {
   Unidade(this.id, this.lado, this.tipo, this.x, this.y) : vida = dadosDaUnidade[tipo]!.vida, guardaX = x, guardaY = y;
 
@@ -110,6 +113,9 @@ class Unidade {
 
   /// Tempo parado na cidade (soldado do jogador volta sozinho ao QG).
   double ocioso = 0;
+
+  /// Marcha em formação: não anda mais rápido que isto (o passo do mais lento do grupo). 0 = livre.
+  double ritmo = 0;
 
   /// Estratégia de ataque que o soldado segue (escolhe o próximo alvo sozinho depois de cada briga).
   Estrategia? foco;
@@ -243,6 +249,9 @@ class Mundo {
 
   /// Quantos de cada tipo o jogador perdeu / derrubou (para o resultado).
   int baixasJogador = 0, baixasInimigo = 0;
+
+  /// Formação escolhida pelo jogador (null = cada um do seu jeito, espalhados em volta do ponto).
+  Formacao? formacao;
 
   /// Vizinhos em paz com o jogador (modo livre): ninguém ataca sozinho até a paz acabar.
   final emPaz = <Lado>{};
@@ -587,6 +596,7 @@ class Mundo {
       'baixas': [baixasJogador, baixasInimigo],
       'saqueado': {for (final e in saqueado.entries) e.key.name: e.value},
       'emPaz': [for (final l in emPaz) l.name],
+      'formacao': ?formacao?.name,
       'fogos': [
         for (final f in fogos) [f.x, f.y, f.lado.index, f.ate],
       ],
@@ -672,6 +682,8 @@ class Mundo {
     final baixas = j['baixas'] as List;
     baixasJogador = baixas[0] as int;
     baixasInimigo = baixas[1] as int;
+    final f = j['formacao'] as String?;
+    formacao = f == null ? null : Formacao.values.byName(f);
     emPaz
       ..clear()
       ..addAll([for (final l in (j['emPaz'] as List?) ?? const []) Lado.values.byName(l as String)]);
@@ -1053,8 +1065,13 @@ class Mundo {
   }
 
   void moverPara(Iterable<int> ids, double x, double y, {bool atacando = false}) {
-    var i = 0;
     final lista = ids.toList();
+    final soldados = [for (final id in lista) ?unidades[id]].where((u) => u.soldado && u.lado == Lado.jogador).toList();
+    if (formacao != null && soldados.length >= 2 && soldados.length == lista.length) {
+      _emFormacao(soldados, x, y, atacando);
+      return;
+    }
+    var i = 0;
     for (final id in lista) {
       final u = unidades[id];
       if (u == null) continue;
@@ -1064,6 +1081,7 @@ class Mundo {
       u
         ..tarefa = atacando ? Tarefa.atacarMovendo : Tarefa.mover
         ..foco = null
+        ..ritmo = 0
         ..alvo = null
         ..destinoX = dx
         ..destinoY = dy
@@ -1072,6 +1090,74 @@ class Mundo {
         ..trabalhando = false;
       _rota(u, dx, dy);
       i++;
+    }
+  }
+
+  /// Posições da formação: a primeira fileira no ponto pedido, de frente para onde o grupo vai.
+  static List<Point<double>> vagasDaFormacao(Formacao f, int n) {
+    final vagas = <Point<double>>[];
+    switch (f) {
+      case Formacao.linha || Formacao.bloco || Formacao.espalhada:
+        final largura = switch (f) {
+          Formacao.linha => min(n, 8),
+          _ => max(1, sqrt(n).ceil()),
+        };
+        final passo = f == Formacao.espalhada ? 1.8 : 0.9;
+        for (var k = 0; k < n; k++) {
+          final fileira = k ~/ largura, coluna = k % largura;
+          final nessa = min(largura, n - fileira * largura);
+          vagas.add(Point((coluna - (nessa - 1) / 2) * passo, -fileira * passo));
+        }
+      case Formacao.cunha:
+        // Ponta na frente; cada fileira para trás abre um de cada lado.
+        var fileira = 0;
+        while (vagas.length < n) {
+          for (var c = -fileira; c <= fileira && vagas.length < n; c++) {
+            vagas.add(Point(c * 0.85, -fileira * 0.85));
+          }
+          fileira++;
+        }
+    }
+    return vagas;
+  }
+
+  void _emFormacao(List<Unidade> grupo, double x, double y, bool atacando) {
+    // De onde o grupo está para onde vai: "frente" e "lado".
+    final cx = grupo.fold(0.0, (s, u) => s + u.x) / grupo.length;
+    final cy = grupo.fold(0.0, (s, u) => s + u.y) / grupo.length;
+    var fx = x - cx, fy = y - cy;
+    final d = sqrt(fx * fx + fy * fy);
+    if (d < 0.5) {
+      fx = 0;
+      fy = -1;
+    } else {
+      fx /= d;
+      fy /= d;
+    }
+    final lx = -fy, ly = fx;
+    int ordem(Unidade u) => switch (u.tipo) {
+      TipoUnidade.catapulta => 3,
+      TipoUnidade.arqueiro => 2,
+      _ => u.dados.velocidade > 1.2 ? 0 : 1,
+    };
+    grupo.sort((a, b) => ordem(a).compareTo(ordem(b)));
+    final vagas = vagasDaFormacao(formacao!, grupo.length);
+    final ritmo = grupo.map((u) => u.dados.velocidade).reduce(min);
+    for (final (k, u) in grupo.indexed) {
+      final v = vagas[k];
+      final dx = (x + lx * v.x + fx * v.y).clamp(0.5, largura - 0.5);
+      final dy = (y + ly * v.x + fy * v.y).clamp(0.5, altura - 0.5);
+      u
+        ..tarefa = atacando ? Tarefa.atacarMovendo : Tarefa.mover
+        ..foco = null
+        ..alvo = null
+        ..destinoX = dx
+        ..destinoY = dy
+        ..guardaX = dx
+        ..guardaY = dy
+        ..ritmo = ritmo
+        ..trabalhando = false;
+      _rota(u, dx, dy);
     }
   }
 
@@ -1309,6 +1395,7 @@ class Mundo {
 
   void _atacar(Unidade u, int alvo) {
     u
+      ..ritmo = 0
       ..tarefa = Tarefa.atacar
       ..alvo = alvo
       ..trabalhando = false;
@@ -2223,9 +2310,10 @@ class Mundo {
     final dx = tx - u.x, dy = ty - u.y;
     final d = sqrt(dx * dx + dy * dy);
     if (d < 1e-6) return;
+    final emMarcha = u.ritmo > 0 && (u.tarefa == Tarefa.mover || u.tarefa == Tarefa.atacarMovendo);
     final s = min(
       d,
-      u.dados.velocidade *
+      (emMarcha ? min(u.dados.velocidade, u.ritmo) : u.dados.velocidade) *
           (u.soldado && tem(u.lado, Tecnologia.marcha) ? 1.15 : 1) *
           (_armadilhaEm.isNotEmpty && naAreia(u) ? lentidaoDaAreia : 1) *
           dt,

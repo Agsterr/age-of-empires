@@ -1071,4 +1071,16 @@ class TextosPt extends Textos {
   @override
   String get novFogoTexto =>
       'Agora dá para atear fogo nos prédios inimigos (toque num prédio deles ou escolha Atear fogo no Atacar!). O fogo cresce e pula para os vizinhos. Se pegar na sua vila, toque no prédio e mande apagar; um poço perto ajuda muito.';
+
+  @override
+  String get formacaoLinha => 'Linha';
+
+  @override
+  String get formacaoBloco => 'Bloco';
+
+  @override
+  String get formacaoCunha => 'Cunha';
+
+  @override
+  String get formacaoEspalhada => 'Espalhada';
 }

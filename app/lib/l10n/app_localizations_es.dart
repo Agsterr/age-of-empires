@@ -1072,4 +1072,16 @@ class TextosEs extends Textos {
   @override
   String get novFogoTexto =>
       'Ahora puedes prender fuego a los edificios enemigos (toca uno de sus edificios o elige Prender fuego en ¡Atacar!). El fuego crece y salta a los vecinos. Si llega a tu aldea, toca el edificio y manda apagarlo; un pozo cerca ayuda mucho.';
+
+  @override
+  String get formacaoLinha => 'Línea';
+
+  @override
+  String get formacaoBloco => 'Bloque';
+
+  @override
+  String get formacaoCunha => 'Cuña';
+
+  @override
+  String get formacaoEspalhada => 'Dispersa';
 }

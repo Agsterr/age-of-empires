@@ -2048,6 +2048,30 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'Agora dá para atear fogo nos prédios inimigos (toque num prédio deles ou escolha Atear fogo no Atacar!). O fogo cresce e pula para os vizinhos. Se pegar na sua vila, toque no prédio e mande apagar; um poço perto ajuda muito.'**
   String get novFogoTexto;
+
+  /// No description provided for @formacaoLinha.
+  ///
+  /// In pt, this message translates to:
+  /// **'Linha'**
+  String get formacaoLinha;
+
+  /// No description provided for @formacaoBloco.
+  ///
+  /// In pt, this message translates to:
+  /// **'Bloco'**
+  String get formacaoBloco;
+
+  /// No description provided for @formacaoCunha.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cunha'**
+  String get formacaoCunha;
+
+  /// No description provided for @formacaoEspalhada.
+  ///
+  /// In pt, this message translates to:
+  /// **'Espalhada'**
+  String get formacaoEspalhada;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

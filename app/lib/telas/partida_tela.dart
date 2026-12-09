@@ -159,6 +159,8 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
         ..aldeoes = s.progresso.autoLigado('aldeoes')
         ..construcoes = s.progresso.autoLigado('construcoes')
         ..soldados = s.progresso.autoLigado('soldados');
+      final f = s.progresso.formacao;
+      if (f != null) m.formacao ??= Formacao.values.asNameMap()[f];
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _abertura());
   }
@@ -1862,6 +1864,42 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
         ),
       ),
     );
+    Widget formacao(Formacao f, IconData icone, String nome) {
+      final ligada = m.formacao == f;
+      return Expanded(
+        child: GestureDetector(
+          key: Key('formacao_${f.name}'),
+          onTap: () {
+            setState(() => m.formacao = ligada ? null : f);
+            s.progresso.setFormacao(m.formacao?.name);
+            _vibrar();
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            height: 40,
+            margin: const EdgeInsets.symmetric(horizontal: 2),
+            decoration: BoxDecoration(
+              color: ligada ? Cores.ouro : Colors.black26,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: ligada ? Colors.white : Colors.white24, width: 1.5),
+            ),
+            child: FittedBox(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Row(
+                  children: [
+                    Icon(icone, size: 18, color: ligada ? Cores.fundoEscuro : Colors.white),
+                    const SizedBox(width: 3),
+                    Text(nome, style: estilo(13, cor: ligada ? Cores.fundoEscuro : Colors.white)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1869,7 +1907,16 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
           t.estrategiaTitulo,
           sub: catapultas ? '${t.estrategiaSub(n)} ${t.estrategiaCatapulta}' : t.estrategiaSub(n),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            formacao(Formacao.linha, Icons.more_horiz_rounded, t.formacaoLinha),
+            formacao(Formacao.bloco, Icons.grid_view_rounded, t.formacaoBloco),
+            formacao(Formacao.cunha, Icons.change_history_rounded, t.formacaoCunha),
+            formacao(Formacao.espalhada, Icons.scatter_plot_rounded, t.formacaoEspalhada),
+          ],
+        ),
+        const SizedBox(height: 6),
         Row(
           children: [
             botao(Estrategia.frente, Icons.sports_martial_arts_rounded, t.estrategiaFrente, BotaoGrande.rosa),

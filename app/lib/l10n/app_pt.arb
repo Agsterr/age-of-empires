@@ -473,5 +473,9 @@
   "poco": "Poço",
   "descPoco": "Água perto: os aldeões apagam incêndio bem mais rápido em volta dele.",
   "novFogoTitulo": "Fogo!",
-  "novFogoTexto": "Agora dá para atear fogo nos prédios inimigos (toque num prédio deles ou escolha Atear fogo no Atacar!). O fogo cresce e pula para os vizinhos. Se pegar na sua vila, toque no prédio e mande apagar; um poço perto ajuda muito."
+  "novFogoTexto": "Agora dá para atear fogo nos prédios inimigos (toque num prédio deles ou escolha Atear fogo no Atacar!). O fogo cresce e pula para os vizinhos. Se pegar na sua vila, toque no prédio e mande apagar; um poço perto ajuda muito.",
+  "formacaoLinha": "Linha",
+  "formacaoBloco": "Bloco",
+  "formacaoCunha": "Cunha",
+  "formacaoEspalhada": "Espalhada"
 }

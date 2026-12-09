@@ -82,6 +82,10 @@ class Progresso {
   bool autoLigado(String parte) => _prefs.getBool('auto_$parte') ?? false;
   Future<void> setAuto(String parte, bool v) => _prefs.setBool('auto_$parte', v);
 
+  /// Formação preferida do exército (nome de [Formacao]; vazio = cada um do seu jeito).
+  String? get formacao => _prefs.getString('formacao');
+  Future<void> setFormacao(String? v) => v == null ? _prefs.remove('formacao') : _prefs.setString('formacao', v);
+
   /// Idioma escolhido ('pt', 'en', 'es'), ou `null` para seguir o do aparelho.
   String? get idioma => _prefs.getString('idioma');
   Future<void> setIdioma(String? codigo) =>

@@ -856,6 +856,51 @@ void main() {
     });
   });
 
+  group('formação', () {
+    test('cada formação tem uma vaga para cada um, sem repetir', () {
+      for (final f in Formacao.values) {
+        final v = Mundo.vagasDaFormacao(f, 13);
+        expect(v.toSet(), hasLength(13), reason: f.name);
+      }
+      expect(Mundo.vagasDaFormacao(Formacao.cunha, 4).first, const Point(0.0, 0.0), reason: 'ponta na frente');
+    });
+
+    test('luta de perto na frente, arqueiros atrás, catapulta no fundo, todos no passo do mais lento', () {
+      final m = mundoSimples()..formacao = Formacao.bloco;
+      final cat = m.porUnidade(Lado.jogador, TipoUnidade.catapulta, 6.5, 18.5);
+      final arq = [for (var i = 0; i < 3; i++) m.porUnidade(Lado.jogador, TipoUnidade.arqueiro, 5.5 + i, 17.5)];
+      final gue = [for (var i = 0; i < 3; i++) m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, 5.5 + i, 16.5)];
+      m.moverPara([cat.id, ...arq.map((u) => u.id), ...gue.map((u) => u.id)], 9, 8);
+      // Indo para cima: menor y = mais à frente.
+      final frente = gue.map((u) => u.destinoY).reduce(max);
+      final meio = arq.map((u) => u.destinoY);
+      expect(meio.every((y) => y >= frente), isTrue);
+      expect(cat.destinoY, greaterThanOrEqualTo(meio.reduce(max)));
+      expect(
+        {
+          for (final u in [cat, ...arq, ...gue]) u.ritmo,
+        },
+        {dadosDaUnidade[TipoUnidade.catapulta]!.velocidade},
+      );
+      rodar(m, 4);
+      final ys = [
+        for (final u in [...arq, ...gue]) u.y,
+      ];
+      expect(ys.reduce(max) - ys.reduce(min), lessThan(3), reason: 'andam juntos');
+    });
+
+    test('sem formação escolhida o jeito antigo continua (e o salvo guarda a escolha)', () {
+      final m = mundoSimples();
+      final a = m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, 5.5, 16.5);
+      m.porUnidade(Lado.jogador, TipoUnidade.cavaleiro, 6.5, 16.5);
+      m.moverPara(m.soldadosDe(Lado.jogador).map((u) => u.id), 9, 8);
+      expect(a.ritmo, 0);
+      m.formacao = Formacao.cunha;
+      final copia = mundoSimples()..restaurar(jsonDecode(jsonEncode(m.salvar())) as Map<String, Object?>);
+      expect(copia.formacao, Formacao.cunha);
+    });
+  });
+
   group('modo livre', () {
     test('mapa grande, tudo liberado e sem vitória', () {
       final f = const ModoLivre(vizinhos: 1, semente: 7).fase;

@@ -325,5 +325,9 @@
   "poco": "Pozo",
   "descPoco": "Agua cerca: los aldeanos apagan incendios mucho más rápido a su alrededor.",
   "novFogoTitulo": "¡Fuego!",
-  "novFogoTexto": "Ahora puedes prender fuego a los edificios enemigos (toca uno de sus edificios o elige Prender fuego en ¡Atacar!). El fuego crece y salta a los vecinos. Si llega a tu aldea, toca el edificio y manda apagarlo; un pozo cerca ayuda mucho."
+  "novFogoTexto": "Ahora puedes prender fuego a los edificios enemigos (toca uno de sus edificios o elige Prender fuego en ¡Atacar!). El fuego crece y salta a los vecinos. Si llega a tu aldea, toca el edificio y manda apagarlo; un pozo cerca ayuda mucho.",
+  "formacaoLinha": "Línea",
+  "formacaoBloco": "Bloque",
+  "formacaoCunha": "Cuña",
+  "formacaoEspalhada": "Dispersa"
 }

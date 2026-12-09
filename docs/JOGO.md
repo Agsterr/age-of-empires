@@ -136,6 +136,14 @@ Cada soldado guarda a estratégia (`Unidade.foco`, vai no salvo) e escolhe o pr�
 briga; mandar o soldado para outro lugar apaga a estratégia. No tutorial o botão ataca direto. Os reinos inimigos e o
 Leo continuam com o ataque "pela frente".
 
+## Formação dos soldados (no painel do Atacar!)
+- Quatro formações: **Linha** (até 8 lado a lado), **Bloco** (quadrado), **Cunha** (em V, ponta para a frente) e
+  **Espalhada** (vão afastados, bom contra catapulta). Tocar de novo na escolhida desliga (volta ao jeito antigo).
+- Vale para 2 ou mais soldados do jogador: quem luta de perto (cavaleiro, depois guerreiro) vai na frente, arqueiros
+  atrás e catapultas no fundo, virados para onde vão. Todos andam no passo do mais lento (`Unidade.ritmo`) até a briga.
+- A escolha fica guardada no progresso e na partida salva. Os reinos inimigos e o Leo não usam formação (o equilíbrio
+  das fases não muda).
+
 ## Fogo (a partir da fase 14 e no modo livre)
 - **Atear:** tocar num prédio inimigo → "Atear fogo" (os soldados escolhidos ou os 4 mais perto) ou a estratégia
   "Atear fogo" do Atacar!. O fogo começa em 0,35, cresce 0,05/s até 1 e tira até 2,2% da vida por segundo; prédio

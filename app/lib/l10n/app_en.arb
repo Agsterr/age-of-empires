@@ -325,5 +325,9 @@
   "poco": "Well",
   "descPoco": "Water nearby: villagers put out fires much faster around it.",
   "novFogoTitulo": "Fire!",
-  "novFogoTexto": "Now you can set enemy buildings on fire (tap one of their buildings or choose Set on fire under Attack!). Fire grows and jumps to neighbors. If it reaches your village, tap the building and send villagers to put it out; a well nearby helps a lot."
+  "novFogoTexto": "Now you can set enemy buildings on fire (tap one of their buildings or choose Set on fire under Attack!). Fire grows and jumps to neighbors. If it reaches your village, tap the building and send villagers to put it out; a well nearby helps a lot.",
+  "formacaoLinha": "Line",
+  "formacaoBloco": "Block",
+  "formacaoCunha": "Wedge",
+  "formacaoEspalhada": "Spread"
 }

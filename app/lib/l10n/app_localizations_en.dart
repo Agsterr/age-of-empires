@@ -1076,4 +1076,16 @@ class TextosEn extends Textos {
   @override
   String get novFogoTexto =>
       'Now you can set enemy buildings on fire (tap one of their buildings or choose Set on fire under Attack!). Fire grows and jumps to neighbors. If it reaches your village, tap the building and send villagers to put it out; a well nearby helps a lot.';
+
+  @override
+  String get formacaoLinha => 'Line';
+
+  @override
+  String get formacaoBloco => 'Block';
+
+  @override
+  String get formacaoCunha => 'Wedge';
+
+  @override
+  String get formacaoEspalhada => 'Spread';
 }

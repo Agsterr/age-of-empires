@@ -1043,4 +1043,32 @@ class TextosPt extends Textos {
     String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n soldados', one: '1 soldado');
     return '$_temp0. Escolha o jeito:';
   }
+
+  @override
+  String get estrategiaFogo => 'Atear fogo';
+
+  @override
+  String get atearFogo => 'Atear fogo';
+
+  @override
+  String get apagarFogo => 'Apagar o fogo';
+
+  @override
+  String get semAldeoes => 'Você não tem aldeões livres para apagar.';
+
+  @override
+  String get cIncendio => 'Fogo na vila! Mande os aldeões apagarem.';
+
+  @override
+  String get poco => 'Poço';
+
+  @override
+  String get descPoco => 'Água perto: os aldeões apagam incêndio bem mais rápido em volta dele.';
+
+  @override
+  String get novFogoTitulo => 'Fogo!';
+
+  @override
+  String get novFogoTexto =>
+      'Agora dá para atear fogo nos prédios inimigos (toque num prédio deles ou escolha Atear fogo no Atacar!). O fogo cresce e pula para os vizinhos. Se pegar na sua vila, toque no prédio e mande apagar; um poço perto ajuda muito.';
 }

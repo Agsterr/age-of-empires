@@ -73,6 +73,9 @@ enum TipoPredio {
 
   /// Balista: torre de flecha gigante, alcance longo, feita para derrubar catapultas (e boa contra cavaleiros).
   balista,
+
+  /// Poço: água para apagar incêndio (aldeões apagam bem mais rápido perto dele).
+  poco,
 }
 
 /// Armadilhas: ficam no chão sem bloquear a passagem e o inimigo não as vê para atacar.
@@ -300,8 +303,22 @@ const Map<TipoPredio, DadosPredio> dadosDoPredio = {
     recarga: 2.2,
     contra: {TipoUnidade.catapulta: 3.5, TipoUnidade.cavaleiro: 1.5},
   ),
+  TipoPredio.poco: DadosPredio(tamanho: 1, vida: 150, custo: Custo(madeira: 30, ouro: 15), tempo: 6),
   TipoPredio.quartelGeneral: DadosPredio(tamanho: 2, vida: 900, custo: Custo(madeira: 160, ouro: 80), tempo: 22),
 };
+
+// ---- Fogo ----
+/// Fogo novo começa com esta força (0 a 1) e cresce [fogoCresce] por segundo até 1.
+const fogoInicial = 0.35, fogoCresce = 0.05;
+
+/// Prédio em chamas perde esta parte da vida máxima por segundo (com o fogo no máximo).
+const danoDoIncendio = 0.022;
+
+/// Chance por segundo (com o fogo no máximo) de pular para cada prédio encostado.
+const fogoEspalha = 0.12;
+
+/// Quanto de fogo um aldeão apaga por segundo; perto de um poço ([raioDoPoco]) apaga [aguaDoPoco] vezes mais.
+const apagaPorAldeao = 0.09, aguaDoPoco = 2.5, raioDoPoco = 7.0;
 
 /// Soldado do jogador parado tanto tempo dentro da cidade (até [raioDaCidade] do Centro) volta ao QG.
 const recolherDepoisDe = 5.0, raioDaCidade = 12.0;

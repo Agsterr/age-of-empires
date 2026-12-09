@@ -464,5 +464,14 @@
         "type": "int"
       }
     }
-  }
+  },
+  "estrategiaFogo": "Atear fogo",
+  "atearFogo": "Atear fogo",
+  "apagarFogo": "Apagar o fogo",
+  "semAldeoes": "Você não tem aldeões livres para apagar.",
+  "cIncendio": "Fogo na vila! Mande os aldeões apagarem.",
+  "poco": "Poço",
+  "descPoco": "Água perto: os aldeões apagam incêndio bem mais rápido em volta dele.",
+  "novFogoTitulo": "Fogo!",
+  "novFogoTexto": "Agora dá para atear fogo nos prédios inimigos (toque num prédio deles ou escolha Atear fogo no Atacar!). O fogo cresce e pula para os vizinhos. Se pegar na sua vila, toque no prédio e mande apagar; um poço perto ajuda muito."
 }

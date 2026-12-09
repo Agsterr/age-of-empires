@@ -294,6 +294,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
           Novidade.quartelGeneral => (t.novQgTitulo, t.novQgTexto),
           Novidade.balista => (t.novBalistaTitulo, t.novBalistaTexto),
           Novidade.estrategias => (t.novEstrategiasTitulo, t.novEstrategiasTexto),
+          Novidade.fogo => (t.novFogoTitulo, t.novFogoTexto),
         };
         await mostrarDica(context, progresso: p, id: 'nov_${n.name}', titulo: titulo, texto: texto, humor: Humor.uau);
       }
@@ -597,6 +598,13 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     if (m.treinar(predio, tipo)) _vibrar();
     setState(() {});
   }
+
+  /// Abre o painel de um prédio (os testes usam; o toque no mapa faz o mesmo).
+  void abrirPredio(int id) => setState(() {
+    selecionadas.clear();
+    predioSelecionado = id;
+    _menu = _Menu.reino;
+  });
 
   void escolherPredio(TipoPredio tipo) {
     final t = context.t;
@@ -1377,6 +1385,9 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   }
 
   /// "Atacar!" manda o exército ao Centro inimigo; sem inimigo para atacar, o botão só escolhe o exército.
+  /// Pôr fogo e apagar: a partir da fase do fogo e no modo livre.
+  bool get _temFogo => fase.modoLivre || fase.numero >= faseDoFogo;
+
   bool get _podeAtacar =>
       fase.objetivo == Objetivo.destruir ||
       (fase.modoLivre && m.predios.values.any((p) => p.lado.inimigo && p.tipo == TipoPredio.centro));
@@ -1452,6 +1463,28 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
           vida: p.pronto ? p.vida / p.vidaMaxima : p.obra,
           cor: p.pronto ? p.lado.cor : Cores.ouro,
         ),
+        if (meu && p.queimando) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: BotaoGrande(
+              key: const Key('apagar'),
+              texto: t.apagarFogo,
+              icone: Icons.water_drop_rounded,
+              altura: 48,
+              tamanhoTexto: 20,
+              cores: BotaoGrande.azul,
+              corTexto: Colors.white,
+              onTap: () {
+                if (m.mandarApagar(p) == 0 && !m.unidades.values.any((u) => u.alvo == p.id)) {
+                  return _aviso(t.semAldeoes);
+                }
+                _vibrar();
+                setState(() => predioSelecionado = null);
+              },
+            ),
+          ),
+        ],
         if (meu && p.pronto && p.tipo == TipoPredio.mercado) ...[const SizedBox(height: 8), _mercado(t)],
         if (meu && p.pronto && prediosDePesquisa.contains(p.tipo)) ...[const SizedBox(height: 8), _forja(t, p)],
         if (meu && p.pronto && p.tipo == TipoPredio.quartelGeneral) ...[
@@ -1496,23 +1529,59 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
             ),
         ] else if (!meu) ...[
           const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: BotaoGrande(
-              texto: t.atacar,
-              icone: Icons.sports_martial_arts_rounded,
-              altura: 48,
-              tamanhoTexto: 20,
-              cores: BotaoGrande.rosa,
-              corTexto: Colors.white,
-              onTap: () {
-                m.soltarTodos(Lado.jogador);
-                final ids = m.soldadosDe(Lado.jogador).map((u) => u.id).toList();
-                if (ids.isEmpty) return _aviso(t.semSoldados);
-                m.mandar(ids, p.id);
-                setState(() => predioSelecionado = null);
-              },
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: BotaoGrande(
+                  texto: t.atacar,
+                  icone: Icons.sports_martial_arts_rounded,
+                  altura: 48,
+                  tamanhoTexto: 20,
+                  cores: BotaoGrande.rosa,
+                  corTexto: Colors.white,
+                  onTap: () {
+                    m.soltarTodos(Lado.jogador);
+                    final ids = m.soldadosDe(Lado.jogador).map((u) => u.id).toList();
+                    if (ids.isEmpty) return _aviso(t.semSoldados);
+                    m.mandar(ids, p.id);
+                    setState(() => predioSelecionado = null);
+                  },
+                ),
+              ),
+              if (_temFogo && m.queimavel(p)) ...[
+                const SizedBox(width: 6),
+                Expanded(
+                  child: BotaoGrande(
+                    key: const Key('atearFogo'),
+                    texto: t.atearFogo,
+                    icone: Icons.local_fire_department_rounded,
+                    altura: 48,
+                    tamanhoTexto: 18,
+                    cores: BotaoGrande.laranja,
+                    corTexto: Colors.white,
+                    onTap: () {
+                      final escolhidos = selecionadas.where((id) => m.unidades[id]?.soldado ?? false).toList();
+                      if (escolhidos.isEmpty) m.soltarTodos(Lado.jogador);
+                      final ids = escolhidos.isNotEmpty
+                          ? escolhidos
+                          : (m.soldadosDe(Lado.jogador).toList()
+                                  ..sort((a, b) => p.distancia(a.x, a.y).compareTo(p.distancia(b.x, b.y))))
+                                .take(4)
+                                .map((u) => u.id)
+                                .toList();
+                      if (ids.isEmpty) return _aviso(t.semSoldados);
+                      m.atearFogoCom(ids, p);
+                      _marca(p.cx, p.cy, Cores.laranja);
+                      _vibrar();
+                      setState(() {
+                        predioSelecionado = null;
+                        selecionadas.clear();
+                      });
+                    },
+                  ),
+                ),
+              ],
+            ],
           ),
         ],
       ],
@@ -1815,6 +1884,10 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
           children: [
             botao(Estrategia.centro, Icons.fort_rounded, t.estrategiaCentro, BotaoGrande.rosa),
             const SizedBox(width: 5),
+            if (_temFogo) ...[
+              botao(Estrategia.incendiar, Icons.local_fire_department_rounded, t.estrategiaFogo, BotaoGrande.laranja),
+              const SizedBox(width: 5),
+            ],
             botao(null, Icons.undo_rounded, t.recuar, BotaoGrande.azul),
           ],
         ),

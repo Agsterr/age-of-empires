@@ -31,6 +31,7 @@ Regras em `app/lib/jogo/` (Dart puro): `regras.dart` (números), `mundo.dart` (s
 | Forja (fase 9) | 110 madeira | 16 s | Pesquisa tecnologias (uma por vez em cada forja) |
 | Mina de ouro (fase 12) | 80 madeira | 12 s | Encostada num veio de ouro, **em qualquer lugar do mapa**: tira 0,45 ouro/s sozinha e guarda o ouro dos aldeões |
 | Viveiro (fase 13) | 40 comida + 20 madeira | 8 s | Plantação de árvores: madeira sem fim com 1 aldeão (como a fazenda) |
+| Poço (fase 14) | 30 madeira + 15 ouro | 6 s | Aldeões apagam incêndio ×2,5 até 7 casas dele; não pega fogo |
 | Balista (fase 22) | 100 madeira + 60 ouro | 14 s | Torre anti-catapulta: alcance 7, dano 12 (×3,5 em catapulta, ×1,5 em cavaleiro), mira primeiro nelas |
 | Quartel General (fase 7) | 160 madeira + 80 ouro | 22 s | Guarda até 30 soldados escondidos (veja abaixo) |
 | Centro de pesquisa (fase 15) | 150 madeira + 50 ouro | 20 s | Pesquisa as tecnologias da economia |
@@ -127,12 +128,22 @@ mina (o equilíbrio das fases continua o mesmo); no modo livre eles constroem ma
 | Aldeões | Caçam os aldeões inimigos, um atrás do outro, sem parar para derrubar prédios |
 | Casas e prédios | Derrubam a vila: casas primeiro, o Centro por último (muros só se estiverem no caminho) |
 | Direto ao Centro | Vão no Centro da Vila (brigam só com soldado que encostar) |
+| Atear fogo (fase 14) | Põem fogo nos prédios inimigos, um atrás do outro (arqueiro acende de longe, com flecha de fogo) |
 | Recuar | Voltam para casa sem parar para brigar e entram no QG, se tiver vaga |
 
 Em qualquer estratégia as **catapultas** miram primeiro muros, torres e balistas e não param para brigar.
 Cada soldado guarda a estratégia (`Unidade.foco`, vai no salvo) e escolhe o próximo alvo sozinho depois de cada
 briga; mandar o soldado para outro lugar apaga a estratégia. No tutorial o botão ataca direto. Os reinos inimigos e o
 Leo continuam com o ataque "pela frente".
+
+## Fogo (a partir da fase 14 e no modo livre)
+- **Atear:** tocar num prédio inimigo → "Atear fogo" (os soldados escolhidos ou os 4 mais perto) ou a estratégia
+  "Atear fogo" do Atacar!. O fogo começa em 0,35, cresce 0,05/s até 1 e tira até 2,2% da vida por segundo; prédio
+  encostado pega fogo (chance de 12%/s com o fogo no máximo). Quem pôs o fogo leva o crédito (saque, fim da paz).
+- **Não queimam:** armadilhas, poço, mina e muro de pedra.
+- **Apagar:** tocar no prédio em chamas → "Apagar o fogo" (os 3 aldeões mais perto); cada um apaga 0,09/s
+  (×2,5 com poço perto). O Leo avisa ("Fogo na vila!") e o modo automático manda apagar. Os reinos inimigos apagam
+  sozinhos; no modo livre (a partir do Bronze) eles também atacam com fogo um ataque sim, outro não.
 
 ## Quartel General e exército escondido
 - **Quartel General (QG, fase 7):** soldado novo vai direto para dentro dele, e soldado parado na cidade (até 12 casas
@@ -199,7 +210,7 @@ fases alternadas, até 3 reinos na fase 48) e **Era Lendária** (51–60, terra 
 a partir da 56). Nas duas últimas as ondas param de crescer como antes (o rio já atrasa a defesa).
 Libera: fazenda na fase 2, torre na 3, madeireira na 4, arqueiro na 6, muro, veteranos e Quartel General na 7, mercado na 8,
 forja na 9, cavaleiro na 11, mina de ouro na 12, viveiro na 13, centro de pesquisa na 15, centro de batalha na 16,
-estacas, buraco e fogo na 17, areia movediça na 19, catapulta na 21, balista na 22. Fase 10 de cada era é o chefe
+estacas, buraco e fogo na 17, areia movediça na 19, catapulta na 21, balista na 22; fogo e poço na 14. Fase 10 de cada era é o chefe
 (inimigo com quartel, guardas e torre).
 
 | Fase | Era | Objetivo | Inimigos (nível) | Mapa | Meta 3★ | Novidade |
@@ -217,7 +228,7 @@ estacas, buraco e fogo na 17, areia movediça na 19, catapulta na 21, balista na
 | 11 | bronze | Derrubar o Centro | n1 | 20×28 | 5:10 | cavaleiro |
 | 12 | bronze | Juntar 500 comida + 380 madeira | n1 | 20×28 | 3:00 | mina de ouro |
 | 13 | bronze | Sobreviver a 4 ondas | — | 20×28 | 6:30 | viveiro |
-| 14 | bronze | Derrubar o Centro | n1 | 20×28 | 5:10 |  |
+| 14 | bronze | Derrubar o Centro | n1 | 20×28 | 5:10 | fogo e poço |
 | 15 | bronze | Juntar 280 ouro + 280 madeira | n1 | 20×28 | 3:00 | centro de pesquisa |
 | 16 | bronze | Derrubar o Centro | n2 | 20×28 | 11:20 | centro de batalha |
 | 17 | bronze | Sobreviver a 4 ondas | — | 20×28 | 6:30 | armadilhas |

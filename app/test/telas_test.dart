@@ -343,6 +343,37 @@ void main() {
       await capturar(tester, '64-ataque-predios');
     });
 
+    testWidgets('fogo: atear na vila inimiga e apagar na sua', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final j = vilaCompleta();
+      final m = j.mundo;
+      for (final p in m.prediosDe(Lado.vermelho).where((p) => p.tipo == TipoPredio.casa).take(2)) {
+        m.atearFogo(p, Lado.jogador);
+        p.fogo = 0.9;
+      }
+      final l = m.lugarPara(Lado.jogador, TipoPredio.poco)!;
+      m.porPredio(Lado.jogador, TipoPredio.poco, l.x, l.y);
+      final minha = m.prediosDe(Lado.jogador).firstWhere((p) => p.tipo == TipoPredio.casa);
+      m.atearFogo(minha, Lado.vermelho);
+      minha.fogo = 0.9;
+      m.mandarApagar(minha);
+      for (var i = 0; i < 15; i++) {
+        j.passo(0.1);
+      }
+      final estado = await abrirPartida(tester, s, faseNumero(24), j, '66-fogo', ms: 300);
+      estado.abrirPredio(minha.id);
+      await esperar(tester, 400);
+      expect(find.byKey(const Key('apagar')), findsOneWidget);
+      await capturar(tester, '67-apagar');
+      await tester.tap(find.byKey(const Key('apagar')));
+      await esperar(tester, 300);
+      estado.atacar();
+      await esperar(tester, 400);
+      expect(find.byKey(const Key('estrategia_incendiar')), findsOneWidget);
+      await capturar(tester, '68-estrategias-fogo');
+    });
+
     testWidgets('partida: exército atacando', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);

@@ -780,6 +780,82 @@ void main() {
     expect(cav.vida, cav.vidaMaxima);
   });
 
+  group('fogo', () {
+    test('prédio em chamas perde vida, o fogo cresce e pula para o vizinho encostado', () {
+      final m = mundoSimples();
+      final casa = m.porPredio(Lado.vermelho, TipoPredio.casa, 3, 3);
+      final vizinha = m.porPredio(Lado.vermelho, TipoPredio.casa, 4, 3);
+      final longe = m.porPredio(Lado.vermelho, TipoPredio.casa, 15, 4);
+      expect(m.atearFogo(casa, Lado.jogador), isTrue);
+      rodar(m, 30);
+      expect(casa.fogo, greaterThan(fogoInicial));
+      expect(casa.vida, lessThan(casa.vidaMaxima));
+      expect(vizinha.queimando || !m.predios.containsKey(vizinha.id), isTrue);
+      expect(longe.queimando, isFalse);
+      rodar(m, 60);
+      expect(m.predios.containsKey(casa.id), isFalse, reason: 'queimou até cair');
+    });
+
+    test('muro de pedra, mina e poço não pegam fogo', () {
+      final m = mundoSimples();
+      final poco = m.porPredio(Lado.jogador, TipoPredio.poco, 3, 12);
+      expect(m.atearFogo(poco, Lado.vermelho), isFalse);
+      m.tecnologias[Lado.jogador]!.add(Tecnologia.muros);
+      expect(m.atearFogo(m.porPredio(Lado.jogador, TipoPredio.muro, 5, 12), Lado.vermelho), isFalse);
+    });
+
+    test('aldeões apagam; com poço perto apagam mais rápido', () {
+      double tempoParaApagar({required bool poco}) {
+        final m = mundoSimples();
+        final casa = m.porPredio(Lado.jogador, TipoPredio.casa, 11, 18);
+        if (poco) m.porPredio(Lado.jogador, TipoPredio.poco, 13, 19);
+        m.porUnidade(Lado.jogador, TipoUnidade.aldeao, 12.5, 17.5);
+        m.porUnidade(Lado.jogador, TipoUnidade.aldeao, 10.5, 17.5);
+        m.atearFogo(casa, Lado.vermelho);
+        expect(m.mandarApagar(casa), 2);
+        final inicio = m.tempo;
+        while (casa.queimando && m.tempo - inicio < 60) {
+          m.passo(0.1);
+        }
+        expect(casa.queimando, isFalse);
+        expect(m.predios.containsKey(casa.id), isTrue);
+        return m.tempo - inicio;
+      }
+
+      expect(tempoParaApagar(poco: true), lessThan(tempoParaApagar(poco: false)));
+    });
+
+    test('o reino inimigo apaga o fogo da vila dele', () {
+      final m = mundoSimples();
+      final casa = m.porPredio(Lado.vermelho, TipoPredio.casa, 11, 2);
+      for (var i = 0; i < 3; i++) {
+        m.porUnidade(Lado.vermelho, TipoUnidade.aldeao, 8.5 + i, 5.5);
+      }
+      final ia = Comandante(Lado.vermelho);
+      m.atearFogo(casa, Lado.jogador);
+      for (var i = 0; i < 400 && casa.queimando; i++) {
+        ia.passo(m, 0.1);
+        m.passo(0.1);
+      }
+      expect(casa.queimando, isFalse);
+    });
+
+    test('estratégia atear fogo: soldados acendem um prédio atrás do outro; o fogo vai no salvo', () {
+      final m = mundoSimples();
+      m.porPredio(Lado.vermelho, TipoPredio.casa, 3, 3);
+      m.porPredio(Lado.vermelho, TipoPredio.casa, 15, 3);
+      for (var i = 0; i < 3; i++) {
+        m.porUnidade(Lado.jogador, TipoUnidade.cavaleiro, 8.5 + i, 10.5);
+      }
+      m.atacarCom(Lado.jogador, Estrategia.incendiar);
+      rodar(m, 25);
+      final queimando = m.predios.values.where((p) => p.lado == Lado.vermelho && p.queimando).length;
+      expect(queimando, greaterThanOrEqualTo(2));
+      final copia = mundoSimples()..restaurar(jsonDecode(jsonEncode(m.salvar())) as Map<String, Object?>);
+      expect(copia.predios.values.where((p) => p.queimando).length, queimando);
+    });
+  });
+
   group('modo livre', () {
     test('mapa grande, tudo liberado e sem vitória', () {
       final f = const ModoLivre(vizinhos: 1, semente: 7).fase;

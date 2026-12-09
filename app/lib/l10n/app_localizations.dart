@@ -1994,6 +1994,60 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'{n, plural, =1{1 soldado} other{{n} soldados}}. Escolha o jeito:'**
   String estrategiaSub(int n);
+
+  /// No description provided for @estrategiaFogo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atear fogo'**
+  String get estrategiaFogo;
+
+  /// No description provided for @atearFogo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atear fogo'**
+  String get atearFogo;
+
+  /// No description provided for @apagarFogo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar o fogo'**
+  String get apagarFogo;
+
+  /// No description provided for @semAldeoes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você não tem aldeões livres para apagar.'**
+  String get semAldeoes;
+
+  /// No description provided for @cIncendio.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fogo na vila! Mande os aldeões apagarem.'**
+  String get cIncendio;
+
+  /// No description provided for @poco.
+  ///
+  /// In pt, this message translates to:
+  /// **'Poço'**
+  String get poco;
+
+  /// No description provided for @descPoco.
+  ///
+  /// In pt, this message translates to:
+  /// **'Água perto: os aldeões apagam incêndio bem mais rápido em volta dele.'**
+  String get descPoco;
+
+  /// No description provided for @novFogoTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fogo!'**
+  String get novFogoTitulo;
+
+  /// No description provided for @novFogoTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Agora dá para atear fogo nos prédios inimigos (toque num prédio deles ou escolha Atear fogo no Atacar!). O fogo cresce e pula para os vizinhos. Se pegar na sua vila, toque no prédio e mande apagar; um poço perto ajuda muito.'**
+  String get novFogoTexto;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

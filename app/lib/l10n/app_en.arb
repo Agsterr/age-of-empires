@@ -316,5 +316,14 @@
   "novBalistaTexto": "The ballista shoots far and wrecks catapults (and hurts knights). Put one near your walls and towers!",
   "novEstrategiasTitulo": "Attack strategies",
   "novEstrategiasTexto": "When you tap Attack!, choose: head-on, hunt the villagers, knock down the houses or go straight to the Center. Retreat brings everyone back.",
-  "estrategiaSub": "{n, plural, =1{1 soldier} other{{n} soldiers}}. Pick a plan:"
+  "estrategiaSub": "{n, plural, =1{1 soldier} other{{n} soldiers}}. Pick a plan:",
+  "estrategiaFogo": "Set on fire",
+  "atearFogo": "Burn it",
+  "apagarFogo": "Put out the fire",
+  "semAldeoes": "You have no villagers free to put it out.",
+  "cIncendio": "Fire in the village! Send villagers to put it out.",
+  "poco": "Well",
+  "descPoco": "Water nearby: villagers put out fires much faster around it.",
+  "novFogoTitulo": "Fire!",
+  "novFogoTexto": "Now you can set enemy buildings on fire (tap one of their buildings or choose Set on fire under Attack!). Fire grows and jumps to neighbors. If it reaches your village, tap the building and send villagers to put it out; a well nearby helps a lot."
 }

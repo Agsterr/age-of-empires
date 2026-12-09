@@ -44,6 +44,11 @@ class Predio {
   /// Vida extra das tecnologias (torres fortes, muros de pedra): 1 = o dobro.
   double bonusVida = 0;
 
+  /// Incêndio: 0 = apagado, até 1 = no máximo. [fogoDe]: quem pôs o fogo (conta como dano desse lado).
+  double fogo = 0;
+  Lado? fogoDe;
+  bool get queimando => fogo > 0;
+
   DadosPredio get dados => dadosDoPredio[tipo]!;
   double get vidaMaxima => dados.vida * (1 + bonusVida);
   int get tamanho => dados.tamanho;
@@ -61,12 +66,12 @@ class Predio {
   bool ocupa(int cx, int cy) => cx >= x && cx < x + tamanho && cy >= y && cy < y + tamanho;
 }
 
-enum Tarefa { parado, mover, atacarMovendo, atacar, coletar, construir }
+enum Tarefa { parado, mover, atacarMovendo, atacar, coletar, construir, apagar }
 
 /// Como o exército ataca: [frente] briga com o que tiver no caminho até o Centro; [aldeoes] caça os trabalhadores;
-/// [predios] derruba a vila (casas primeiro); [centro] vai direto no Centro da Vila.
+/// [predios] derruba a vila (casas primeiro); [centro] vai direto no Centro da Vila; [incendiar] põe fogo nos prédios.
 /// Em qualquer uma, as catapultas miram primeiro muros e torres.
-enum Estrategia { frente, aldeoes, predios, centro }
+enum Estrategia { frente, aldeoes, predios, centro, incendiar }
 
 class Unidade {
   Unidade(this.id, this.lado, this.tipo, this.x, this.y) : vida = dadosDaUnidade[tipo]!.vida, guardaX = x, guardaY = y;
@@ -244,6 +249,107 @@ class Mundo {
 
   /// Modo livre: os vizinhos são aliados entre si (nas fases eles também se estranham).
   bool vizinhosAliados = false;
+
+  // ---------- fogo ----------
+
+  /// Pega fogo? Armadilhas, poço, mina e muro de pedra não.
+  bool queimavel(Predio p) => switch (p.tipo) {
+    TipoPredio.poco || TipoPredio.mina => false,
+    TipoPredio.muro => !tem(p.lado, Tecnologia.muros),
+    _ => !armadilhas.contains(p.tipo),
+  };
+
+  /// [de] põe fogo no prédio (se já estava queimando, aviva). Acaba a paz como um ataque.
+  bool atearFogo(Predio p, Lado de) {
+    if (!queimavel(p)) return false;
+    if (de != p.lado && emPaz.isNotEmpty) {
+      emPaz
+        ..remove(p.lado)
+        ..remove(de);
+    }
+    p
+      ..fogo = max(p.fogo, fogoInicial)
+      ..fogoDe = de;
+    return true;
+  }
+
+  void _passoFogo(Predio p, double dt) {
+    p.fogo = min(1, p.fogo + fogoCresce * dt);
+    // Espalha para os prédios encostados.
+    for (final o in predios.values) {
+      if (o.id == p.id || o.queimando || !queimavel(o)) continue;
+      if (o.distancia(p.cx, p.cy) > p.tamanho / 2 + 0.6) continue;
+      if (sorte.nextDouble() < fogoEspalha * p.fogo * dt) atearFogo(o, p.fogoDe ?? p.lado);
+    }
+    final dano = p.vidaMaxima * danoDoIncendio * p.fogo * dt;
+    if (p.vida - dano > 0) {
+      p.vida -= dano;
+    } else {
+      _ferirPredio(p, dano, p.fogoDe ?? p.lado);
+    }
+  }
+
+  /// Manda até [n] aldeões do dono (os mais perto) apagarem o fogo. Devolve quantos foram.
+  int mandarApagar(Predio p, {int n = 3}) {
+    if (!p.queimando) return 0;
+    final ja = unidades.values.where((u) => u.tarefa == Tarefa.apagar && u.alvo == p.id).length;
+    final livres = aldeoesDe(p.lado).where((u) => u.tarefa != Tarefa.apagar).toList()
+      ..sort((a, b) => p.distancia(a.x, a.y).compareTo(p.distancia(b.x, b.y)));
+    final vao = livres.take(max(0, n - ja)).toList();
+    for (final u in vao) {
+      u
+        ..tarefa = Tarefa.apagar
+        ..alvo = p.id
+        ..trabalhando = false
+        ..caminho = [];
+      _rotaAte(u, p.id);
+    }
+    return vao.length;
+  }
+
+  bool pertoDePoco(Predio p) =>
+      prediosDe(p.lado).any((o) => o.tipo == TipoPredio.poco && o.pronto && o.distancia(p.cx, p.cy) <= raioDoPoco);
+
+  void _passoApagar(Unidade u, double dt) {
+    final p = predios[u.alvo ?? -1];
+    if (p == null || !p.queimando) {
+      _depoisDaBriga(u);
+      return;
+    }
+    if (p.distancia(u.x, u.y) > 0.9) {
+      u.trabalhando = false;
+      if (u.caminho.isEmpty) _rotaAte(u, p.id);
+      if (u.caminho.isEmpty) {
+        _passo(u, p.cx, p.cy, dt);
+      } else {
+        _seguir(u, dt);
+      }
+      return;
+    }
+    u.trabalhando = true;
+    u.direcao = p.cx > u.x ? 1 : -1;
+    p.fogo -= apagaPorAldeao * (pertoDePoco(p) ? aguaDoPoco : 1) * dt;
+    if (p.fogo <= 0) {
+      p
+        ..fogo = 0
+        ..fogoDe = null;
+      _depoisDaBriga(u);
+    }
+  }
+
+  /// Soldados vão pôr fogo neste prédio (e depois nos outros, um atrás do outro).
+  void atearFogoCom(Iterable<int> ids, Predio p) {
+    for (final id in ids) {
+      final u = unidades[id];
+      if (u == null || !u.soldado) continue;
+      _atacar(u, p.id);
+      u
+        ..foco = Estrategia.incendiar
+        ..destinoX = p.cx
+        ..destinoY = p.cy
+        ..voltando = true;
+    }
+  }
 
   // ---------- Quartel General ----------
 
@@ -511,6 +617,7 @@ class Mundo {
             'recarga': p.recarga,
             'pesquisa': p.pesquisa?.name,
             'progressoPesquisa': p.progressoPesquisa,
+            if (p.queimando) 'fogo': [p.fogo, (p.fogoDe ?? p.lado).index],
           },
       ],
       'unidades': [
@@ -626,6 +733,12 @@ class Mundo {
         p
           ..pesquisa = Tecnologia.values.byName(m['pesquisa'] as String)
           ..progressoPesquisa = d(m['progressoPesquisa']);
+      }
+      final fogo = m['fogo'] as List?;
+      if (fogo != null) {
+        p
+          ..fogo = d(fogo[0])
+          ..fogoDe = Lado.values[fogo[1] as int];
       }
       predios[p.id] = p;
       if (p.tipo == TipoPredio.muro) _muroEm[p.y * largura + p.x] = p.id;
@@ -1056,6 +1169,11 @@ class Mundo {
           for (final p in predios.values) {
             if (p.tipo == TipoPredio.centro && _alvoDe(u.lado, p.lado)) ver(p, p.distancia(u.x, u.y));
           }
+        case Estrategia.incendiar:
+          for (final p in predios.values) {
+            if (!_alvoDe(u.lado, p.lado) || !queimavel(p) || p.fogo >= fogoInicial) continue;
+            ver(p, p.distancia(u.x, u.y) - (p.tipo == TipoPredio.casa ? 3 : 0));
+          }
       }
     }
     final a = alvo;
@@ -1337,6 +1455,10 @@ class Mundo {
   }
 
   void _passoPredio(Predio p, double dt) {
+    if (p.queimando) {
+      _passoFogo(p, dt);
+      if (!predios.containsKey(p.id)) return;
+    }
     if (!p.pronto) return;
     if (guardaEm(p)) _alertaDoQuartel(p);
     final t = p.pesquisa;
@@ -1491,6 +1613,8 @@ class Mundo {
         _passoColeta(u, dt);
       case Tarefa.construir:
         _passoObra(u, dt);
+      case Tarefa.apagar:
+        _passoApagar(u, dt);
     }
   }
 
@@ -1555,6 +1679,19 @@ class Mundo {
     }
     final (ax, ay) = alvo is Unidade ? (alvo.x, alvo.y) : ((alvo as Predio).cx, alvo.cy);
     final d = alvo is Predio ? alvo.distancia(u.x, u.y) : _dist(u.x, u.y, ax, ay);
+    // Estratégia de fogo: encostou (ou o arqueiro alcançou com flecha de fogo), acende e vai para o próximo.
+    if (u.foco == Estrategia.incendiar && alvo is Predio && u.tipo != TipoUnidade.catapulta) {
+      if (alvo.fogo >= fogoInicial || !queimavel(alvo)) {
+        _depoisDaBriga(u);
+        return;
+      }
+      if (d <= alcanceDe(u) + 0.35) {
+        atearFogo(alvo, u.lado);
+        if (u.dados.distancia) projeteis.add(Projetil(u.x, u.y, ax, ay, 0.3));
+        _depoisDaBriga(u);
+        return;
+      }
+    }
     // Arqueiro de elite não deixa o inimigo de espada encostar: recua um pouco e continua atirando.
     if (u.tipo == TipoUnidade.arqueiro && u.nivel >= 2 && alvo is Unidade && !alvo.dados.distancia && d < 1.4) {
       final fx = u.x + (u.x - ax) / max(d, 0.1), fy = u.y + (u.y - ay) / max(d, 0.1);

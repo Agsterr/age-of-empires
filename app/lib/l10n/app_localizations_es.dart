@@ -1044,4 +1044,32 @@ class TextosEs extends Textos {
     String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n soldados', one: '1 soldado');
     return '$_temp0. Elige el plan:';
   }
+
+  @override
+  String get estrategiaFogo => 'Prender fuego';
+
+  @override
+  String get atearFogo => 'Quemar';
+
+  @override
+  String get apagarFogo => 'Apagar el fuego';
+
+  @override
+  String get semAldeoes => 'No tienes aldeanos libres para apagarlo.';
+
+  @override
+  String get cIncendio => '¡Fuego en la aldea! Manda a los aldeanos a apagarlo.';
+
+  @override
+  String get poco => 'Pozo';
+
+  @override
+  String get descPoco => 'Agua cerca: los aldeanos apagan incendios mucho más rápido a su alrededor.';
+
+  @override
+  String get novFogoTitulo => '¡Fuego!';
+
+  @override
+  String get novFogoTexto =>
+      'Ahora puedes prender fuego a los edificios enemigos (toca uno de sus edificios o elige Prender fuego en ¡Atacar!). El fuego crece y salta a los vecinos. Si llega a tu aldea, toca el edificio y manda apagarlo; un pozo cerca ayuda mucho.';
 }

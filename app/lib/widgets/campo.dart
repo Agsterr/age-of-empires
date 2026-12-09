@@ -194,6 +194,7 @@ class _Pintor extends CustomPainter {
           final r = d.retangulo(p.x, p.y, p.tamanho);
           pintarPredio(canvas, r, p.tipo, p.lado, c.era, obra: p.obra, melhorado: _melhorado(m, p));
           if (p.id == c.predioSelecionado) _anelPredio(canvas, r, t);
+          if (p.queimando) _incendio(canvas, r, t, agora, p.fogo, p.id);
         },
       ));
     }
@@ -256,6 +257,13 @@ class _Pintor extends CustomPainter {
           _estrela(canvas, Offset(p.dx + (i - (n - 1) / 2) * raio * 2.1, y), raio, n >= 3);
         }
       }
+    }
+
+    // Aldeões jogando água no fogo.
+    for (final u in unidades) {
+      if (u.tarefa != Tarefa.apagar || !u.trabalhando) continue;
+      final p = m.predios[u.alvo ?? -1];
+      if (p != null) _agua(canvas, d.tela(u.x, u.y), d.tela(p.cx, p.cy), t, agora + u.id);
     }
 
     // Flechas e pedras.
@@ -831,7 +839,7 @@ class _PintorPequeno extends CustomPainter {
       canvas.drawRect(r(f.x, f.y, 1, 1), f.recurso == Recurso.ouro ? ouro : arvore);
     }
     for (final p in m.predios.values) {
-      canvas.drawRect(r(p.x, p.y, p.tamanho, p.tamanho), Paint()..color = p.lado.cor);
+      canvas.drawRect(r(p.x, p.y, p.tamanho, p.tamanho), Paint()..color = p.queimando ? Cores.laranja : p.lado.cor);
     }
     for (final u in m.unidades.values.where((u) => !m.escondido(u))) {
       canvas.drawCircle(Offset(u.x * t, u.y * t), max(1.6, t * 0.45), Paint()..color = u.lado.corEscura);
@@ -916,6 +924,44 @@ void _saque(Canvas canvas, Offset onde, double t, Saque sq, double idade) {
     )..layout();
     pintor.paint(canvas, Offset(onde.dx - pintor.width / 2, y));
     y += tamanho * 1.15;
+  }
+}
+
+/// Prédio pegando fogo: chamas por cima (crescem com o fogo) e fumaça subindo.
+void _incendio(Canvas canvas, Rect r, double t, double agora, double fogo, int semente) {
+  final n = (3 + fogo * 5 * r.width / t).round();
+  for (var i = 0; i < 4; i++) {
+    final k = ((agora * 0.5 + i / 4 + semente * 0.37) % 1);
+    final p = Offset(r.center.dx + sin(semente + i * 2.1 + agora) * r.width * 0.2, r.top - k * t * 1.6);
+    canvas.drawCircle(
+      p,
+      t * (0.18 + k * 0.35) * (0.6 + fogo * 0.6),
+      Paint()..color = const Color(0xFF5B5B6B).withValues(alpha: 0.45 * (1 - k)),
+    );
+  }
+  for (var i = 0; i < n; i++) {
+    final a = i * 0.9 + agora * 4 + semente;
+    final x = r.left + r.width * ((i * 0.618 + semente * 0.13) % 1);
+    final base = Offset(x, r.top + r.height * (0.35 + 0.4 * ((i * 0.37) % 1)));
+    final h = t * (0.35 + 0.35 * sin(a).abs()) * (0.6 + fogo * 0.8);
+    final w = t * 0.16 * (0.7 + fogo * 0.5);
+    final chama = Path()
+      ..moveTo(base.dx - w, base.dy)
+      ..quadraticBezierTo(base.dx - w * 0.9, base.dy - h * 0.6, base.dx, base.dy - h)
+      ..quadraticBezierTo(base.dx + w * 0.9, base.dy - h * 0.6, base.dx + w, base.dy)
+      ..close();
+    canvas.drawPath(chama, Paint()..color = const Color(0xFFFF6A1C));
+    canvas.drawCircle(base.translate(0, -h * 0.28), w * 0.45, Paint()..color = const Color(0xFFFFE066));
+  }
+}
+
+/// Água saindo do balde do aldeão até o fogo.
+void _agua(Canvas canvas, Offset de, Offset ate, double t, double agora) {
+  final gota = Paint()..color = const Color(0xFF5BC8FF);
+  for (var i = 0; i < 4; i++) {
+    final k = (agora * 1.6 + i / 4) % 1;
+    final p = Offset.lerp(de.translate(0, -t * 0.4), ate, k)!.translate(0, -sin(k * pi) * t * 0.5);
+    canvas.drawCircle(p, max(1.5, t * 0.07), gota);
   }
 }
 

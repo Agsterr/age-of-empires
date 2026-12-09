@@ -35,6 +35,7 @@ class BotaoGrande extends StatefulWidget {
   static const azul = [Color(0xFF4FD8FF), Color(0xFF1C7CF0)];
   static const roxo = [Color(0xFFC08BFF), Color(0xFF7A3CF0)];
   static const rosa = [Color(0xFFFF8FB1), Color(0xFFF0386B)];
+  static const laranja = [Color(0xFFFFB259), Color(0xFFF0651C)];
   static const cinza = [Color(0xFF6B7FA8), Color(0xFF3D4F78)];
 
   @override

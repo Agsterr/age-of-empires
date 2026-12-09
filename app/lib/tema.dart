@@ -13,6 +13,7 @@ abstract final class Cores {
   static const turquesa = Color(0xFF2EE6D6);
   static const menta = Color(0xFF3BE08A);
   static const rosa = Color(0xFFFF4F8B);
+  static const laranja = Color(0xFFFF7A1C);
   static const painel = Color(0xFF2A1A6E);
   static const painelClaro = Color(0xFF3D2A94);
   static const texto = Colors.white;

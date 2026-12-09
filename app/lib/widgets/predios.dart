@@ -223,6 +223,8 @@ void pintarPredio(
       _quartelGeneral(canvas, area, dono, era);
     case TipoPredio.balista:
       _balista(canvas, area, dono, era, forte: melhorado);
+    case TipoPredio.poco:
+      _poco(canvas, area, dono, era);
     case TipoPredio.armadilha || TipoPredio.buraco || TipoPredio.fogo || TipoPredio.areia:
       break;
   }
@@ -418,6 +420,47 @@ void _balista(Canvas canvas, Rect area, Lado dono, Era era, {bool forte = false}
     ..close();
   canvas.drawPath(ponta, Paint()..color = const Color(0xFFB8C2D1));
   canvas.drawPath(ponta, _contorno);
+}
+
+/// Poço: mureta redonda de pedra com água, telhadinho de madeira e balde.
+void _poco(Canvas canvas, Rect area, Lado dono, Era era) {
+  final t = area.width;
+  _contorno.strokeWidth = max(1, t * 0.045);
+  final pedra = _pedraCastelo(era);
+  final c = Offset(area.center.dx, area.bottom - t * 0.3);
+  // Mureta (vista de lado: um cilindro baixo).
+  final boca = Rect.fromCenter(center: c, width: t * 0.78, height: t * 0.3);
+  final corpo = Rect.fromLTRB(boca.left, c.dy, boca.right, c.dy + t * 0.22);
+  canvas.drawRect(corpo, Paint()..color = pedra);
+  canvas.drawOval(boca.translate(0, t * 0.22), Paint()..color = pedra);
+  canvas.drawLine(corpo.bottomLeft, corpo.topLeft, _contorno);
+  canvas.drawLine(corpo.bottomRight, corpo.topRight, _contorno);
+  canvas.drawArc(boca.translate(0, t * 0.22), 0, pi, false, _contorno);
+  canvas.drawOval(boca, Paint()..color = pedra);
+  canvas.drawOval(boca.deflate(t * 0.07), Paint()..color = const Color(0xFF3FA9F5));
+  canvas.drawOval(boca, _contorno);
+  // Postes e telhadinho.
+  final madeira = Paint()
+    ..color = const Color(0xFF8B5A2B)
+    ..strokeWidth = max(1.5, t * 0.06)
+    ..strokeCap = StrokeCap.round;
+  canvas.drawLine(Offset(boca.left + t * 0.06, c.dy), Offset(boca.left + t * 0.06, area.top + t * 0.3), madeira);
+  canvas.drawLine(Offset(boca.right - t * 0.06, c.dy), Offset(boca.right - t * 0.06, area.top + t * 0.3), madeira);
+  final telhado = Path()
+    ..moveTo(area.left + t * 0.02, area.top + t * 0.34)
+    ..lineTo(area.center.dx, area.top + t * 0.08)
+    ..lineTo(area.right - t * 0.02, area.top + t * 0.34)
+    ..close();
+  canvas.drawPath(telhado, Paint()..color = dono.cor);
+  canvas.drawPath(telhado, _contorno);
+  // Corda e balde.
+  final corda = Paint()
+    ..color = const Color(0xFF5A3418)
+    ..strokeWidth = max(1, t * 0.02);
+  canvas.drawLine(Offset(area.center.dx, area.top + t * 0.32), Offset(area.center.dx, c.dy - t * 0.14), corda);
+  final balde = Rect.fromCenter(center: Offset(area.center.dx, c.dy - t * 0.1), width: t * 0.16, height: t * 0.12);
+  canvas.drawRect(balde, Paint()..color = const Color(0xFFB8C2D1));
+  canvas.drawRect(balde, _contorno);
 }
 
 /// Plantação de mudinhas de árvore em fileiras.

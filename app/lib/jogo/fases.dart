@@ -6,6 +6,9 @@ import 'mundo.dart';
 /// As quatro eras da campanha (10 fases cada).
 enum Era { pedra, bronze, medieval, imperial, ouro, lendaria }
 
+/// A partir desta fase dá para pôr fogo e apagar (e construir o poço).
+const faseDoFogo = 14;
+
 /// O que a fase traz de novo (o Leo explica no começo).
 enum Novidade {
   tutorial,
@@ -33,6 +36,7 @@ enum Novidade {
   quartelGeneral,
   balista,
   estrategias,
+  fogo,
 }
 
 /// Partida pronta para jogar: o mundo e os cérebros dos inimigos.
@@ -293,6 +297,7 @@ Fase _fase(int n) {
   if (n >= 17) predios.addAll([TipoPredio.armadilha, TipoPredio.buraco, TipoPredio.fogo]);
   if (n >= 19) predios.add(TipoPredio.areia);
   if (n >= 22) predios.add(TipoPredio.balista);
+  if (n >= faseDoFogo) predios.add(TipoPredio.poco);
 
   final novidades = <Novidade>{
     if (n == 1) Novidade.tutorial,
@@ -310,6 +315,7 @@ Fase _fase(int n) {
     if (n == 17) Novidade.armadilhas,
     if (n == 19) Novidade.areia,
     if (n == 22) Novidade.balista,
+    if (n == faseDoFogo) Novidade.fogo,
     if (n == 6) Novidade.estrategias,
     if (n == 11) Novidade.cavaleiro,
     if (n == 21) Novidade.catapulta,
@@ -411,6 +417,7 @@ Comandante _comandante(Fase f, Lado lado, int indice) {
       torres: nivel >= 2 ? 1 : 0,
       economiaCompleta: true,
       revida: !livre.guerra,
+      incendeia: e >= 1,
     );
   }
   final tipos = <TipoUnidade>[

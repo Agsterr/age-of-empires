@@ -1048,4 +1048,32 @@ class TextosEn extends Textos {
     String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n soldiers', one: '1 soldier');
     return '$_temp0. Pick a plan:';
   }
+
+  @override
+  String get estrategiaFogo => 'Set on fire';
+
+  @override
+  String get atearFogo => 'Burn it';
+
+  @override
+  String get apagarFogo => 'Put out the fire';
+
+  @override
+  String get semAldeoes => 'You have no villagers free to put it out.';
+
+  @override
+  String get cIncendio => 'Fire in the village! Send villagers to put it out.';
+
+  @override
+  String get poco => 'Well';
+
+  @override
+  String get descPoco => 'Water nearby: villagers put out fires much faster around it.';
+
+  @override
+  String get novFogoTitulo => 'Fire!';
+
+  @override
+  String get novFogoTexto =>
+      'Now you can set enemy buildings on fire (tap one of their buildings or choose Set on fire under Attack!). Fire grows and jumps to neighbors. If it reaches your village, tap the building and send villagers to put it out; a well nearby helps a lot.';
 }

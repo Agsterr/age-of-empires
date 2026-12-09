@@ -316,5 +316,14 @@
   "novBalistaTexto": "La balista dispara lejos y destroza catapultas (y hiere a caballeros). ¡Pon una cerca de los muros y torres!",
   "novEstrategiasTitulo": "Estrategias de ataque",
   "novEstrategiasTexto": "Al tocar ¡Atacar!, elige: de frente, cazar a los aldeanos, derribar las casas o ir directo al Centro. Retirada trae a todos de vuelta.",
-  "estrategiaSub": "{n, plural, =1{1 soldado} other{{n} soldados}}. Elige el plan:"
+  "estrategiaSub": "{n, plural, =1{1 soldado} other{{n} soldados}}. Elige el plan:",
+  "estrategiaFogo": "Prender fuego",
+  "atearFogo": "Quemar",
+  "apagarFogo": "Apagar el fuego",
+  "semAldeoes": "No tienes aldeanos libres para apagarlo.",
+  "cIncendio": "¡Fuego en la aldea! Manda a los aldeanos a apagarlo.",
+  "poco": "Pozo",
+  "descPoco": "Agua cerca: los aldeanos apagan incendios mucho más rápido a su alrededor.",
+  "novFogoTitulo": "¡Fuego!",
+  "novFogoTexto": "Ahora puedes prender fuego a los edificios enemigos (toca uno de sus edificios o elige Prender fuego en ¡Atacar!). El fuego crece y salta a los vecinos. Si llega a tu aldea, toca el edificio y manda apagarlo; un pozo cerca ayuda mucho."
 }

@@ -5,6 +5,7 @@ import 'mundo.dart';
 /// O que o Leo sugere (e faz, se o jogador tocar em "Conselho").
 enum Conselho {
   defender,
+  incendio,
   obraParada,
   aldeoesParados,
   casa,
@@ -40,7 +41,11 @@ class Comandante {
     this.economiaCompleta = false,
     this.ondaMaxima = 999,
     this.revida = false,
+    this.incendeia = false,
   }) : _proximoAtaque = primeiroAtaque;
+
+  /// Ataca pondo fogo na vila de vez em quando (modo livre).
+  final bool incendeia;
 
   /// Maior grupo que manda de uma vez (no modo livre os ataques não crescem para sempre).
   final int ondaMaxima;
@@ -113,6 +118,10 @@ class Comandante {
       if (!m.emPaz.contains(lado)) _proximoAtaque = m.tempo + 45;
     }
     _defender(m, centro);
+    // Fogo na vila: os aldeões mais perto vão apagar.
+    for (final p in m.prediosDe(lado).where((p) => p.queimando).toList()) {
+      m.mandarApagar(p, n: 2);
+    }
     _economia(m, centro);
     _exercito(m);
     _atacar(m);
@@ -228,7 +237,11 @@ class Comandante {
     final grupo = emCasa.take(onda).map((s) => s.id).toList();
     final alvo = m.centroDe(Lado.jogador) ?? m.prediosDe(Lado.jogador).firstOrNull;
     if (alvo == null) return;
-    m.moverPara(grupo, alvo.cx, alvo.cy, atacando: true);
+    if (incendeia && ataques.isOdd) {
+      m.atacarCom(lado, Estrategia.incendiar, ids: grupo);
+    } else {
+      m.moverPara(grupo, alvo.cx, alvo.cy, atacando: true);
+    }
     ataques++;
     onda = min(ondaMaxima, onda + crescimento);
     _proximoAtaque = m.tempo + intervalo;
@@ -264,6 +277,7 @@ class Conselheiro {
     if (invasores.isNotEmpty && soldados.any((s) => s.tarefa == Tarefa.parado || s.tarefa == Tarefa.mover)) {
       yield Conselho.defender;
     }
+    if (m.prediosDe(lado).any((p) => p.queimando && !_apagando(m, p))) yield Conselho.incendio;
     final obras = m.prediosDe(lado).where((p) => !p.pronto).toList();
     if (obras.any((o) => !m.unidades.values.any((u) => u.tarefa == Tarefa.construir && u.alvo == o.id))) {
       yield Conselho.obraParada;
@@ -336,6 +350,8 @@ class Conselheiro {
     if (m.objetivo == Objetivo.juntar) yield Conselho.juntar;
   }
 
+  bool _apagando(Mundo m, Predio p) => m.unidades.values.any((u) => u.tarefa == Tarefa.apagar && u.alvo == p.id);
+
   /// Prédio parado que pesquisa [t] (forja, centro de pesquisa ou de batalha).
   Predio? ondePesquisar(Mundo m, Tecnologia t) =>
       m.prediosDe(lado).where((p) => p.tipo == t.onde && p.pronto && p.pesquisa == null).firstOrNull;
@@ -393,6 +409,12 @@ class Conselheiro {
     final centro = m.centroDe(lado);
     if (centro == null) return null;
     switch (c) {
+      case Conselho.incendio:
+        final fogo = m.prediosDe(lado).where((p) => p.queimando).toList();
+        for (final p in fogo) {
+          m.mandarApagar(p);
+        }
+        return fogo.isEmpty ? null : Point(fogo.first.cx, fogo.first.cy);
       case Conselho.defender:
         final invasor = m.unidades.values
             .where((u) => m.hostis(u.lado, lado) && m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 6))
@@ -513,6 +535,7 @@ class Automatico {
     Conselho.madeireira ||
     Conselho.viveiro ||
     Conselho.ferraria => construcoes,
+    Conselho.incendio => aldeoes || construcoes,
     Conselho.pesquisar => soldados,
     Conselho.treinar => soldados,
     Conselho.defender || Conselho.atacar || Conselho.tudoCerto => false,

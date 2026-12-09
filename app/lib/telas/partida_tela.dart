@@ -443,7 +443,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   Disposicao? get _disposicao {
     final caixa = _chaveMapa.currentContext?.findRenderObject() as RenderBox?;
     if (caixa == null || !caixa.hasSize) return null;
-    return Disposicao(caixa.size, m.largura, m.altura, centro: camera, zoom: zoom);
+    return Disposicao(caixa.size, m.largura, m.altura, centro: camera, zoom: zoom, folga: _folga(caixa.size));
   }
 
   /// Leva a câmera até a casa (x, y) se ela estiver fora da tela (ou perto da borda).
@@ -454,12 +454,18 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     setState(() => camera = Offset(x, y));
   }
 
+  /// Mapinha do canto aberto (o jogador pode fechar para ver o canto do mapa).
+  bool mapinhaAberto = true;
+
+  /// Com o mapinha aberto, o mapa pode passar um pouco da borda para o canto sair de baixo dele.
+  Size _folga(Size tela) => mapinhaAberto ? Disposicao.folgaDoMapinha(tela, m.largura, m.altura) : Size.zero;
+
   void _moverCamera(Offset centro, {double? novoZoom}) {
     final d = _disposicao;
     if (d == null) return;
     final z = (novoZoom ?? zoom).clamp(d.zoomMinimo, Disposicao.zoomMaximo);
     // Prende a câmera dentro do mapa (a Disposição já não deixa ver fora).
-    final nova = Disposicao(d.tamanho, m.largura, m.altura, centro: centro, zoom: z);
+    final nova = Disposicao(d.tamanho, m.largura, m.altura, centro: centro, zoom: z, folga: _folga(d.tamanho));
     setState(() {
       zoom = z;
       camera = nova.vista.center;
@@ -1008,6 +1014,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
                                       marcas: _marcas,
                                       camera: camera,
                                       zoom: zoom,
+                                      mapinha: mapinhaAberto,
                                     ),
                                   ),
                                   if (_arrasteInicio != null && _arrasteFim != null)
@@ -1044,13 +1051,15 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     );
   }
 
-  /// Mapinha e botão "minha vila" no canto, quando o mapa não cabe inteiro na tela.
+  /// Mapinha, botão de fechar/abrir o mapinha e botão "minha vila" no canto, quando o mapa não cabe inteiro na tela.
   Widget _mapinha() => Positioned.fill(
     child: Padding(
       padding: const EdgeInsets.fromLTRB(4, 2, 4, 2),
       child: LayoutBuilder(
         builder: (context, caixa) {
-          final d = Disposicao(caixa.biggest, m.largura, m.altura, centro: camera, zoom: zoom);
+          // O mesmo tamanho do Campo (o Padding acima é só deste canto).
+          final tela = Size(caixa.maxWidth + 8, caixa.maxHeight + 4);
+          final d = Disposicao(tela, m.largura, m.altura, centro: camera, zoom: zoom, folga: _folga(tela));
           if (d.cabeInteiro) return const SizedBox.shrink();
           final casa = m.lugarDoCentro[Lado.jogador];
           return Stack(
@@ -1061,32 +1070,42 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    MapaPequeno(
-                      key: const ValueKey('mapinha'),
-                      mundo: m,
-                      era: fase.era,
-                      relogio: relogio,
-                      vista: d.vista,
-                      largura: caixa.maxWidth > 500 ? 110 : 72,
-                      irPara: (c) => _moverCamera(c),
-                    ),
-                    if (casa != null) ...[
-                      const SizedBox(height: 6),
-                      Material(
-                        color: Lado.jogador.cor,
-                        shape: const CircleBorder(side: BorderSide(color: Colors.white, width: 2)),
-                        elevation: 3,
-                        child: InkWell(
-                          key: const ValueKey('minhaVila'),
-                          customBorder: const CircleBorder(),
-                          onTap: () => _moverCamera(Offset(casa.x + 1.5, casa.y - 4.0)),
-                          child: const Padding(
-                            padding: EdgeInsets.all(7),
-                            child: Icon(Icons.home_rounded, color: Colors.white, size: 20),
-                          ),
-                        ),
+                    if (mapinhaAberto) ...[
+                      MapaPequeno(
+                        key: const ValueKey('mapinha'),
+                        mundo: m,
+                        era: fase.era,
+                        relogio: relogio,
+                        vista: d.vista,
+                        largura: Disposicao.larguraDoMapinha(tela),
+                        irPara: (c) => _moverCamera(c),
                       ),
+                      const SizedBox(height: 6),
                     ],
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _BotaoRedondo(
+                          key: const ValueKey('abrirMapinha'),
+                          cor: Cores.fundoMeio,
+                          icone: mapinhaAberto ? Icons.close_rounded : Icons.map_rounded,
+                          aoTocar: () {
+                            mapinhaAberto = !mapinhaAberto;
+                            // Refaz a câmera com a folga nova (sem o mapinha, nada passa da borda).
+                            _moverCamera(d.vista.center);
+                          },
+                        ),
+                        if (casa != null) ...[
+                          const SizedBox(width: 6),
+                          _BotaoRedondo(
+                            key: const ValueKey('minhaVila'),
+                            cor: Lado.jogador.cor,
+                            icone: Icons.home_rounded,
+                            aoTocar: () => _moverCamera(Offset(casa.x + 1.5, casa.y - 4.0)),
+                          ),
+                        ],
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -2620,5 +2639,28 @@ class _Estrelas extends StatelessWidget {
           ),
         ),
     ],
+  );
+}
+
+/// Botão redondo pequeno do canto do mapa.
+class _BotaoRedondo extends StatelessWidget {
+  const _BotaoRedondo({super.key, required this.cor, required this.icone, required this.aoTocar});
+  final Color cor;
+  final IconData icone;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: cor,
+    shape: const CircleBorder(side: BorderSide(color: Colors.white, width: 2)),
+    elevation: 3,
+    child: InkWell(
+      customBorder: const CircleBorder(),
+      onTap: aoTocar,
+      child: Padding(
+        padding: const EdgeInsets.all(7),
+        child: Icon(icone, color: Colors.white, size: 20),
+      ),
+    ),
   );
 }

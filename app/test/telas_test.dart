@@ -429,6 +429,26 @@ void main() {
       await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 150), '73-gelo');
     });
 
+    testWidgets('canto do mapa: sai de baixo do mapinha, e o mapinha fecha', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = const ModoLivre(vizinhos: 3, era: Era.medieval, semente: 12, tamanho: 1).fase;
+      final j = jogoDeExemplo(f, segundos: 150);
+      final m = j.mundo;
+      final estado = await abrirPartida(tester, s, f, j, '', ms: 300);
+      // Arrasta até o canto de cima à direita: o mapa passa da borda e o canto aparece ao lado do mapinha.
+      estado.olharPara(m.largura.toDouble(), 0);
+      await esperar(tester, 300);
+      await capturar(tester, '76-canto-do-mapa');
+      await tester.tap(find.byKey(const ValueKey('abrirMapinha')));
+      await esperar(tester, 300);
+      expect(find.byKey(const ValueKey('mapinha')), findsNothing);
+      await capturar(tester, '77-mapinha-fechado');
+      await tester.tap(find.byKey(const ValueKey('abrirMapinha')));
+      await esperar(tester, 300);
+      expect(find.byKey(const ValueKey('mapinha')), findsOneWidget);
+    });
+
     testWidgets('bichos: lobos e urso na floresta', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);

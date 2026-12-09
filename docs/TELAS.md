@@ -48,6 +48,8 @@ O banner aparece como uma faixa cinza "Anúncio (banner)" nas capturas, para mos
 | `72-deserto`, `73-gelo` | Cenários do modo livre: deserto (palmeiras, cactos, oásis) e gelo (pinheiros, lagos) |
 | `74-mar-barco` | Mar no meio do mapa, portos dos dois lados e um barco levando 6 soldados |
 | `75-bichos` | Floresta cheia no modo livre, urso e bando de lobos atacando a vila |
+| `76-canto-do-mapa` | Arrastado até o canto: o mapa passa da borda e o reino do canto sai de baixo do mapinha |
+| `77-mapinha-fechado` | Mapinha fechado pelo botão do canto (só os botões de abrir e de ir para a vila) |
 | `56-pequena-livre-cenario` | Escolha de cenário, mar e tamanho do mapa na tela pequena |
 | `58-tablet-livre`, `59-tablet-livre-partida` | Modo livre no tablet: escolha e partida com 3 vizinhos em guerra |
 

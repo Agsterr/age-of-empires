@@ -12,21 +12,34 @@ import 'predios.dart';
 /// Mostra no máximo [larguraDoMapa] x [alturaDoMapa] casas de uma vez (com [zoom] 1); o mapa grande passa disso e
 /// a câmera ([centro], em casas) escolhe o pedaço visível, sem deixar ver fora do mapa.
 class Disposicao {
-  Disposicao(this.tamanho, this.largura, this.altura, {Offset? centro, double zoom = 1}) {
+  Disposicao(this.tamanho, this.largura, this.altura, {Offset? centro, double zoom = 1, Size folga = Size.zero}) {
     base = min(tamanho.width / min(largura, larguraDoMapa), tamanho.height / min(altura, alturaDoMapa));
     inteiro = min(tamanho.width / largura, tamanho.height / altura);
     escala = max(inteiro, min(base * zoom, base * zoomMaximo));
     final c = centro ?? Offset(largura / 2, altura / 2);
-    double eixo(double tela, int casas, double meio) {
+    // [antes]/[depois]: quanto dá para arrastar além da borda (para o canto sair de baixo do mapinha).
+    double eixo(double tela, int casas, double meio, double antes, double depois) {
       final total = casas * escala;
       if (total <= tela) return (tela - total) / 2;
-      return (tela / 2 - meio * escala).clamp(tela - total, 0);
+      return (tela / 2 - meio * escala).clamp(tela - total - depois, antes);
     }
 
-    origem = Offset(eixo(tamanho.width, largura, c.dx), eixo(tamanho.height, altura, c.dy));
+    origem = Offset(
+      eixo(tamanho.width, largura, c.dx, 0, folga.width),
+      eixo(tamanho.height, altura, c.dy, folga.height, 0),
+    );
   }
 
   static const zoomMaximo = 2.0;
+
+  /// Largura do mapinha do canto para uma tela desse tamanho.
+  static double larguraDoMapinha(Size tela) => tela.width > 508 ? 110 : 72;
+
+  /// Quanto o mapa pode passar da borda de cima e da direita para nada ficar escondido atrás do mapinha.
+  static Size folgaDoMapinha(Size tela, int largura, int altura) {
+    final w = larguraDoMapinha(tela);
+    return Size(w + 16, w * altura / largura + 16);
+  }
 
   final Size tamanho;
   final int largura, altura;
@@ -71,6 +84,7 @@ class Campo extends StatelessWidget {
     this.marcas = const [],
     this.camera,
     this.zoom = 1,
+    this.mapinha = false,
   });
 
   final Mundo mundo;
@@ -95,6 +109,9 @@ class Campo extends StatelessWidget {
   final Offset? camera;
   final double zoom;
 
+  /// Mapinha aberto no canto: dá para arrastar o mapa além das bordas de cima e da direita.
+  final bool mapinha;
+
   @override
   Widget build(BuildContext context) => ClipRect(
     child: CustomPaint(size: Size.infinite, painter: _Pintor(this)),
@@ -110,7 +127,14 @@ class _Pintor extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final m = c.mundo;
-    final d = Disposicao(size, m.largura, m.altura, centro: c.camera, zoom: c.zoom);
+    final d = Disposicao(
+      size,
+      m.largura,
+      m.altura,
+      centro: c.camera,
+      zoom: c.zoom,
+      folga: c.mapinha ? Disposicao.folgaDoMapinha(size, m.largura, m.altura) : Size.zero,
+    );
     final t = d.escala;
     final agora = c.relogio.value;
     final mapa = Rect.fromLTWH(d.origem.dx, d.origem.dy, m.largura * t, m.altura * t);

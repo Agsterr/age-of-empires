@@ -91,7 +91,9 @@ nunca em cima de árvore, mina ou outro prédio. Os aldeões escolhidos (ou o ma
 - **Atacar!** manda todo o exército ao Centro inimigo, lutando com quem aparecer. Toque num soldado (duas vezes =
   todos do tipo) ou **segure o dedo e arraste** para escolher um grupo; depois toque no mapa (ir) ou num inimigo (atacar).
 - **Andar pelo mapa:** arraste o dedo (um dedo move, dois dedos dão zoom). No mapa grande aparece o mapinha no canto
-  (tocar ou arrastar nele leva a câmera) e o botão da casinha volta para a sua vila. Ao escolher um prédio para construir
+  (tocar ou arrastar nele leva a câmera) e o botão da casinha volta para a sua vila. Com o mapinha aberto dá para
+  arrastar o mapa um pouco além das bordas de cima e da direita (`Disposicao.folgaDoMapinha`), assim o reino do canto
+  sai de baixo dele; o botão ao lado da casinha fecha e abre o mapinha. Ao escolher um prédio para construir
   ou seguir o conselho do Leo, a câmera vai sozinha até o lugar.
 - Soldado parado guarda o lugar: briga com quem chega perto e volta.
 - **Veteranos (seus soldados):** ganham experiência batendo (+0,15), derrubando (+1,15) e batendo em prédios (+2).

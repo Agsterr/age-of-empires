@@ -280,5 +280,8 @@
   "novRioTitulo": "Rio com pontes",
   "novRioTexto": "Ninguém atravessa a água: todo mundo passa pelas pontes. Uma torre perto da ponte segura muitos inimigos!",
   "novTresInimigosTitulo": "Três reinos!",
-  "novTresInimigosTexto": "O Reino Roxo entrou na guerra. Arraste o dedo para andar pelo mapa e toque no mapinha do canto para ir longe. Derrube os três Centros da Vila!"
+  "novTresInimigosTexto": "O Reino Roxo entrou na guerra. Arraste o dedo para andar pelo mapa e toque no mapinha do canto para ir longe. Derrube os três Centros da Vila!",
+  "continuarGrande": "CONTINUAR",
+  "partidaRetomada": "Partida salva: continuando de onde parou!",
+  "salvaSozinha": "A partida fica salva sozinha: pode sair e continuar depois."
 }

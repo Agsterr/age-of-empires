@@ -1202,6 +1202,24 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'O Reino Roxo entrou na guerra. Arraste o dedo para andar pelo mapa e toque no mapinha do canto para ir longe. Derrube os três Centros da Vila!'**
   String get novTresInimigosTexto;
+
+  /// No description provided for @continuarGrande.
+  ///
+  /// In pt, this message translates to:
+  /// **'CONTINUAR'**
+  String get continuarGrande;
+
+  /// No description provided for @partidaRetomada.
+  ///
+  /// In pt, this message translates to:
+  /// **'Partida salva: continuando de onde parou!'**
+  String get partidaRetomada;
+
+  /// No description provided for @salvaSozinha.
+  ///
+  /// In pt, this message translates to:
+  /// **'A partida fica salva sozinha: pode sair e continuar depois.'**
+  String get salvaSozinha;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

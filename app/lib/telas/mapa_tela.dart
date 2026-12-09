@@ -147,6 +147,7 @@ class _SecaoEra extends StatelessWidget {
                         estrelas: p.estrelas(f.numero),
                         liberada: f.numero <= p.faseLiberada,
                         atual: f.numero == p.faseLiberada,
+                        salva: f.numero == p.partidaSalva?.fase,
                         onTap: () => onJogar(f),
                       ),
                   ],
@@ -167,6 +168,7 @@ class _BotaoFase extends StatefulWidget {
     required this.estrelas,
     required this.liberada,
     required this.atual,
+    this.salva = false,
     required this.onTap,
   });
 
@@ -175,6 +177,9 @@ class _BotaoFase extends StatefulWidget {
   final int estrelas;
   final bool liberada;
   final bool atual;
+
+  /// Tem partida pela metade salva nesta fase (tocar continua).
+  final bool salva;
   final VoidCallback onTap;
 
   @override
@@ -217,30 +222,54 @@ class _BotaoFaseState extends State<_BotaoFase> with SingleTickerProviderStateMi
               AnimatedBuilder(
                 animation: _pulso,
                 builder: (context, filho) => Transform.scale(scale: 1 + _pulso.value * 0.07, child: filho),
-                child: Container(
-                  width: lado * 0.86,
-                  height: lado * 0.86,
-                  decoration: BoxDecoration(
-                    shape: f.chefe ? BoxShape.rectangle : BoxShape.circle,
-                    borderRadius: f.chefe ? BorderRadius.circular(lado * 0.22) : null,
-                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores),
-                    border: Border.all(
-                      color: widget.atual ? Colors.white : Colors.white54,
-                      width: widget.atual ? 3.5 : 2,
-                    ),
-                    boxShadow: [
-                      const BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 4)),
-                      if (widget.atual) const BoxShadow(color: Color(0x885BF08F), blurRadius: 16),
-                    ],
-                  ),
-                  alignment: Alignment.center,
-                  child: !widget.liberada
-                      ? Icon(Icons.lock_rounded, color: Colors.white60, size: lado * 0.36)
-                      : f.chefe
-                      ? Icon(Icons.castle_rounded, color: Colors.white, size: lado * 0.46, shadows: sombraTexto)
-                      : FittedBox(
-                          child: Text('${f.numero}', style: estilo(lado * 0.38).copyWith(shadows: sombraTexto)),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: lado * 0.86,
+                      height: lado * 0.86,
+                      decoration: BoxDecoration(
+                        shape: f.chefe ? BoxShape.rectangle : BoxShape.circle,
+                        borderRadius: f.chefe ? BorderRadius.circular(lado * 0.22) : null,
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: cores,
                         ),
+                        border: Border.all(
+                          color: widget.atual ? Colors.white : Colors.white54,
+                          width: widget.atual ? 3.5 : 2,
+                        ),
+                        boxShadow: [
+                          const BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 4)),
+                          if (widget.atual) const BoxShadow(color: Color(0x885BF08F), blurRadius: 16),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: !widget.liberada
+                          ? Icon(Icons.lock_rounded, color: Colors.white60, size: lado * 0.36)
+                          : f.chefe
+                          ? Icon(Icons.castle_rounded, color: Colors.white, size: lado * 0.46, shadows: sombraTexto)
+                          : FittedBox(
+                              child: Text('${f.numero}', style: estilo(lado * 0.38).copyWith(shadows: sombraTexto)),
+                            ),
+                    ),
+                    if (widget.salva)
+                      Positioned(
+                        right: -4,
+                        top: -4,
+                        child: Container(
+                          key: const ValueKey('faseSalva'),
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: Cores.ouro,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                          child: Icon(Icons.restore_rounded, size: lado * 0.22, color: const Color(0xFF4A2B00)),
+                        ),
+                      ),
+                  ],
                 ),
               ),
               const SizedBox(height: 3),

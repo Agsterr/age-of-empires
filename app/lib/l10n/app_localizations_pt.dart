@@ -602,4 +602,13 @@ class TextosPt extends Textos {
   @override
   String get novTresInimigosTexto =>
       'O Reino Roxo entrou na guerra. Arraste o dedo para andar pelo mapa e toque no mapinha do canto para ir longe. Derrube os três Centros da Vila!';
+
+  @override
+  String get continuarGrande => 'CONTINUAR';
+
+  @override
+  String get partidaRetomada => 'Partida salva: continuando de onde parou!';
+
+  @override
+  String get salvaSozinha => 'A partida fica salva sozinha: pode sair e continuar depois.';
 }

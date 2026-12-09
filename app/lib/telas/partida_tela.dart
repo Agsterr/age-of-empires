@@ -37,11 +37,44 @@ class PartidaTela extends StatefulWidget {
   State<PartidaTela> createState() => PartidaTelaState();
 }
 
-class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderStateMixin {
+class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   Servicos get s => widget.servicos;
   Fase get fase => widget.fase;
 
-  late Jogo jogo = widget.jogo ?? fase.nova();
+  late Jogo jogo = widget.jogo ?? _salvaOuNova();
+
+  /// A partida veio do que estava salvo no aparelho (continua de onde parou).
+  bool retomada = false;
+
+  /// Depois de terminar ou recomeçar, não salva mais esta partida.
+  bool _naoSalvar = false;
+  double _ultimoSalvo = 0;
+
+  Jogo _salvaOuNova() {
+    final salva = fase.tutorial ? null : s.progresso.partidaSalva;
+    if (salva != null && salva.fase == fase.numero) {
+      final j = Jogo.continuar(fase, salva.jogo);
+      if (j != null) {
+        retomada = true;
+        _segundaChance = salva.jogo['segundaChance'] == true;
+        return j;
+      }
+    }
+    return fase.nova();
+  }
+
+  /// Guarda a partida no aparelho (a cada poucos segundos, ao pausar, sair ou o app ir para o fundo).
+  void salvarAgora() {
+    if (_naoSalvar || fase.tutorial || m.fim != Fim.emAndamento || m.tempo < 1) return;
+    _ultimoSalvo = relogio.value;
+    s.progresso.salvarPartida(fase.numero, m.tempo, {...jogo.salvar(), 'segundaChance': _segundaChance});
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) salvarAgora();
+  }
+
   Mundo get m => jogo.mundo;
 
   late final Ticker _ticker;
@@ -95,6 +128,8 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   @override
   void initState() {
     super.initState();
+    jogo; // monta (ou continua) a partida antes de tudo
+    WidgetsBinding.instance.addObserver(this);
     _ticker = createTicker(_quadro);
     if (!widget.parado) _ticker.start();
     conselho = conselheiro.olhar(m);
@@ -112,6 +147,8 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
 
   @override
   void dispose() {
+    salvarAgora();
+    WidgetsBinding.instance.removeObserver(this);
     _ticker.dispose();
     relogio.dispose();
     super.dispose();
@@ -125,6 +162,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     relogio.value += dtReal;
     if (!_rodando) return;
     avancar(dtReal * velocidade);
+    if (relogio.value - _ultimoSalvo > 5) salvarAgora();
   }
 
   /// Avança o jogo (o relógio da tela chama a cada quadro; os testes chamam direto).
@@ -167,8 +205,13 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   }
 
   Future<void> _abertura() async {
-    if (!mounted || !s.mostrarDicas) return;
+    if (!mounted) return;
     final t = context.t;
+    if (retomada) {
+      _aviso(t.partidaRetomada);
+      return;
+    }
+    if (!s.mostrarDicas) return;
     final p = s.progresso;
     if (fase.tutorial && !p.viuDica('tutorial_fim') && widget.jogo == null) {
       await _pausado(() => mostrarBalao(context, titulo: t.tutOlaTitulo, texto: t.tutOlaTexto, humor: Humor.piscando));
@@ -649,6 +692,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   void _verificarFim() {
     if (m.fim == Fim.emAndamento || _registrado) return;
     _registrado = true;
+    s.progresso.apagarPartida();
     final venceu = m.fim == Fim.vitoria;
     _estrelas = venceu ? fase.estrelas(m.tempo) : 0;
     _moedasGanhas = venceu ? fase.premio + _estrelas * 5 : 0;
@@ -696,6 +740,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
 
   Future<void> _pausa() async {
     final t = context.t;
+    salvarAgora();
     final escolha = await _pausado(
       () => showDialog<int>(
         context: context,
@@ -733,6 +778,21 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
                 corTexto: Colors.white,
                 onTap: () => Navigator.pop(context, 2),
               ),
+              if (!fase.tutorial) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Icon(Icons.save_rounded, color: Colors.white70, size: 18),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        t.salvaSozinha,
+                        style: estilo(14, cor: Colors.white70, peso: FontWeight.w500),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -740,6 +800,8 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     );
     if (!mounted) return;
     if (escolha == 1) {
+      _naoSalvar = true;
+      await s.progresso.apagarPartida();
       await s.progresso.terminarFase(fase.numero, estrelas: 0, moedas: 0);
       if (mounted) Navigator.of(context).pushReplacement(rota<void>(PartidaTela(servicos: s, fase: fase)));
     } else if (escolha == 2) {

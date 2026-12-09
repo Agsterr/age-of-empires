@@ -3,11 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:reinos_max/jogo/fases.dart';
 import 'package:reinos_max/jogo/mundo.dart';
 import 'package:reinos_max/servicos/anuncios.dart';
+import 'package:reinos_max/telas/inicio_tela.dart';
 import 'package:reinos_max/telas/loja_tela.dart';
 import 'package:reinos_max/telas/partida_tela.dart';
 
 import 'suporte/capturas.dart';
-import 'telas_test.dart' show abrirPartida, jogoPerdido, jogoVencido, progressoDeExemplo;
+import 'telas_test.dart' show abrir, abrirPartida, jogoPerdido, jogoVencido, progressoDeExemplo;
 
 void main() {
   setUpAll(carregarFontes);
@@ -39,6 +40,79 @@ void main() {
       }
       agora = agora.add(const Duration(minutes: 2));
       expect(politica.deveMostrar(rodadas: 8, agora: agora), isTrue);
+    });
+  });
+
+  group('partida salva', () {
+    testWidgets('sair no meio salva; voltar continua de onde parou; o início mostra Continuar', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = faseNumero(14);
+      await tester.pumpWidget(
+        appDeTeste(
+          s,
+          tela: PartidaTela(servicos: s, fase: f, parado: true),
+        ),
+      );
+      await esperar(tester, 300);
+      var estado = tester.state<PartidaTelaState>(find.byType(PartidaTela));
+      expect(estado.retomada, isFalse);
+      final piloto = PilotoAutomatico();
+      for (var i = 0; i < 900; i++) {
+        piloto.passo(estado.m, 0.1);
+        estado.avancar(0.1);
+      }
+      final unidades = estado.m.unidades.length;
+      estado.salvarAgora();
+      expect(s.progresso.partidaSalva?.fase, 14);
+
+      // Fecha a tela (como sair para as fases) e abre de novo.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        appDeTeste(
+          s,
+          tela: PartidaTela(servicos: s, fase: f, parado: true),
+        ),
+      );
+      await esperar(tester, 600);
+      estado = tester.state<PartidaTelaState>(find.byType(PartidaTela));
+      expect(estado.retomada, isTrue);
+      expect(estado.m.tempo, closeTo(90, 0.5));
+      expect(estado.m.unidades.length, unidades);
+      expect(find.text('Partida salva: continuando de onde parou!'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.pause_rounded));
+      await esperar(tester, 500);
+      expect(find.text('A partida fica salva sozinha: pode sair e continuar depois.'), findsOneWidget);
+      await capturar(tester, '29-pausa-salva');
+
+      // O início oferece continuar.
+      await tester.pumpWidget(const SizedBox());
+      await abrir(tester, s, InicioTela(servicos: s), '29-continuar-inicio');
+      expect(find.text('CONTINUAR'), findsOneWidget);
+      expect(find.textContaining('Fase 14'), findsOneWidget);
+    });
+
+    testWidgets('vencer apaga a partida salva', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = faseNumero(4);
+      await s.progresso.salvarPartida(4, 30, f.nova().salvar());
+      await abrirPartida(tester, s, f, jogoVencido(f), '', ms: 600);
+      expect(s.progresso.partidaSalva, isNull);
+    });
+
+    testWidgets('outra fase não usa o salvo', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      await s.progresso.salvarPartida(14, 30, faseNumero(14).nova().salvar());
+      await tester.pumpWidget(
+        appDeTeste(
+          s,
+          tela: PartidaTela(servicos: s, fase: faseNumero(12), parado: true),
+        ),
+      );
+      await esperar(tester, 300);
+      expect(tester.state<PartidaTelaState>(find.byType(PartidaTela)).retomada, isFalse);
     });
   });
 

@@ -46,6 +46,14 @@ nunca em cima de árvore, mina ou outro prédio. Os aldeões escolhidos (ou o ma
   ou seguir o conselho do Leo, a câmera vai sozinha até o lugar.
 - Soldado parado guarda o lugar: briga com quem chega perto e volta.
 
+## Partida salva
+A partida em andamento fica salva no aparelho (`Progresso.partidaSalva`, uma por vez): a cada 5 s de jogo, ao pausar,
+ao sair da fase e quando o app vai para o fundo ou é fechado. O tempo de jogo também volta, então as estrelas contam o
+tempo total. Na tela inicial o botão grande vira **CONTINUAR** (fase e tempo) e no mapa de fases a fase salva tem um
+selinho; abrir essa fase continua de onde parou. Vencer, perder ou "Recomeçar a fase" apaga o salvo. O tutorial (fase 1)
+não salva. O terreno (rio, pontes) é refeito pela fase; o resto (prédios, unidades, recursos, fontes, reinos inimigos)
+vem do salvo (`Jogo.salvar` / `Jogo.continuar`).
+
 ## Modo automático (botão Auto, a partir da fase 2)
 A barra acima do mapa tem velocidade (1x/2x), **Auto** e os poderes. No Auto o jogador liga o que a vila faz sozinha:
 - **Aldeões**: cria aldeões (até 16) e põe os parados para trabalhar onde falta recurso.

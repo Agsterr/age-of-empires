@@ -28,6 +28,29 @@ class Jogo {
   final Mundo mundo;
   final List<Comandante> inimigos;
 
+  /// Partida em andamento, para guardar no aparelho e continuar depois.
+  Map<String, Object?> salvar() => {
+    'mundo': mundo.salvar(),
+    'inimigos': {for (final c in inimigos) c.lado.name: c.salvar()},
+  };
+
+  /// Continua uma partida salva da [fase] (o terreno é refeito pela fase; o resto vem do que foi salvo).
+  /// Devolve `null` se o que foi salvo não servir (versão antiga, outra fase).
+  static Jogo? continuar(Fase fase, Map<String, Object?> salvo) {
+    try {
+      final j = fase.nova();
+      j.mundo.restaurar(salvo['mundo']! as Map<String, Object?>);
+      final inimigos = salvo['inimigos']! as Map;
+      for (final c in j.inimigos) {
+        final s = inimigos[c.lado.name];
+        if (s != null) c.restaurar((s as Map).cast<String, Object?>());
+      }
+      return j;
+    } catch (_) {
+      return null;
+    }
+  }
+
   void passo(double dt) {
     for (final c in inimigos) {
       c.passo(mundo, dt);

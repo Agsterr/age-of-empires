@@ -603,4 +603,13 @@ class TextosEn extends Textos {
   @override
   String get novTresInimigosTexto =>
       'The Purple Kingdom joined the war. Drag your finger to move around the map and tap the small map in the corner to go far. Destroy all three Town Centers!';
+
+  @override
+  String get continuarGrande => 'CONTINUE';
+
+  @override
+  String get partidaRetomada => 'Saved match: picking up where you left off!';
+
+  @override
+  String get salvaSozinha => 'The match saves itself: you can leave and continue later.';
 }

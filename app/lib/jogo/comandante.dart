@@ -56,6 +56,16 @@ class Comandante {
   int _tipo = 0;
   int ataques = 0;
 
+  /// O que muda durante a partida (para salvar e continuar).
+  Map<String, Object?> salvar() => {'onda': onda, 'proximoAtaque': _proximoAtaque, 'tipo': _tipo, 'ataques': ataques};
+
+  void restaurar(Map<String, Object?> j) {
+    onda = j['onda'] as int;
+    _proximoAtaque = (j['proximoAtaque'] as num?)?.toDouble();
+    _tipo = j['tipo'] as int;
+    ataques = j['ataques'] as int;
+  }
+
   int get _metaDeAldeoes => aldeoesAlvo ?? const [4, 6, 9, 12][nivel.clamp(0, 3)];
 
   /// Chamado a cada passo do mundo.

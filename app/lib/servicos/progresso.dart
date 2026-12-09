@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Tudo que o jogo guarda no aparelho.
@@ -30,6 +32,27 @@ class Progresso {
 
   /// Dia (aaaammdd) em que abriu o baú grátis do Tesouro.
   int get bauAberto => _prefs.getInt('bauAberto') ?? 0;
+
+  /// Partida em andamento (uma só): número da fase, tempo de jogo e o estado do jogo.
+  ({int fase, double tempo, Map<String, Object?> jogo})? get partidaSalva {
+    final texto = _prefs.getString('partida');
+    if (texto == null) return null;
+    try {
+      final j = jsonDecode(texto) as Map<String, Object?>;
+      return (
+        fase: j['fase']! as int,
+        tempo: (j['tempo']! as num).toDouble(),
+        jogo: j['jogo']! as Map<String, Object?>,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> salvarPartida(int fase, double tempo, Map<String, Object?> jogo) =>
+      _prefs.setString('partida', jsonEncode({'fase': fase, 'tempo': tempo, 'jogo': jogo}));
+
+  Future<void> apagarPartida() => _prefs.remove('partida');
 
   bool get vibrar => _prefs.getBool('vibrar') ?? true;
   Future<void> setVibrar(bool v) => _prefs.setBool('vibrar', v);

@@ -25,6 +25,7 @@ O banner aparece como uma faixa cinza "Anúncio (banner)" nas capturas, para mos
 | `14-inicio-en`, `15-partida-es` | Inglês e espanhol |
 | `16-dica-poderes`, `17-dica-bronze` | Balões de novidade do Leo |
 | `18-auto`, `19-auto-ligado` | Painel do modo automático e a barra com ele ligado |
+| `29-continuar-inicio`, `29-pausa-salva` | Partida salva: botão Continuar no início e o aviso na pausa |
 | `20..28-pequena-*` | Celular pequeno com fonte grande (`28`: três reinos no mapa grande) |
 | `30-tablet-partida`, `31-tablet-inicio`, `32-tablet-lendaria` | Tablet |
 | `40-ouro-rio` | Era do Ouro: outono, rio e pontes |

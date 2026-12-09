@@ -41,6 +41,9 @@ class _InicioTelaState extends State<InicioTela> {
     final p = s.progresso;
     final todas = p.faseLiberada > todasAsFases.length;
     final proxima = faseNumero(min(p.faseLiberada, todasAsFases.length));
+    // Partida pela metade: o botão grande continua ela.
+    final salva = p.partidaSalva;
+    final continuar = salva != null && salva.fase <= todasAsFases.length ? faseNumero(salva.fase) : null;
     return Scaffold(
       body: FundoReino(
         child: SafeArea(
@@ -82,17 +85,25 @@ class _InicioTelaState extends State<InicioTela> {
                                   const Logo(),
                                   SizedBox(height: min(210 * k, c.maxHeight * 0.3), child: const _Cena()),
                                   BotaoGrande(
-                                    texto: t.jogar,
-                                    subtitulo: todas
+                                    key: const ValueKey('jogar'),
+                                    texto: continuar != null ? t.continuarGrande : t.jogar,
+                                    subtitulo: continuar != null
+                                        ? '${t.faseN(continuar.numero)} · ${_relogio(salva!.tempo)}'
+                                        : todas
                                         ? t.todasVencidas
                                         : '${t.faseN(proxima.numero)} · ${nomeDaEra(context, proxima.era)}',
-                                    icone: Icons.play_arrow_rounded,
+                                    icone: continuar != null ? Icons.restore_rounded : Icons.play_arrow_rounded,
                                     altura: 76 * k,
                                     tamanhoTexto: 34 * k,
                                     cores: BotaoGrande.verde,
                                     corTexto: const Color(0xFF053B22),
-                                    onTap: () =>
-                                        _abrir(todas ? MapaTela(servicos: s) : PartidaTela(servicos: s, fase: proxima)),
+                                    onTap: () => _abrir(
+                                      continuar != null
+                                          ? PartidaTela(servicos: s, fase: continuar)
+                                          : todas
+                                          ? MapaTela(servicos: s)
+                                          : PartidaTela(servicos: s, fase: proxima),
+                                    ),
                                   ),
                                   const SizedBox(height: 16),
                                   Row(
@@ -386,4 +397,10 @@ class _Colina extends CustomPainter {
 
   @override
   bool shouldRepaint(_Colina old) => false;
+}
+
+/// Tempo de jogo como 12:05.
+String _relogio(double segundos) {
+  final s = segundos.round();
+  return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
 }

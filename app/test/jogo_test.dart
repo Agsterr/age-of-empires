@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -268,6 +269,38 @@ void main() {
           expect(Mundo.distancia(a.cx, a.cy, b.cx, b.cy), greaterThan(10));
         }
       }
+    });
+  });
+
+  group('salvar e continuar', () {
+    test('o que volta do aparelho é igual ao que foi salvo, e a partida segue até o fim', () {
+      final f = faseNumero(48);
+      final j = f.nova();
+      final piloto = PilotoAutomatico();
+      while (j.mundo.tempo < 200) {
+        piloto.passo(j.mundo, 0.1);
+        j.passo(0.1);
+      }
+      // Passa pelo JSON como no aparelho.
+      final texto = jsonEncode(j.salvar());
+      final volta = Jogo.continuar(f, jsonDecode(texto) as Map<String, Object?>)!;
+      expect(jsonEncode(volta.salvar()), texto);
+      expect(volta.mundo.tempo, closeTo(200, 0.2));
+      expect(volta.mundo.unidades.length, j.mundo.unidades.length);
+      // Casas ocupadas por prédios e fontes continuam bloqueadas.
+      for (final p in volta.mundo.predios.values) {
+        expect(volta.mundo.livre(p.x, p.y), isFalse);
+      }
+      final piloto2 = PilotoAutomatico();
+      while (volta.mundo.fim == Fim.emAndamento && volta.mundo.tempo < 1500) {
+        piloto2.passo(volta.mundo, 0.1);
+        volta.passo(0.1);
+      }
+      expect(volta.mundo.fim, Fim.vitoria);
+    });
+
+    test('salvo estragado não quebra: começa do zero', () {
+      expect(Jogo.continuar(faseNumero(5), {'mundo': 'lixo'}), isNull);
     });
   });
 

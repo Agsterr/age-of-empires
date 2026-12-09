@@ -603,4 +603,13 @@ class TextosEs extends Textos {
   @override
   String get novTresInimigosTexto =>
       'El Reino Morado entró en la guerra. Arrastra el dedo para moverte por el mapa y toca el mapita de la esquina para ir lejos. ¡Derriba los tres Centros del pueblo!';
+
+  @override
+  String get continuarGrande => 'CONTINUAR';
+
+  @override
+  String get partidaRetomada => 'Partida guardada: ¡sigues donde la dejaste!';
+
+  @override
+  String get salvaSozinha => 'La partida se guarda sola: puedes salir y seguir después.';
 }

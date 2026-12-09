@@ -184,5 +184,8 @@
   "novRioTitulo": "River and bridges",
   "novRioTexto": "Nobody crosses the water: everyone goes over the bridges. A tower near a bridge stops many enemies!",
   "novTresInimigosTitulo": "Three kingdoms!",
-  "novTresInimigosTexto": "The Purple Kingdom joined the war. Drag your finger to move around the map and tap the small map in the corner to go far. Destroy all three Town Centers!"
+  "novTresInimigosTexto": "The Purple Kingdom joined the war. Drag your finger to move around the map and tap the small map in the corner to go far. Destroy all three Town Centers!",
+  "continuarGrande": "CONTINUE",
+  "partidaRetomada": "Saved match: picking up where you left off!",
+  "salvaSozinha": "The match saves itself: you can leave and continue later."
 }

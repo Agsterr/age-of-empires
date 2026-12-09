@@ -209,6 +209,160 @@ class Mundo {
     return u;
   }
 
+  // ---------- salvar e continuar ----------
+
+  /// Fotografia do que muda durante a partida (o terreno, rio e pontes vêm da fase).
+  Map<String, Object?> salvar() {
+    Map<String, double> recursos(Map<Recurso, double> m) => {for (final e in m.entries) e.key.name: e.value};
+    Map<String, Object?> lados(Map<Lado, Map<Recurso, double>> m) => {
+      for (final e in m.entries) e.key.name: recursos(e.value),
+    };
+    return {
+      'tempo': tempo,
+      'ondasEnviadas': ondasEnviadas,
+      'proximoId': _proximoId,
+      'baixas': [baixasJogador, baixasInimigo],
+      'estoque': lados(estoque),
+      'coletado': lados(coletado),
+      'pesos': lados(pesos),
+      'lados': [for (final l in this.lados) l.name],
+      'fontes': [
+        for (final f in fontes.values) [f.id, f.tipo.index, f.x, f.y, f.quantidade],
+      ],
+      'predios': [
+        for (final p in predios.values)
+          {
+            'id': p.id,
+            'lado': p.lado.index,
+            'tipo': p.tipo.index,
+            'x': p.x,
+            'y': p.y,
+            'vida': p.vida,
+            'obra': p.obra,
+            'fila': [for (final t in p.fila) t.index],
+            'progressoFila': p.progressoFila,
+            'recarga': p.recarga,
+          },
+      ],
+      'unidades': [
+        for (final u in unidades.values)
+          {
+            'id': u.id,
+            'lado': u.lado.index,
+            'tipo': u.tipo.index,
+            'x': u.x,
+            'y': u.y,
+            'vida': u.vida,
+            'tarefa': u.tarefa.index,
+            'alvo': u.alvo,
+            'destino': [u.destinoX, u.destinoY],
+            'guarda': [u.guardaX, u.guardaY],
+            'oficio': u.oficio?.index,
+            'carga': u.carga?.index,
+            'cargaQtd': u.cargaQtd,
+            'voltando': u.voltando,
+            'recarga': u.recarga,
+            'caminho': [
+              for (final c in u.caminho) ...[c.x, c.y],
+            ],
+            'alvoDoCaminho': u._alvoDoCaminho,
+            'direcao': u.direcao,
+          },
+      ],
+    };
+  }
+
+  /// Põe de volta o que [salvar] guardou. O mundo deve vir da mesma fase (mesmo terreno, rio e pontes).
+  void restaurar(Map<String, Object?> j) {
+    double d(Object? v) => (v as num).toDouble();
+    void recursos(Map<Lado, Map<Recurso, double>> destino, Object? origem) {
+      for (final e in (origem as Map).entries) {
+        final lado = Lado.values.byName(e.key as String);
+        for (final r in (e.value as Map).entries) {
+          destino[lado]![Recurso.values.byName(r.key as String)] = d(r.value);
+        }
+      }
+    }
+
+    tempo = d(j['tempo']);
+    ondasEnviadas = j['ondasEnviadas'] as int;
+    _proximoId = j['proximoId'] as int;
+    final baixas = j['baixas'] as List;
+    baixasJogador = baixas[0] as int;
+    baixasInimigo = baixas[1] as int;
+    recursos(estoque, j['estoque']);
+    recursos(coletado, j['coletado']);
+    recursos(pesos, j['pesos']);
+    lados
+      ..clear()
+      ..addAll([for (final l in j['lados'] as List) Lado.values.byName(l as String)]);
+
+    fontes.clear();
+    predios.clear();
+    unidades.clear();
+    projeteis.clear();
+    _bloqueado.fillRange(0, _bloqueado.length, false);
+    for (final a in agua) {
+      _bloqueado[a.y * largura + a.x] = true;
+    }
+    for (final f in j['fontes'] as List) {
+      final l = f as List;
+      final fonte = Fonte(l[0] as int, TipoFonte.values[l[1] as int], l[2] as int, l[3] as int)..quantidade = d(l[4]);
+      fontes[fonte.id] = fonte;
+      _bloqueado[fonte.y * largura + fonte.x] = true;
+    }
+    for (final o in j['predios'] as List) {
+      final m = o as Map;
+      final p =
+          Predio(
+              m['id'] as int,
+              Lado.values[m['lado'] as int],
+              TipoPredio.values[m['tipo'] as int],
+              m['x'] as int,
+              m['y'] as int,
+            )
+            ..vida = d(m['vida'])
+            ..obra = d(m['obra'])
+            ..progressoFila = d(m['progressoFila'])
+            ..recarga = d(m['recarga']);
+      p.fila.addAll([for (final t in m['fila'] as List) TipoUnidade.values[t as int]]);
+      predios[p.id] = p;
+      for (var i = p.x; i < p.x + p.tamanho; i++) {
+        for (var k = p.y; k < p.y + p.tamanho; k++) {
+          _bloqueado[k * largura + i] = true;
+        }
+      }
+    }
+    for (final o in j['unidades'] as List) {
+      final m = o as Map;
+      final destino = m['destino'] as List, guarda = m['guarda'] as List, caminho = m['caminho'] as List;
+      final u =
+          Unidade(
+              m['id'] as int,
+              Lado.values[m['lado'] as int],
+              TipoUnidade.values[m['tipo'] as int],
+              d(m['x']),
+              d(m['y']),
+            )
+            ..vida = d(m['vida'])
+            ..tarefa = Tarefa.values[m['tarefa'] as int]
+            ..alvo = m['alvo'] as int?
+            ..destinoX = d(destino[0])
+            ..destinoY = d(destino[1])
+            ..guardaX = d(guarda[0])
+            ..guardaY = d(guarda[1])
+            ..oficio = m['oficio'] == null ? null : Recurso.values[m['oficio'] as int]
+            ..carga = m['carga'] == null ? null : Recurso.values[m['carga'] as int]
+            ..cargaQtd = d(m['cargaQtd'])
+            ..voltando = m['voltando'] as bool
+            ..recarga = d(m['recarga'])
+            ..direcao = d(m['direcao'])
+            .._alvoDoCaminho = m['alvoDoCaminho'] as int?;
+      u.caminho = [for (var i = 0; i + 1 < caminho.length; i += 2) Point(caminho[i] as int, caminho[i + 1] as int)];
+      unidades[u.id] = u;
+    }
+  }
+
   // ---------- consultas ----------
 
   bool dentro(int x, int y) => x >= 0 && y >= 0 && x < largura && y < altura;

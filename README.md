@@ -4,7 +4,7 @@ Jogo de estratégia **em tempo real** para Android, em Flutter: aldeões juntam 
 casas, fazendas, quartel e torres, treina guerreiros, arqueiros, cavaleiros e catapultas e derruba o Centro da Vila
 inimigo. Sem turnos: tudo acontece sozinho e você só dá as ordens com toques. 60 fases em 6 eras (Pedra, Bronze,
 Idade Média, Imperial, Ouro e Lendária), mapa grande que se anda arrastando o dedo (com mapinha) nas batalhas contra
-2 ou 3 reinos, rios com pontes, objetivos de derrubar, sobreviver a ondas e juntar recursos, reinos inimigos com 4 níveis de
+2 ou 3 reinos, rios com pontes, partida salva sozinha (dá para sair e continuar depois), objetivos de derrubar, sobreviver a ondas e juntar recursos, reinos inimigos com 4 níveis de
 inteligência, tutorial passo a passo com o Leo (o leão conselheiro, que também dá conselhos com o botão "Fazer"),
 3 idiomas (português, inglês e espanhol) e anúncios (banner, intersticial de 3 em 3 fases e premiados).
 

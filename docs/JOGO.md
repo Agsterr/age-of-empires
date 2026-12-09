@@ -187,6 +187,16 @@ valem. Partida salva à parte (`Progresso.partidaLivre`); "Novo reino" sorteia o
   `Mundo.abordo`). Barco afundado leva quem está dentro. Sem barco, ninguém anda na água e aparece um aviso. Os
   vizinhos também fazem porto e barco quando o mar os separa do jogador.
 - Reinos salvos antes dessas opções continuam com o mapa de antes (grande, campo, sem mar).
+- **Bichos selvagens** (lado `Lado.natureza`, só nos mapas novos): bandos de 2–3 **lobos** (55 de vida, ataque 5,
+  rápidos) e **ursos** (170 de vida, ataque 13; mais no gelo, nenhum no deserto) vivem longe das vilas, passeiam e
+  atacam quem chega perto (de qualquer reino). Caçados dão comida: lobo 40, urso 110 (`carneDo`). A cada 150 s
+  (`Jogo.voltaDosBichos`), se sobrou pouco bicho, chega um bando novo (`Mundo.soltarBando`).
+- **Florestas cheias:** bosques grandes (26–39 árvores) e pequenos pelo mapa todo (metade no deserto).
+- **O mapa não fica vazio:** sem nenhum Centro inimigo, 90 s depois (`Jogo.esperaPorReinoNovo`) cada vizinho volta
+  como **reino novo** no lugar livre mais longe do jogador (`Mundo.novoReino`: Centro, aldeões, guardas e recursos
+  da era), em paz ou em guerra como no começo. Aviso na tela.
+- Depois de tomar um Centro, os soldados que o atacavam se espalham em volta dele (`_lugarDeGuarda`) em vez de ficar
+  embolados, e ninguém continua atacando o que já é seu.
 - **Recursos no começo** (`ModoLivre.riqueza`): Poucos (metade), Normal ou Muitos (5 vezes). Salvos antigos ficam Normal.
 
 ## Objetivos

@@ -652,6 +652,30 @@ void main() {
       expect(copia.predios[casa.id]!.lado, Lado.jogador);
     });
 
+    test('depois de conquistar, os soldados se espalham em volta e ninguém bate no que agora é seu', () {
+      final m = mundoSimples(objetivo: Objetivo.livre);
+      final c = m.centroDe(Lado.vermelho)!..vida = 30;
+      final ids = [
+        for (var i = 0; i < 10; i++) m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, 6.5 + i * 0.6, 8.5).id,
+      ];
+      m.atacarCom(Lado.jogador, Estrategia.centro, ids: ids);
+      for (var t = 0.0; t < 40 && c.lado != Lado.jogador; t += 0.1) {
+        m.passo(0.1);
+      }
+      expect(c.lado, Lado.jogador);
+      rodar(m, 12);
+      expect(m.predios[c.id]!.vida, greaterThan(0), reason: 'ninguém derruba o Centro conquistado');
+      final us = [for (final id in ids) m.unidades[id]!];
+      expect(us.every((u) => u.tarefa != Tarefa.atacar), isTrue);
+      var juntos = 0;
+      for (var i = 0; i < us.length; i++) {
+        for (var j = i + 1; j < us.length; j++) {
+          if (sqrt(pow(us[i].x - us[j].x, 2) + pow(us[i].y - us[j].y, 2)) < 0.45) juntos++;
+        }
+      }
+      expect(juntos, lessThanOrEqualTo(2), reason: 'espalhados, não embolados');
+    });
+
     test('na campanha, conquistar o Centro inimigo também vence a fase', () {
       final m = mundoSimples();
       final c = m.centroDe(Lado.vermelho)!..vida = 1;
@@ -1068,6 +1092,72 @@ void main() {
         j.passo(0.1);
       }
       expect(j.inimigos.single.emGuerra, isTrue);
+    });
+
+    test('modo livre nunca acaba: sem vizinhos de pé, chegam reinos novos (e isso fica salvo)', () {
+      const modo = ModoLivre(vizinhos: 2, semente: 9, tamanho: 1);
+      final j = modo.fase.nova();
+      final m = j.mundo;
+      for (final l in [Lado.vermelho, Lado.laranja]) {
+        final c = m.centroDe(l)!..vida = 1;
+        final g = m.porUnidade(Lado.jogador, TipoUnidade.catapulta, c.cx, c.cy + 4);
+        m.mandar([g.id], c.id);
+      }
+      for (var t = 0.0; t < 30; t += 0.1) {
+        j.passo(0.1);
+      }
+      expect(m.centroDe(Lado.vermelho), isNull);
+      expect(m.centroDe(Lado.laranja), isNull);
+      expect(m.reinoNovoEm, isNotNull);
+      final salvo = jsonDecode(jsonEncode(j.salvar())) as Map<String, Object?>;
+      expect(Jogo.continuar(modo.fase, salvo)!.mundo.reinoNovoEm, m.reinoNovoEm);
+      for (var t = 0.0; t < Jogo.esperaPorReinoNovo + 5; t += 0.1) {
+        j.passo(0.1);
+      }
+      final novos = [m.centroDe(Lado.vermelho), m.centroDe(Lado.laranja)];
+      expect(novos.every((c) => c != null), isTrue);
+      final casa = m.centroDe(Lado.jogador)!;
+      expect(novos.every((c) => c!.distancia(casa.cx, casa.cy) >= 12), isTrue);
+      expect(m.aldeoesDe(Lado.vermelho), isNotEmpty);
+      expect(m.emPaz, containsAll([Lado.vermelho, Lado.laranja]));
+      for (var t = 0.0; t < 60; t += 0.1) {
+        j.passo(0.1);
+      }
+      expect(m.aldeoesDe(Lado.vermelho).length, greaterThanOrEqualTo(3), reason: 'o reino novo vive e cresce');
+    });
+
+    test('bichos: atacam quem chega perto, caçados dão comida, e voltam com o tempo', () {
+      const modo = ModoLivre(vizinhos: 0, semente: 31, tamanho: 1, cenario: Cenario.gelo);
+      final j = modo.fase.nova();
+      final m = j.mundo;
+      expect(m.unidadesDe(Lado.natureza).any((u) => u.tipo == TipoUnidade.urso), isTrue);
+      expect(m.unidadesDe(Lado.natureza).any((u) => u.tipo == TipoUnidade.lobo), isTrue);
+      expect(m.fontes.values.where((f) => f.tipo == TipoFonte.arvore).length, greaterThan(250), reason: 'muita árvore');
+      final lobo = m.unidadesDe(Lado.natureza).firstWhere((u) => u.tipo == TipoUnidade.lobo);
+      final aldeao = m.porUnidade(Lado.jogador, TipoUnidade.aldeao, lobo.x + 1.5, lobo.y);
+      final vida = aldeao.vida;
+      for (var t = 0.0; t < 3; t += 0.1) {
+        j.passo(0.1);
+      }
+      expect(aldeao.vida, lessThan(vida), reason: 'o lobo atacou');
+      final comida = m.recurso(Lado.jogador, Recurso.comida);
+      final caca = [
+        for (var i = 0; i < 4; i++) m.porUnidade(Lado.jogador, TipoUnidade.cavaleiro, lobo.x - 1, lobo.y + i * 0.5),
+      ];
+      m.mandar(caca.map((u) => u.id), lobo.id);
+      for (var t = 0.0; t < 20 && m.unidades.containsKey(lobo.id); t += 0.1) {
+        j.passo(0.1);
+      }
+      expect(m.unidades.containsKey(lobo.id), isFalse);
+      expect(m.recurso(Lado.jogador, Recurso.comida), greaterThanOrEqualTo(comida + carneDo[TipoUnidade.lobo]!));
+      // Sem bicho nenhum, um bando volta.
+      for (final u in m.unidadesDe(Lado.natureza).toList()) {
+        m.unidades.remove(u.id);
+      }
+      for (var t = 0.0; t < Jogo.voltaDosBichos + 1; t += 0.1) {
+        j.passo(0.1);
+      }
+      expect(m.unidadesDe(Lado.natureza), isNotEmpty);
     });
 
     test('salva e continua com o mesmo mapa', () {

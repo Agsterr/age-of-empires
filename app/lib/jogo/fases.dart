@@ -41,9 +41,13 @@ enum Novidade {
 
 /// Partida pronta para jogar: o mundo e os cérebros dos inimigos.
 class Jogo {
-  Jogo(this.mundo, this.inimigos);
+  Jogo(this.mundo, this.inimigos, {this.livre});
   final Mundo mundo;
   final List<Comandante> inimigos;
+
+  /// Modo livre: quando todos os vizinhos caem, depois de [esperaPorReinoNovo] chegam reinos novos (nunca acaba).
+  final ModoLivre? livre;
+  static const esperaPorReinoNovo = 90.0;
 
   /// Partida em andamento, para guardar no aparelho e continuar depois.
   Map<String, Object?> salvar() => {
@@ -73,6 +77,34 @@ class Jogo {
       c.passo(mundo, dt);
     }
     mundo.passo(dt);
+    _reinosNovos();
+    _bichos(dt);
+  }
+
+  /// Modo livre em mapa novo: a cada [voltaDosBichos] s, se sobrou pouco bicho, chega outro bando.
+  static const voltaDosBichos = 150.0;
+
+  void _bichos(double dt) {
+    final l = livre, m = mundo;
+    if (l == null || (l.tamanho == 0 && l.cenario == Cenario.campo && !l.mar)) return;
+    if ((m.tempo / voltaDosBichos).floor() == ((m.tempo - dt) / voltaDosBichos).floor()) return;
+    final bichos = m.unidadesDe(Lado.natureza).length;
+    if (bichos < m.largura * m.altura ~/ 250) m.soltarBando();
+  }
+
+  void _reinosNovos() {
+    final l = livre, m = mundo;
+    if (l == null || l.vizinhos == 0 || inimigos.isEmpty) return;
+    if (m.predios.values.any((p) => p.lado.inimigo && p.tipo == TipoPredio.centro)) {
+      m.reinoNovoEm = null;
+      return;
+    }
+    final quando = m.reinoNovoEm ??= m.tempo + esperaPorReinoNovo;
+    if (m.tempo < quando) return;
+    m.reinoNovoEm = null;
+    for (final c in inimigos) {
+      m.novoReino(c.lado, era: l.era.index, emGuerra: l.guerra);
+    }
   }
 }
 
@@ -540,14 +572,28 @@ void _espalhar(
       }
     }
   }
-  for (var i = 0; i < area ~/ (deserto ? 120 : 90); i++) {
-    monte(TipoFonte.arvore, 4 + sorte.nextInt(5), raio: 1.6);
+  // Florestas grandes e muitos bosques pequenos (no deserto bem menos).
+  for (var i = 0; i < area ~/ (deserto ? 600 : 170); i++) {
+    monte(TipoFonte.arvore, 26 + sorte.nextInt(14), raio: 3.4);
+  }
+  for (var i = 0; i < area ~/ (deserto ? 80 : 30); i++) {
+    monte(TipoFonte.arvore, 5 + sorte.nextInt(6), raio: 1.8);
   }
   for (var i = 0; i < area ~/ (deserto ? 220 : 380); i++) {
     monte(TipoFonte.mina, 3);
   }
   for (var i = 0; i < area ~/ (gelo ? 600 : 320); i++) {
     monte(TipoFonte.frutas, 4);
+  }
+  // Bichos: bandos de lobos e alguns ursos (mais no gelo; no deserto só lobos), longe das vilas.
+  for (var i = 0; i < area ~/ 380; i++) {
+    final c = ponto();
+    if (!bases.every((b) => (b.x + 1 - c.x).abs() + (b.y + 1 - c.y).abs() > 15) || !m.livre(c.x, c.y)) continue;
+    if (!deserto && sorte.nextDouble() < (gelo ? 0.5 : 0.25)) {
+      m.porBando(TipoUnidade.urso, 1, c.x + 0.5, c.y + 0.5);
+    } else {
+      m.porBando(TipoUnidade.lobo, 2 + sorte.nextInt(2), c.x + 0.5, c.y + 0.5);
+    }
   }
 }
 
@@ -774,7 +820,7 @@ Jogo _montar(Fase f, int ajuste) {
   }
 
   // Quem chega pelas ondas não tem base: o vermelho existe só como "lado".
-  return Jogo(m, comandantes);
+  return Jogo(m, comandantes, livre: f.livre);
 }
 
 /// Piloto automático: o Conselheiro joga pelo jogador (testes e demonstração).

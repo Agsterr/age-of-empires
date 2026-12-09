@@ -915,6 +915,21 @@ class TextosPt extends Textos {
   String get livreEra => 'Era';
 
   @override
+  String get lobo => 'Lobo';
+
+  @override
+  String get descLobo => 'Anda em bando e ataca quem chega perto. Caçado, dá comida.';
+
+  @override
+  String get urso => 'Urso';
+
+  @override
+  String get descUrso => 'Forte e bravo. Caçado, dá bastante comida.';
+
+  @override
+  String get reinoNovo => 'Um reino novo chegou ao mapa! Procure no mapinha.';
+
+  @override
   String get precisaBarco => 'Para atravessar o mar, construa um Porto na margem e faça um barco.';
 
   @override

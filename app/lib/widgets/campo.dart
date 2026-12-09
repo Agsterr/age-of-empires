@@ -206,7 +206,7 @@ class _Pintor extends CustomPainter {
       coisas.add((
         u.y + 0.3,
         () {
-          pintarUnidade(canvas, d.tela(u.x, u.y), t, u, agora);
+          pintarUnidade(canvas, d.tela(u.x, u.y), t, u, agora, cenario: m.cenario);
           if (u.barco) _passageiros(canvas, d.tela(u.x, u.y), t, u, m.aBordo(u), agora);
         },
       ));
@@ -660,7 +660,8 @@ void pintarArvore(Canvas canvas, Offset base, double t, Era era, int semente, {C
 }
 
 /// Aldeão ou soldado em [p] (pés), com [t] = tamanho de uma casa.
-void pintarUnidade(Canvas canvas, Offset p, double t, Unidade u, double agora) {
+void pintarUnidade(Canvas canvas, Offset p, double t, Unidade u, double agora, {Cenario cenario = Cenario.campo}) {
+  if (u.bicho) return _pintarBicho(canvas, p, t, u, agora, cenario);
   final cor = u.lado.cor;
   final andando = !u.trabalhando && u.tarefa != Tarefa.parado;
   final pulo = andando ? (sin(agora * 14 + u.id) * t * 0.05).abs() : 0.0;
@@ -821,9 +822,67 @@ void pintarUnidade(Canvas canvas, Offset p, double t, Unidade u, double agora) {
           ..strokeWidth = max(1.5, k * 0.06)
           ..strokeCap = StrokeCap.round,
       );
-    case TipoUnidade.catapulta || TipoUnidade.barco:
+    case TipoUnidade.catapulta || TipoUnidade.barco || TipoUnidade.lobo || TipoUnidade.urso:
       break;
   }
+}
+
+/// Lobo (cinza; cor de areia no deserto) e urso (marrom; branco no gelo), de quatro patas, andando.
+void _pintarBicho(Canvas canvas, Offset p, double t, Unidade u, double agora, Cenario cenario) {
+  final urso = u.tipo == TipoUnidade.urso;
+  final k = t * (urso ? 1.5 : 1.15);
+  final s = u.direcao;
+  final andando = u.tarefa != Tarefa.parado;
+  final pelo = Paint()
+    ..color = urso
+        ? (cenario == Cenario.gelo ? const Color(0xFFF4F7FB) : const Color(0xFF7A4E2D))
+        : (cenario == Cenario.deserto ? const Color(0xFFC9A26B) : const Color(0xFF8E96A3));
+  final escuro = Paint()..color = Color.lerp(pelo.color, Colors.black, 0.35)!;
+  final contorno = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = max(1, k * 0.04)
+    ..color = const Color(0x99000000);
+  canvas.drawOval(
+    Rect.fromCenter(center: p.translate(0, k * 0.05), width: k * 0.8, height: k * 0.18),
+    Paint()..color = const Color(0x44000000),
+  );
+  // Patas.
+  final passo = andando ? sin(agora * 12 + u.id) * k * 0.07 : 0.0;
+  final pata = Paint()
+    ..color = escuro.color
+    ..strokeWidth = k * (urso ? 0.11 : 0.07)
+    ..strokeCap = StrokeCap.round;
+  for (final (dx, f) in [(-0.24, 1.0), (-0.12, -1.0), (0.14, -1.0), (0.26, 1.0)]) {
+    canvas.drawLine(p.translate(s * dx * k + passo * f, -k * 0.22), p.translate(s * dx * k - passo * f, 0), pata);
+  }
+  // Corpo e rabo.
+  final corpo = Rect.fromCenter(center: p.translate(0, -k * 0.3), width: k * 0.72, height: k * (urso ? 0.38 : 0.28));
+  if (!urso) {
+    canvas.drawLine(
+      p.translate(-s * k * 0.34, -k * 0.32),
+      p.translate(-s * k * 0.52, -k * 0.42),
+      Paint()
+        ..color = pelo.color
+        ..strokeWidth = k * 0.09
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+  canvas.drawOval(corpo, pelo);
+  canvas.drawOval(corpo, contorno);
+  // Cabeça com orelhas e focinho.
+  final cabeca = p.translate(s * k * 0.36, -k * (urso ? 0.44 : 0.42));
+  final r = k * (urso ? 0.17 : 0.13);
+  for (final dx in [-0.5, 0.5]) {
+    canvas.drawCircle(cabeca.translate(dx * r, -r * 0.9), r * 0.42, urso ? pelo : escuro);
+  }
+  canvas.drawCircle(cabeca, r, pelo);
+  canvas.drawCircle(cabeca, r, contorno);
+  canvas.drawOval(
+    Rect.fromCenter(center: cabeca.translate(s * r * 0.8, r * 0.25), width: r * 1.1, height: r * 0.7),
+    pelo,
+  );
+  canvas.drawCircle(cabeca.translate(s * r * 1.3, r * 0.2), r * 0.18, Paint()..color = const Color(0xFF2A1A0A));
+  canvas.drawCircle(cabeca.translate(s * r * 0.35, -r * 0.2), r * 0.15, Paint()..color = const Color(0xFF2A1A0A));
 }
 
 /// Cabecinhas de quem vai no barco e quantos são.

@@ -915,6 +915,21 @@ class TextosEn extends Textos {
   String get livreEra => 'Age';
 
   @override
+  String get lobo => 'Wolf';
+
+  @override
+  String get descLobo => 'Runs in packs and attacks anyone nearby. Hunt it for food.';
+
+  @override
+  String get urso => 'Bear';
+
+  @override
+  String get descUrso => 'Strong and fierce. Hunt it for lots of food.';
+
+  @override
+  String get reinoNovo => 'A new kingdom has arrived! Look for it on the minimap.';
+
+  @override
   String get precisaBarco => 'To cross the sea, build a Harbor on the shore and make a boat.';
 
   @override

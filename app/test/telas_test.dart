@@ -429,6 +429,23 @@ void main() {
       await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 150), '73-gelo');
     });
 
+    testWidgets('bichos: lobos e urso na floresta', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = const ModoLivre(vizinhos: 1, era: Era.medieval, semente: 31, tamanho: 1, cenario: Cenario.campo).fase;
+      final j = jogoDeExemplo(f, segundos: 60);
+      final m = j.mundo;
+      final casa = m.centroDe(Lado.jogador)!;
+      // Um bando de lobos e um urso chegando na beira da vila, e um caçador indo atrás.
+      m.porBando(TipoUnidade.lobo, 3, casa.cx + 4, casa.cy - 5);
+      m.porBando(TipoUnidade.urso, 1, casa.cx - 4, casa.cy - 4);
+      final estado = await abrirPartida(tester, s, f, j, '', ms: 300);
+      estado.olharPara(casa.cx, casa.cy - 3);
+      estado.avancar(1.5);
+      await esperar(tester, 400);
+      await capturar(tester, '75-bichos');
+    });
+
     testWidgets('mar: exército atravessando de barco', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);

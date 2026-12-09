@@ -1797,6 +1797,36 @@ abstract class Textos {
   /// **'Era'**
   String get livreEra;
 
+  /// No description provided for @lobo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lobo'**
+  String get lobo;
+
+  /// No description provided for @descLobo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Anda em bando e ataca quem chega perto. Caçado, dá comida.'**
+  String get descLobo;
+
+  /// No description provided for @urso.
+  ///
+  /// In pt, this message translates to:
+  /// **'Urso'**
+  String get urso;
+
+  /// No description provided for @descUrso.
+  ///
+  /// In pt, this message translates to:
+  /// **'Forte e bravo. Caçado, dá bastante comida.'**
+  String get descUrso;
+
+  /// No description provided for @reinoNovo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Um reino novo chegou ao mapa! Procure no mapinha.'**
+  String get reinoNovo;
+
   /// No description provided for @precisaBarco.
   ///
   /// In pt, this message translates to:

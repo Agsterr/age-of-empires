@@ -916,6 +916,21 @@ class TextosEs extends Textos {
   String get livreEra => 'Era';
 
   @override
+  String get lobo => 'Lobo';
+
+  @override
+  String get descLobo => 'Anda en manada y ataca a quien se acerca. Cazado, da comida.';
+
+  @override
+  String get urso => 'Oso';
+
+  @override
+  String get descUrso => 'Fuerte y bravo. Cazado, da mucha comida.';
+
+  @override
+  String get reinoNovo => '¡Un reino nuevo llegó al mapa! Búscalo en el minimapa.';
+
+  @override
   String get precisaBarco => 'Para cruzar el mar, construye un Puerto en la orilla y haz un barco.';
 
   @override

@@ -47,6 +47,7 @@ O banner aparece como uma faixa cinza "Anúncio (banner)" nas capturas, para mos
 | `71-conquista` | Reino vermelho conquistado: a vila fica azul e aparece o aviso |
 | `72-deserto`, `73-gelo` | Cenários do modo livre: deserto (palmeiras, cactos, oásis) e gelo (pinheiros, lagos) |
 | `74-mar-barco` | Mar no meio do mapa, portos dos dois lados e um barco levando 6 soldados |
+| `75-bichos` | Floresta cheia no modo livre, urso e bando de lobos atacando a vila |
 | `56-pequena-livre-cenario` | Escolha de cenário, mar e tamanho do mapa na tela pequena |
 | `58-tablet-livre`, `59-tablet-livre-partida` | Modo livre no tablet: escolha e partida com 3 vizinhos em guerra |
 

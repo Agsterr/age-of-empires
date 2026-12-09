@@ -37,6 +37,8 @@ String nomeDaUnidade(Textos t, TipoUnidade u) => switch (u) {
   TipoUnidade.cavaleiro => t.cavaleiro,
   TipoUnidade.catapulta => t.catapulta,
   TipoUnidade.barco => t.barco,
+  TipoUnidade.lobo => t.lobo,
+  TipoUnidade.urso => t.urso,
 };
 
 String descricaoDaUnidade(Textos t, TipoUnidade u) => switch (u) {
@@ -46,6 +48,8 @@ String descricaoDaUnidade(Textos t, TipoUnidade u) => switch (u) {
   TipoUnidade.cavaleiro => t.descCavaleiro,
   TipoUnidade.catapulta => t.descCatapulta,
   TipoUnidade.barco => t.descBarco,
+  TipoUnidade.lobo => t.descLobo,
+  TipoUnidade.urso => t.descUrso,
 };
 
 String nomeDoPredio(Textos t, TipoPredio p) => switch (p) {

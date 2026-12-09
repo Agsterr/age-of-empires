@@ -26,6 +26,7 @@ extension CoresDoLado on Lado {
     Lado.vermelho => const Color(0xFFFF3D5A),
     Lado.laranja => const Color(0xFFFF9F1C),
     Lado.roxo => const Color(0xFF8E44EC),
+    Lado.natureza => const Color(0xFF8A6A4A),
   };
 
   Color get corClara => switch (this) {
@@ -33,6 +34,7 @@ extension CoresDoLado on Lado {
     Lado.vermelho => const Color(0xFFFF9AAA),
     Lado.laranja => const Color(0xFFFFD27A),
     Lado.roxo => const Color(0xFFCDA8FF),
+    Lado.natureza => const Color(0xFFC9B39A),
   };
 
   Color get corEscura => Color.lerp(cor, Colors.black, 0.45)!;

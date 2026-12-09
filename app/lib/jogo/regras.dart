@@ -5,7 +5,10 @@ enum Lado {
   jogador,
   vermelho,
   laranja,
-  roxo;
+  roxo,
+
+  /// Bichos do mato (modo livre): atacam quem chega perto, de qualquer reino.
+  natureza;
 
   bool get inimigo => this != Lado.jogador;
 }
@@ -36,7 +39,14 @@ enum TipoUnidade {
 
   /// Barco: anda só na água e leva até [lugaresNoBarco] pessoas para o outro lado do mar (não briga).
   barco,
+
+  /// Lobo (anda em bando) e urso: bichos do mato. Atacam quem chega perto; caçados dão comida ([carneDo]).
+  lobo,
+  urso,
 }
+
+/// Comida que cada bicho caçado dá.
+const carneDo = {TipoUnidade.lobo: 40, TipoUnidade.urso: 110};
 
 /// Quantos cabem num barco.
 const lugaresNoBarco = 10;
@@ -253,6 +263,24 @@ const Map<TipoUnidade, DadosUnidade> dadosDaUnidade = {
     custo: Custo(madeira: 120, ouro: 80),
     tempo: 12,
     contraPredio: 4,
+  ),
+  TipoUnidade.lobo: DadosUnidade(
+    vida: 55,
+    ataque: 5,
+    alcance: 1,
+    recarga: 1,
+    velocidade: 1.9,
+    custo: Custo(),
+    tempo: 1,
+  ),
+  TipoUnidade.urso: DadosUnidade(
+    vida: 170,
+    ataque: 13,
+    alcance: 1,
+    recarga: 1.5,
+    velocidade: 1.25,
+    custo: Custo(),
+    tempo: 1,
   ),
   TipoUnidade.barco: DadosUnidade(
     vida: 240,

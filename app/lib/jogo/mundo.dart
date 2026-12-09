@@ -159,6 +159,7 @@ class Unidade {
   double get vidaMaxima => dados.vida * (1 + bonusVida);
   bool get aldeao => tipo == TipoUnidade.aldeao;
   bool get barco => tipo == TipoUnidade.barco;
+  bool get bicho => lado == Lado.natureza;
   bool get soldado => !aldeao && !barco;
 }
 
@@ -521,6 +522,7 @@ class Mundo {
   /// Quem briga com quem: com o jogador, só se não estiverem em paz; os reinos entre si, só fora do modo livre.
   bool hostis(Lado a, Lado b) {
     if (a == b) return false;
+    if (a == Lado.natureza || b == Lado.natureza) return true;
     if (a != Lado.jogador && b != Lado.jogador) return !vizinhosAliados;
     return !emPaz.contains(a == Lado.jogador ? b : a);
   }
@@ -621,7 +623,8 @@ class Mundo {
       var encosta = false;
       for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
         final nx = a.x + dx, ny = a.y + dy;
-        if (dentro(nx, ny) && mapa[ny * largura + nx] == ilha) encosta = true;
+        // A margem precisa de chão livre (sem árvore nem prédio) para a gente chegar até o barco.
+        if (dentro(nx, ny) && mapa[ny * largura + nx] == ilha && livre(nx, ny)) encosta = true;
       }
       if (!encosta) continue;
       final dd = _dist(a.x + 0.5, a.y + 0.5, x, y);
@@ -736,6 +739,7 @@ class Mundo {
       'saqueado': {for (final e in saqueado.entries) e.key.name: e.value},
       'emPaz': [for (final l in emPaz) l.name],
       'formacao': ?formacao?.name,
+      'reinoNovo': ?reinoNovoEm,
       'fogos': [
         for (final f in fogos) [f.x, f.y, f.lado.index, f.ate],
       ],
@@ -826,6 +830,7 @@ class Mundo {
     baixasInimigo = baixas[1] as int;
     final f = j['formacao'] as String?;
     formacao = f == null ? null : Formacao.values.byName(f);
+    reinoNovoEm = (j['reinoNovo'] as num?)?.toDouble();
     emPaz
       ..clear()
       ..addAll([for (final l in (j['emPaz'] as List?) ?? const []) Lado.values.byName(l as String)]);
@@ -1871,7 +1876,9 @@ class Mundo {
     switch (u.tarefa) {
       case Tarefa.parado:
         u.trabalhando = false;
-        if (u.soldado) {
+        if (u.bicho) {
+          if (!_vigiar(u, dt, longe: false) && sorte.nextDouble() < dt * 0.08) _passear(u);
+        } else if (u.soldado) {
           if (_vigiar(u, dt, longe: false)) {
             u.ocioso = 0;
           } else {
@@ -1903,6 +1910,50 @@ class Mundo {
         _passoEmbarque(u, dt);
       case Tarefa.buscar || Tarefa.levar:
         _passoBarco(u, dt);
+    }
+  }
+
+  // ---------- bichos ----------
+
+  /// Bicho parado dá uma voltinha perto da toca.
+  void _passear(Unidade u) {
+    final a = sorte.nextDouble() * 2 * pi, r = 0.8 + sorte.nextDouble() * 2.2;
+    final x = (u.guardaX + cos(a) * r).clamp(0.5, largura - 0.5), y = (u.guardaY + sin(a) * r).clamp(0.5, altura - 0.5);
+    if (!livre(x.floor(), y.floor())) return;
+    u
+      ..tarefa = Tarefa.mover
+      ..destinoX = x
+      ..destinoY = y;
+    _rota(u, x, y);
+    // Passear não muda a toca.
+    u
+      ..guardaX = u.guardaX
+      ..guardaY = u.guardaY;
+  }
+
+  /// Um bando novo num lugar livre longe de qualquer vila (os bichos voltam com o tempo no modo livre).
+  bool soltarBando() {
+    for (var tenta = 0; tenta < 30; tenta++) {
+      final x = 1 + sorte.nextInt(largura - 2), y = 1 + sorte.nextInt(altura - 2);
+      if (!livre(x, y)) continue;
+      if (predios.values.any((p) => p.distancia(x + 0.5, y + 0.5) < 15)) continue;
+      if (cenario != Cenario.deserto && sorte.nextDouble() < (cenario == Cenario.gelo ? 0.5 : 0.25)) {
+        porBando(TipoUnidade.urso, 1, x + 0.5, y + 0.5);
+      } else {
+        porBando(TipoUnidade.lobo, 2 + sorte.nextInt(2), x + 0.5, y + 0.5);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  /// Bando de bichos numa toca em (x, y).
+  void porBando(TipoUnidade tipo, int n, double x, double y) {
+    for (var i = 0; i < n; i++) {
+      final b = porUnidade(Lado.natureza, tipo, x + (i % 2) * 0.7, y + (i ~/ 2) * 0.7);
+      b
+        ..guardaX = x
+        ..guardaY = y;
     }
   }
 
@@ -1975,6 +2026,64 @@ class Mundo {
 
   /// Quando o jogador mandou alguém atravessar o mar sem ter barco (para o aviso).
   double? faltouBarco;
+
+  // ---------- reinos novos (modo livre) ----------
+
+  /// Quando chega um reino novo (modo livre, depois que todos os vizinhos caíram).
+  double? reinoNovoEm;
+
+  /// Quando o último reino novo chegou (para o aviso).
+  double? chegouReino;
+
+  /// Um reino novo se instala no lugar livre mais longe do jogador: Centro, aldeões, alguns guardas e recursos.
+  /// Devolve false se não houver lugar.
+  bool novoReino(Lado l, {required int era, required bool emGuerra}) {
+    Point<int>? melhor;
+    var nota = -double.infinity;
+    final meus = prediosDe(Lado.jogador).toList();
+    for (var x = 3; x < largura - 6; x += 2) {
+      for (var y = 3; y < altura - 6; y += 2) {
+        // Espaço para a vila: 7x7 livres em volta do Centro (3x3).
+        var cabe = true;
+        for (var i = x - 2; i <= x + 4 && cabe; i++) {
+          for (var j = y - 2; j <= y + 4 && cabe; j++) {
+            if (!livre(i, j)) cabe = false;
+          }
+        }
+        if (!cabe) continue;
+        final longe = meus.isEmpty ? 50.0 : meus.map((p) => p.distancia(x + 1.5, y + 1.5)).reduce(min);
+        if (longe < 12) continue;
+        final n = longe + sorte.nextDouble() * 6;
+        if (n > nota) {
+          nota = n;
+          melhor = Point(x, y);
+        }
+      }
+    }
+    if (melhor == null) return false;
+    final c = porPredio(l, TipoPredio.centro, melhor.x, melhor.y);
+    estoque[l] = {Recurso.comida: 200.0 + era * 60, Recurso.madeira: 200.0 + era * 60, Recurso.ouro: 80.0 + era * 50};
+    for (var i = 0; i < 3 + era; i++) {
+      final a = porUnidade(l, TipoUnidade.aldeao, c.cx - 1 + i % 4 * 0.8, c.y + c.tamanho + 0.6 + i ~/ 4 * 0.7);
+      _trabalhoNovo(a);
+    }
+    for (var i = 0; i < 1 + era; i++) {
+      final tipo = i.isEven ? TipoUnidade.guerreiro : TipoUnidade.arqueiro;
+      final g = porUnidade(l, tipo, c.cx - 1.5 + i * 0.8, c.y - 0.6);
+      g
+        ..guardaX = g.x
+        ..guardaY = g.y;
+    }
+    if (emGuerra) {
+      emPaz.remove(l);
+    } else {
+      emPaz.add(l);
+    }
+    if (!lados.contains(l)) lados.add(l);
+    chegouReino = tempo;
+    _refazerTodosOsCaminhos();
+    return true;
+  }
 
   void _passoEmbarque(Unidade u, double dt) {
     final b = unidades[u.alvo];
@@ -2130,6 +2239,13 @@ class Mundo {
       _depoisDaBriga(u);
       return;
     }
+    // O alvo deixou de ser inimigo (reino conquistado, paz): para de bater.
+    final dono = alvo is Unidade ? alvo.lado : (alvo as Predio).lado;
+    if (dono == u.lado) {
+      u.alvo = null;
+      _depoisDaBriga(u);
+      return;
+    }
     // Soldado que foi longe demais atrás de alguém desiste (a não ser que esteja atacando a base).
     if (u.soldado && !u.voltando && alvo is Unidade && _dist(u.x, u.y, u.guardaX, u.guardaY) > 10) {
       _depoisDaBriga(u);
@@ -2234,6 +2350,14 @@ class Mundo {
         ..voltando = false;
       _rota(u, u.destinoX, u.destinoY);
     } else {
+      // Longe do ponto de guarda (a briga foi lá na frente): fica de guarda por ali mesmo, cada um no seu lugar,
+      // em vez de todos voltarem para o mesmo ponto e ficarem embolados.
+      if (_dist(u.x, u.y, u.guardaX, u.guardaY) > 8) {
+        final (gx, gy) = _lugarDeGuarda(u.x, u.y, u.id);
+        u
+          ..guardaX = gx
+          ..guardaY = gy;
+      }
       u.tarefa = Tarefa.mover;
       u
         ..destinoX = u.guardaX
@@ -2241,6 +2365,16 @@ class Mundo {
       _rota(u, u.guardaX, u.guardaY);
     }
     u._procurar = 0;
+  }
+
+  /// Um lugar livre perto de (x, y), diferente para cada soldado (espalhados num círculo).
+  (double, double) _lugarDeGuarda(double x, double y, int id) {
+    for (var tenta = 0; tenta < 6; tenta++) {
+      final a = (id * 2.399 + tenta * 1.1) % (2 * pi), r = 1.2 + (id % 5) * 0.45 + tenta * 0.4;
+      final gx = (x + cos(a) * r).clamp(0.5, largura - 0.5), gy = (y + sin(a) * r).clamp(0.5, altura - 0.5);
+      if (livre(gx.floor(), gy.floor())) return (gx, gy);
+    }
+    return (x, y);
   }
 
   /// Onde o aldeão entrega a carga: o Centro ou, se estiver mais perto, a madeireira (madeira) ou a mina (ouro).
@@ -2407,6 +2541,15 @@ class Mundo {
     if (quem != null) _ganharXp(quem, alvo.vida <= 0 ? 1.15 : 0.15);
     if (alvo.vida <= 0) {
       unidades.remove(alvo.id);
+      // Bicho caçado vira comida para quem o derrubou.
+      final carne = carneDo[alvo.tipo];
+      if (carne != null && de != Lado.natureza) {
+        if (de == Lado.jogador) {
+          _saquear(alvo.x, alvo.y, {Recurso.comida: carne});
+        } else {
+          estoque[de]![Recurso.comida] = recurso(de, Recurso.comida) + carne;
+        }
+      }
       // Barco afundado: quem estava dentro vai junto.
       if (alvo.barco) abordo.removeWhere((_, u) => u.barcoId == alvo.id);
       // Aldeão inimigo derrubado: a carga dele é sua.
@@ -2578,9 +2721,25 @@ class Mundo {
         ..caminho = []
         ..guardaX = u.x
         ..guardaY = u.y;
+      if (u.aldeao && unidades.containsKey(u.id)) _trabalhoNovo(u);
     }
     emPaz.remove(l);
     baixasInimigo++;
+    // Os aldeões da vila voltam ao trabalho; os soldados que atacavam o Centro se espalham em volta dele.
+    final cercando = unidadesDe(Lado.jogador).where((u) => u.soldado && u.alvo == centro.id).toList();
+    for (final (i, u) in cercando.indexed) {
+      final a = i * 2 * pi / max(1, min(cercando.length, 10)), r = 3.0 + (i ~/ 10) * 1.1;
+      final (gx, gy) = _lugarDeGuarda(centro.cx + cos(a) * r, centro.cy + sin(a) * r, u.id);
+      u
+        ..tarefa = Tarefa.mover
+        ..alvo = null
+        ..foco = null
+        ..destinoX = gx
+        ..destinoY = gy
+        ..guardaX = gx
+        ..guardaY = gy;
+      _rota(u, gx, gy);
+    }
     _saquear(centro.cx, centro.cy, ganho, aldeoes: aldeoes, conquista: l);
     _refazerTodosOsCaminhos();
   }

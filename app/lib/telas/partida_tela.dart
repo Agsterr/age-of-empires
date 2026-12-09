@@ -127,6 +127,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   bool _segundaChance = false;
   double _saqueVisto = 0;
   double _semBarcoVisto = -1;
+  double _reinoVisto = -1;
   int _moedasGanhas = 0;
   int _estrelas = 0;
   bool _dobrou = false;
@@ -205,6 +206,11 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     selecionadas.removeWhere((id) => !m.unidades.containsKey(id));
     if (predioSelecionado != null && !m.predios.containsKey(predioSelecionado)) predioSelecionado = null;
     _marcas.removeWhere((mk) => relogio.value - mk.nasceu > 1);
+    final chegou = m.chegouReino;
+    if (chegou != null && chegou > _reinoVisto) {
+      _reinoVisto = chegou;
+      if (mounted) _aviso(context.t.reinoNovo);
+    }
     final semBarco = m.faltouBarco;
     if (semBarco != null && semBarco > _semBarcoVisto) {
       _semBarcoVisto = semBarco;

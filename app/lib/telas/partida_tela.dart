@@ -126,6 +126,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   bool _registrado = false;
   bool _segundaChance = false;
   double _saqueVisto = 0;
+  double _semBarcoVisto = -1;
   int _moedasGanhas = 0;
   int _estrelas = 0;
   bool _dobrou = false;
@@ -204,6 +205,11 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     selecionadas.removeWhere((id) => !m.unidades.containsKey(id));
     if (predioSelecionado != null && !m.predios.containsKey(predioSelecionado)) predioSelecionado = null;
     _marcas.removeWhere((mk) => relogio.value - mk.nasceu > 1);
+    final semBarco = m.faltouBarco;
+    if (semBarco != null && semBarco > _semBarcoVisto) {
+      _semBarcoVisto = semBarco;
+      if (mounted) _aviso(context.t.precisaBarco);
+    }
     for (final sq in m.saques) {
       if (sq.tempo <= _saqueVisto) continue;
       _saqueVisto = sq.tempo;
@@ -1947,7 +1953,11 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
 
   Widget _painelConstruir(Textos t) {
     // Os liberados primeiro; dos trancados, só o próximo (para não encher a lista de cadeados).
-    final todos = TipoPredio.values.where((p) => p != TipoPredio.centro).toList();
+    // Porto só onde há água e ele está liberado (modo livre).
+    final todos = TipoPredio.values
+        .where((p) => p != TipoPredio.centro)
+        .where((p) => p != TipoPredio.porto || (m.prediosLiberados.contains(p) && m.agua.isNotEmpty))
+        .toList();
     final liberados = todos.where(m.prediosLiberados.contains).toList();
     final trancados = todos.where((p) => !m.prediosLiberados.contains(p)).toList()
       ..sort((a, b) => faseQueLiberaPredio(a).compareTo(faseQueLiberaPredio(b)));

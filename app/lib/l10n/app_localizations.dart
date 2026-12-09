@@ -1797,6 +1797,132 @@ abstract class Textos {
   /// **'Era'**
   String get livreEra;
 
+  /// No description provided for @precisaBarco.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para atravessar o mar, construa um Porto na margem e faça um barco.'**
+  String get precisaBarco;
+
+  /// No description provided for @barco.
+  ///
+  /// In pt, this message translates to:
+  /// **'Barco'**
+  String get barco;
+
+  /// No description provided for @descBarco.
+  ///
+  /// In pt, this message translates to:
+  /// **'Leva até 10 pessoas pelo mar. Mande o exército para o outro lado: ele embarca sozinho.'**
+  String get descBarco;
+
+  /// No description provided for @porto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Porto'**
+  String get porto;
+
+  /// No description provided for @descPorto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Encostado na água. Faz barcos para atravessar o mar.'**
+  String get descPorto;
+
+  /// No description provided for @livreTamanho.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tamanho do mapa'**
+  String get livreTamanho;
+
+  /// No description provided for @tamanhoGrande.
+  ///
+  /// In pt, this message translates to:
+  /// **'Grande'**
+  String get tamanhoGrande;
+
+  /// No description provided for @tamanhoEnorme.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enorme'**
+  String get tamanhoEnorme;
+
+  /// No description provided for @tamanhoGigante.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gigante'**
+  String get tamanhoGigante;
+
+  /// No description provided for @livreCenario.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cenário'**
+  String get livreCenario;
+
+  /// No description provided for @cenarioCampo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Campo'**
+  String get cenarioCampo;
+
+  /// No description provided for @cenarioDeserto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Deserto'**
+  String get cenarioDeserto;
+
+  /// No description provided for @cenarioGelo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gelo'**
+  String get cenarioGelo;
+
+  /// No description provided for @descCampo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Bosques e frutas'**
+  String get descCampo;
+
+  /// No description provided for @descDeserto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Muito ouro, pouca madeira'**
+  String get descDeserto;
+
+  /// No description provided for @descGelo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lagos gelados, pouca comida'**
+  String get descGelo;
+
+  /// No description provided for @livreMar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mar entre os reinos'**
+  String get livreMar;
+
+  /// No description provided for @semMar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem mar'**
+  String get semMar;
+
+  /// No description provided for @comMar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Com mar'**
+  String get comMar;
+
+  /// No description provided for @descSemMar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tudo por terra'**
+  String get descSemMar;
+
+  /// No description provided for @descComMar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atravesse de barco'**
+  String get descComMar;
+
   /// No description provided for @livreRiqueza.
   ///
   /// In pt, this message translates to:

@@ -45,6 +45,9 @@ O banner aparece como uma faixa cinza "Anúncio (banner)" nas capturas, para mos
 | `66-fogo`, `67-apagar`, `68-estrategias-fogo` | Casas inimigas em chamas, aldeões apagando a sua (botão Apagar) e o Atacar! com "Atear fogo" |
 | `69-formacao-escolha`, `70-formacao-cunha` | Painel do Atacar! com a Cunha escolhida e o exército marchando em V (guerreiros na frente, arqueiros atrás) |
 | `71-conquista` | Reino vermelho conquistado: a vila fica azul e aparece o aviso |
+| `72-deserto`, `73-gelo` | Cenários do modo livre: deserto (palmeiras, cactos, oásis) e gelo (pinheiros, lagos) |
+| `74-mar-barco` | Mar no meio do mapa, portos dos dois lados e um barco levando 6 soldados |
+| `56-pequena-livre-cenario` | Escolha de cenário, mar e tamanho do mapa na tela pequena |
 | `58-tablet-livre`, `59-tablet-livre-partida` | Modo livre no tablet: escolha e partida com 3 vizinhos em guerra |
 
 Artes da loja (`test/artes_test.dart`): `docs/artes/icone-512.png`, `icone-adaptativo-frente.png`,

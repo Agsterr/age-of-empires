@@ -916,6 +916,69 @@ class TextosEs extends Textos {
   String get livreEra => 'Era';
 
   @override
+  String get precisaBarco => 'Para cruzar el mar, construye un Puerto en la orilla y haz un barco.';
+
+  @override
+  String get barco => 'Barco';
+
+  @override
+  String get descBarco => 'Lleva hasta 10 personas por el mar. Manda el ejército al otro lado: embarca solo.';
+
+  @override
+  String get porto => 'Puerto';
+
+  @override
+  String get descPorto => 'Junto al agua. Hace barcos para cruzar el mar.';
+
+  @override
+  String get livreTamanho => 'Tamaño del mapa';
+
+  @override
+  String get tamanhoGrande => 'Grande';
+
+  @override
+  String get tamanhoEnorme => 'Enorme';
+
+  @override
+  String get tamanhoGigante => 'Gigante';
+
+  @override
+  String get livreCenario => 'Paisaje';
+
+  @override
+  String get cenarioCampo => 'Pradera';
+
+  @override
+  String get cenarioDeserto => 'Desierto';
+
+  @override
+  String get cenarioGelo => 'Hielo';
+
+  @override
+  String get descCampo => 'Bosques y frutas';
+
+  @override
+  String get descDeserto => 'Mucho oro, poca madera';
+
+  @override
+  String get descGelo => 'Lagos helados, poca comida';
+
+  @override
+  String get livreMar => 'Mar entre los reinos';
+
+  @override
+  String get semMar => 'Sin mar';
+
+  @override
+  String get comMar => 'Con mar';
+
+  @override
+  String get descSemMar => 'Todo por tierra';
+
+  @override
+  String get descComMar => 'Cruza en barco';
+
+  @override
   String get livreRiqueza => 'Recursos al empezar';
 
   @override

@@ -915,6 +915,70 @@ class TextosEn extends Textos {
   String get livreEra => 'Age';
 
   @override
+  String get precisaBarco => 'To cross the sea, build a Harbor on the shore and make a boat.';
+
+  @override
+  String get barco => 'Boat';
+
+  @override
+  String get descBarco =>
+      'Carries up to 10 people across the sea. Send your army to the other side: it boards by itself.';
+
+  @override
+  String get porto => 'Harbor';
+
+  @override
+  String get descPorto => 'Built by the water. Makes boats to cross the sea.';
+
+  @override
+  String get livreTamanho => 'Map size';
+
+  @override
+  String get tamanhoGrande => 'Large';
+
+  @override
+  String get tamanhoEnorme => 'Huge';
+
+  @override
+  String get tamanhoGigante => 'Giant';
+
+  @override
+  String get livreCenario => 'Landscape';
+
+  @override
+  String get cenarioCampo => 'Meadow';
+
+  @override
+  String get cenarioDeserto => 'Desert';
+
+  @override
+  String get cenarioGelo => 'Ice';
+
+  @override
+  String get descCampo => 'Woods and berries';
+
+  @override
+  String get descDeserto => 'Lots of gold, little wood';
+
+  @override
+  String get descGelo => 'Frozen lakes, little food';
+
+  @override
+  String get livreMar => 'Sea between kingdoms';
+
+  @override
+  String get semMar => 'No sea';
+
+  @override
+  String get comMar => 'With sea';
+
+  @override
+  String get descSemMar => 'Everything by land';
+
+  @override
+  String get descComMar => 'Cross by boat';
+
+  @override
   String get livreRiqueza => 'Starting resources';
 
   @override

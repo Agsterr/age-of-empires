@@ -12,6 +12,10 @@ enum Lado {
 
 enum Recurso { comida, madeira, ouro }
 
+/// Cenário do mapa (modo livre): muda o chão, as árvores e onde ficam os recursos.
+/// Deserto: pouca madeira, mais ouro e oásis com frutas. Gelo: lagos gelados, pinheiros e pouca comida.
+enum Cenario { campo, deserto, gelo }
+
 /// O que existe no mapa para coletar.
 enum TipoFonte {
   arvore(Recurso.madeira, 70),
@@ -23,7 +27,19 @@ enum TipoFonte {
   final int quantidade;
 }
 
-enum TipoUnidade { aldeao, guerreiro, arqueiro, cavaleiro, catapulta }
+enum TipoUnidade {
+  aldeao,
+  guerreiro,
+  arqueiro,
+  cavaleiro,
+  catapulta,
+
+  /// Barco: anda só na água e leva até [lugaresNoBarco] pessoas para o outro lado do mar (não briga).
+  barco,
+}
+
+/// Quantos cabem num barco.
+const lugaresNoBarco = 10;
 
 enum TipoPredio {
   centro,
@@ -76,6 +92,9 @@ enum TipoPredio {
 
   /// Poço: água para apagar incêndio (aldeões apagam bem mais rápido perto dele).
   poco,
+
+  /// Porto (2x2): encostado na água; faz barcos.
+  porto,
 }
 
 /// Armadilhas: ficam no chão sem bloquear a passagem e o inimigo não as vê para atacar.
@@ -235,6 +254,15 @@ const Map<TipoUnidade, DadosUnidade> dadosDaUnidade = {
     tempo: 12,
     contraPredio: 4,
   ),
+  TipoUnidade.barco: DadosUnidade(
+    vida: 240,
+    ataque: 0,
+    alcance: 0,
+    recarga: 1,
+    velocidade: 2.2,
+    custo: Custo(madeira: 140),
+    tempo: 14,
+  ),
 };
 
 class DadosPredio {
@@ -305,6 +333,7 @@ const Map<TipoPredio, DadosPredio> dadosDoPredio = {
   ),
   TipoPredio.poco: DadosPredio(tamanho: 1, vida: 150, custo: Custo(madeira: 30, ouro: 15), tempo: 6),
   TipoPredio.quartelGeneral: DadosPredio(tamanho: 2, vida: 900, custo: Custo(madeira: 160, ouro: 80), tempo: 22),
+  TipoPredio.porto: DadosPredio(tamanho: 2, vida: 500, custo: Custo(madeira: 150), tempo: 18),
 };
 
 // ---- Fogo ----
@@ -365,6 +394,7 @@ const bonusPorNivel = 0.15;
 /// O que cada prédio treina.
 const Map<TipoPredio, List<TipoUnidade>> treinaEm = {
   TipoPredio.centro: [TipoUnidade.aldeao],
+  TipoPredio.porto: [TipoUnidade.barco],
   TipoPredio.quartel: [TipoUnidade.guerreiro, TipoUnidade.arqueiro, TipoUnidade.cavaleiro, TipoUnidade.catapulta],
 };
 

@@ -139,7 +139,16 @@ class Fase {
 /// Modo livre: um reino para viver sem fim, num mapa grande com tudo liberado. Vizinhos de 0 a 3, em paz
 /// (só brigam se você chegar perto) ou em guerra (atacam de tempos em tempos).
 class ModoLivre {
-  const ModoLivre({this.vizinhos = 2, this.guerra = false, this.era = Era.pedra, this.semente = 1, this.riqueza = 1});
+  const ModoLivre({
+    this.vizinhos = 2,
+    this.guerra = false,
+    this.era = Era.pedra,
+    this.semente = 1,
+    this.riqueza = 1,
+    this.tamanho = 0,
+    this.cenario = Cenario.campo,
+    this.mar = false,
+  });
   final int vizinhos;
   final bool guerra;
   final Era era;
@@ -147,12 +156,29 @@ class ModoLivre {
   /// Recursos do começo: 0 poucos, 1 normal, 2 muitos.
   final int riqueza;
 
+  /// Tamanho do mapa: 0 grande, 1 enorme, 2 gigante ([tamanhosDoLivre]).
+  final int tamanho;
+
+  /// Campo, deserto ou gelo.
+  final Cenario cenario;
+
+  /// Mar entre você e os vizinhos: só se atravessa de barco.
+  final bool mar;
+
   /// Sorteia o mapa (fica guardada para continuar a mesma partida).
   final int semente;
 
   /// O mesmo jeito de reino, num mapa novo.
-  ModoLivre outroMapa(int novaSemente) =>
-      ModoLivre(vizinhos: vizinhos, guerra: guerra, era: era, semente: novaSemente, riqueza: riqueza);
+  ModoLivre outroMapa(int novaSemente) => ModoLivre(
+    vizinhos: vizinhos,
+    guerra: guerra,
+    era: era,
+    semente: novaSemente,
+    riqueza: riqueza,
+    tamanho: tamanho,
+    cenario: cenario,
+    mar: mar,
+  );
 
   Map<String, Object?> salvar() => {
     'vizinhos': vizinhos,
@@ -160,17 +186,24 @@ class ModoLivre {
     'era': era.name,
     'semente': semente,
     'riqueza': riqueza,
+    'tamanho': tamanho,
+    'cenario': cenario.name,
+    'mar': mar,
   };
 
   static ModoLivre? restaurar(Object? j) {
     try {
       final m = j! as Map;
+      // Reinos salvos antes de existir tamanho, cenário e mar continuam com o mapa de sempre.
       return ModoLivre(
         vizinhos: (m['vizinhos']! as int).clamp(0, 3),
         guerra: m['guerra']! as bool,
         era: Era.values.byName(m['era']! as String),
         semente: m['semente']! as int,
         riqueza: ((m['riqueza'] as int?) ?? 1).clamp(0, 2),
+        tamanho: ((m['tamanho'] as int?) ?? 0).clamp(0, tamanhosDoLivre.length - 1),
+        cenario: Cenario.values.byName((m['cenario'] as String?) ?? Cenario.campo.name),
+        mar: (m['mar'] as bool?) ?? false,
       );
     } catch (_) {
       return null;
@@ -186,12 +219,15 @@ class ModoLivre {
     inimigos: vizinhos,
     unidades: TipoUnidade.values.toSet(),
     predios: TipoPredio.values.toSet(),
-    rio: vizinhos > 0 && era.index >= Era.ouro.index,
-    largura: larguraGrande,
-    altura: alturaGrande,
+    rio: !mar && vizinhos > 0 && era.index >= Era.ouro.index,
+    largura: tamanhosDoLivre[tamanho].$1,
+    altura: tamanhosDoLivre[tamanho].$2,
     livre: this,
   );
 }
+
+/// Tamanhos do mapa no modo livre (largura, altura): grande, enorme e gigante.
+const tamanhosDoLivre = [(larguraGrande, alturaGrande), (46, 64), (64, 90)];
 
 const fasesPorEra = 10;
 const larguraDoMapa = 20, alturaDoMapa = 28;
@@ -457,6 +493,64 @@ Comandante _comandante(Fase f, Lado lado, int indice) {
   );
 }
 
+/// Modo livre: recursos espalhados pelo mapa todo (bosques, minas, frutas) e o que é de cada cenário:
+/// oásis no deserto (laguinho com frutas em volta) e lagos gelados no gelo.
+void _espalhar(
+  Mundo m,
+  Random sorte,
+  ModoLivre livre,
+  List<Point<int>> bases,
+  Set<Point<int>> reservado,
+  void Function(TipoFonte, int, int) fonte,
+) {
+  final w = m.largura, h = m.altura, area = w * h;
+  bool longe(int x, int y) => bases.every((b) => (b.x + 1 - x).abs() + (b.y + 1 - y).abs() > 9);
+  Point<int> ponto() => Point(1 + sorte.nextInt(w - 2), 1 + sorte.nextInt(h - 2));
+  void monte(TipoFonte t, int n, {double raio = 1}) {
+    final c = ponto();
+    if (!longe(c.x, c.y)) return;
+    for (var i = 0; i < n; i++) {
+      final x = c.x + ((sorte.nextDouble() * 2 - 1) * raio).round(),
+          y = c.y + ((sorte.nextDouble() * 2 - 1) * raio).round();
+      if (!reservado.contains(Point(x, y))) fonte(t, x, y);
+    }
+  }
+
+  final deserto = livre.cenario == Cenario.deserto, gelo = livre.cenario == Cenario.gelo;
+  if (deserto || gelo) {
+    // Oásis e lagos: água pequena, longe das bases e do corredor do meio.
+    for (var i = 0; i < area ~/ (deserto ? 260 : 220); i++) {
+      final c = ponto();
+      if (!longe(c.x, c.y) || c.x < 2 || c.x > w - 4 || c.y < 2 || c.y > h - 4) continue;
+      final lago = [
+        for (var dx = 0; dx < 2; dx++)
+          for (var dy = 0; dy < 2; dy++) Point(c.x + dx, c.y + dy),
+      ];
+      if (gelo && sorte.nextBool()) lago.add(Point(c.x + 2, c.y + sorte.nextInt(2)));
+      if (lago.any((p) => reservado.contains(p) || !m.livre(p.x, p.y))) continue;
+      for (final p in lago) {
+        m.porAgua(p.x, p.y);
+      }
+      if (deserto) {
+        for (final p in [Point(c.x - 1, c.y), Point(c.x + 2, c.y + 1), Point(c.x, c.y + 2), Point(c.x + 1, c.y - 1)]) {
+          fonte(TipoFonte.frutas, p.x, p.y);
+        }
+        fonte(TipoFonte.arvore, c.x - 1, c.y - 1);
+        fonte(TipoFonte.arvore, c.x + 2, c.y + 2);
+      }
+    }
+  }
+  for (var i = 0; i < area ~/ (deserto ? 120 : 90); i++) {
+    monte(TipoFonte.arvore, 4 + sorte.nextInt(5), raio: 1.6);
+  }
+  for (var i = 0; i < area ~/ (deserto ? 220 : 380); i++) {
+    monte(TipoFonte.mina, 3);
+  }
+  for (var i = 0; i < area ~/ (gelo ? 600 : 320); i++) {
+    monte(TipoFonte.frutas, 4);
+  }
+}
+
 Jogo _montar(Fase f, int ajuste) {
   final semente = (f.livre?.semente ?? f.numero * 7919) + ajuste;
   final sorte = Random(semente);
@@ -464,7 +558,11 @@ Jogo _montar(Fase f, int ajuste) {
       Mundo(largura: f.largura, altura: f.altura, objetivo: f.objetivo, ondas: f.ondas, meta: f.meta, semente: semente)
         ..unidadesLiberadas = f.unidades
         ..prediosLiberados = f.predios
-        ..vizinhosAliados = f.modoLivre;
+        ..vizinhosAliados = f.modoLivre
+        ..cenario = f.livre?.cenario ?? Cenario.campo;
+  final livre = f.livre;
+  // Mapas novos do modo livre (maiores, com cenário ou mar). Os de antes saem iguais (mesmos sorteios).
+  final mapaNovo = livre != null && (livre.tamanho > 0 || livre.cenario != Cenario.campo || livre.mar);
 
   final w = f.largura, h = f.altura;
   // Bases: jogador embaixo no meio; inimigos em cima (com 3, o do meio fica no alto e os outros dois nos lados).
@@ -476,8 +574,9 @@ Jogo _montar(Fase f, int ajuste) {
     bases[Lado.laranja] = Point(w - 6, 3);
   }
   if (inimigos.length == 3) {
-    bases[Lado.vermelho] = const Point(3, 8);
-    bases[Lado.laranja] = Point(w - 6, 8);
+    final y = mapaNovo ? h * 3 ~/ 10 : 8;
+    bases[Lado.vermelho] = Point(3, y);
+    bases[Lado.laranja] = Point(w - 6, y);
     bases[Lado.roxo] = Point(w ~/ 2 - 1, 2);
   }
 
@@ -516,8 +615,24 @@ Jogo _montar(Fase f, int ajuste) {
     }
   }
 
+  // Mar no meio do mapa, de ponta a ponta e sem ponte: só se atravessa de barco. A margem é torta.
+  final yMar = h ~/ 2 - 3;
+  if (livre != null && livre.mar) {
+    var cima = 0, baixo = 0;
+    for (var x = 0; x < w; x++) {
+      cima = (cima + sorte.nextInt(3) - 1).clamp(-2, 1);
+      baixo = (baixo + sorte.nextInt(3) - 1).clamp(-1, 2);
+      for (var y = yMar + cima; y <= yMar + 5 + baixo; y++) {
+        m.porAgua(x, y);
+      }
+    }
+  }
+
   void fonte(TipoFonte t, int x, int y) {
     if (!m.dentro(x, y) || !m.livre(x, y)) return;
+    // Deserto: metade das árvores; gelo: metade das frutas.
+    if (livre?.cenario == Cenario.deserto && t == TipoFonte.arvore && sorte.nextBool()) return;
+    if (livre?.cenario == Cenario.gelo && t == TipoFonte.frutas && sorte.nextBool()) return;
     // Nada em cima das pontes nem logo na saída delas.
     if (m.pontes.contains(Point(x, y)) || m.pontes.contains(Point(x, y - 1)) || m.pontes.contains(Point(x, y + 1))) {
       return;
@@ -585,6 +700,7 @@ Jogo _montar(Fase f, int ajuste) {
       fonte(TipoFonte.frutas, w ~/ 2 - 5 + i % 2, h - 14 + i ~/ 2);
     }
   }
+  if (mapaNovo) _espalhar(m, sorte, livre, bases.values.toList(), reservado, fonte);
   if (f.objetivo == Objetivo.sobreviver || f.objetivo == Objetivo.juntar) {
     // Mais frutas e ouro perto de casa.
     fonte(TipoFonte.frutas, bj.x - 2, bj.y - 3);

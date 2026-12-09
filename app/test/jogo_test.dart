@@ -920,6 +920,103 @@ void main() {
     });
   });
 
+  group('mar e barcos', () {
+    /// Mapa pequeno com um mar de ponta a ponta no meio (linhas 9 a 11) e um porto do jogador na margem de baixo.
+    (Mundo, Predio) mundoComMar() {
+      final m = mundoSimples(objetivo: Objetivo.livre);
+      for (var x = 0; x < m.largura; x++) {
+        for (var y = 9; y <= 11; y++) {
+          m.porAgua(x, y);
+        }
+      }
+      final porto = m.porPredio(Lado.jogador, TipoPredio.porto, 3, 12);
+      return (m, porto);
+    }
+
+    test('mar separa as terras; porto só encostado na água', () {
+      final (m, _) = mundoComMar();
+      expect(m.separados(9.5, 17.5, 9.5, 3.5), isTrue);
+      expect(m.separados(9.5, 17.5, 2.5, 18.5), isFalse);
+      expect(m.podeConstruirEm(Lado.jogador, TipoPredio.porto, 14, 12), isTrue);
+      expect(m.podeConstruirEm(Lado.jogador, TipoPredio.porto, 14, 15), isFalse);
+    });
+
+    test('porto faz barco na água e o exército atravessa sozinho', () {
+      final (m, porto) = mundoComMar();
+      m.estoque[Lado.jogador]![Recurso.madeira] = 500;
+      expect(m.treinar(porto.id, TipoUnidade.barco), isTrue);
+      rodar(m, 16);
+      final barco = m.unidades.values.singleWhere((u) => u.barco);
+      expect(m.ehAgua(barco.x.floor(), barco.y.floor()), isTrue);
+      final soldados = [
+        for (var i = 0; i < 4; i++) m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, 12.5 + i * 0.6, 15.5),
+      ];
+      m.moverPara(soldados.map((u) => u.id), 14.5, 6.5);
+      expect(soldados.every((u) => u.tarefa == Tarefa.embarcar), isTrue);
+      var viuAbordo = false;
+      for (var t = 0.0; t < 90; t += 0.1) {
+        m.passo(0.1);
+        if (m.abordo.length == 4) viuAbordo = true;
+        if (soldados.every((u) => m.unidades.containsKey(u.id) && m.ilhaEm(u.x, u.y) == m.ilhaEm(9.5, 3.5))) break;
+      }
+      expect(viuAbordo, isTrue, reason: 'os quatro subiram juntos');
+      expect(soldados.every((u) => m.ilhaEm(u.x, u.y) == m.ilhaEm(9.5, 3.5)), isTrue, reason: 'chegaram do outro lado');
+      expect(m.abordo, isEmpty);
+    });
+
+    test('sem barco ninguém atravessa (e nada quebra)', () {
+      final (m, _) = mundoComMar();
+      final g = m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, 12.5, 15.5);
+      m.moverPara([g.id], 14.5, 6.5);
+      rodar(m, 20);
+      expect(m.ilhaEm(g.x, g.y), m.ilhaEm(12.5, 15.5));
+    });
+
+    test('salva com gente no barco; barco afundado leva quem está dentro', () {
+      final (m, _) = mundoComMar();
+      final barco = m.porUnidade(Lado.jogador, TipoUnidade.barco, 6.5, 10.5);
+      final soldados = [for (var i = 0; i < 2; i++) m.porUnidade(Lado.jogador, TipoUnidade.arqueiro, 6.5 + i, 13.5)];
+      m.moverPara(soldados.map((u) => u.id), 6.5, 4.5);
+      for (var t = 0.0; t < 30 && m.abordo.length < 2; t += 0.1) {
+        m.passo(0.1);
+      }
+      expect(m.abordo, hasLength(2));
+      final copia = mundoSimples(objetivo: Objetivo.livre);
+      for (var x = 0; x < copia.largura; x++) {
+        for (var y = 9; y <= 11; y++) {
+          copia.porAgua(x, y);
+        }
+      }
+      copia.restaurar(jsonDecode(jsonEncode(m.salvar())) as Map<String, Object?>);
+      expect(copia.abordo, hasLength(2));
+      expect(jsonEncode(copia.salvar()), jsonEncode(m.salvar()));
+      expect(m.populacao(Lado.jogador), greaterThanOrEqualTo(3));
+      final inimigo = m.porUnidade(Lado.vermelho, TipoUnidade.arqueiro, barco.x, 8.5);
+      m.emPaz.clear();
+      for (var t = 0.0; t < 60 && m.unidades.containsKey(barco.id); t += 0.1) {
+        barco.vida = min(barco.vida, 5);
+        m.passo(0.1);
+      }
+      expect(m.unidades.containsKey(barco.id), isFalse);
+      expect(m.abordo, isEmpty);
+      expect(inimigo.vida, greaterThan(0));
+    });
+    test('na guerra com mar o vizinho faz porto e barco e atravessa para atacar', () {
+      final j = const ModoLivre(vizinhos: 1, guerra: true, era: Era.medieval, semente: 5, mar: true).fase.nova();
+      final m = j.mundo;
+      final casa = m.centroDe(Lado.jogador)!;
+      expect(m.separados(casa.cx, casa.cy, m.centroDe(Lado.vermelho)!.cx, m.centroDe(Lado.vermelho)!.cy), isTrue);
+      var chegou = false;
+      for (var t = 0.0; t < 1200 && !chegou; t += 0.1) {
+        j.passo(0.1);
+        chegou = m.soldadosDe(Lado.vermelho).any((u) => m.ilhaEm(u.x, u.y) == m.ilhaEm(casa.cx, casa.cy));
+      }
+      expect(m.prediosDe(Lado.vermelho).any((p) => p.tipo == TipoPredio.porto), isTrue);
+      expect(chegou, isTrue, reason: 'soldados vermelhos desembarcaram na terra do jogador');
+      expect(m.unidades.values.where((u) => !u.barco).every((u) => !m.ehAgua(u.x.floor(), u.y.floor())), isTrue);
+    });
+  });
+
   group('modo livre', () {
     test('mapa grande, tudo liberado e sem vitória', () {
       final f = const ModoLivre(vizinhos: 1, semente: 7).fase;

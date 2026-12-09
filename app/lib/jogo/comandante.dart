@@ -151,6 +151,16 @@ class Comandante {
       _construir(m, TipoPredio.quartel);
       return;
     }
+    // Mar entre o reino e o jogador: porto e barcos para poder atacar.
+    if (_precisaBarco(m) && quarteis > 0) {
+      final porto = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.porto).firstOrNull;
+      if (porto == null) {
+        if (_construir(m, TipoPredio.porto)) return;
+      } else if (porto.pronto && porto.fila.isEmpty) {
+        final barcos = m.unidadesDe(lado).where((u) => u.barco).length;
+        if (barcos < 1 + nivel ~/ 2) m.treinar(porto.id, TipoUnidade.barco);
+      }
+    }
     if (_semFrutas(m)) {
       final fazendas = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.fazenda).length;
       final querem = (m.aldeoesDe(lado).length * 0.4).ceil();
@@ -175,6 +185,11 @@ class Comandante {
     if (nivel >= 2 && quarteis == 1 && m.aldeoesDe(lado).length >= 12) {
       _construir(m, TipoPredio.quartel, frente: true);
     }
+  }
+
+  bool _precisaBarco(Mundo m) {
+    final c = m.centroDe(lado), alvo = m.centroDe(Lado.jogador);
+    return c != null && alvo != null && m.separados(c.cx, c.cy, alvo.cx, alvo.cy);
   }
 
   bool _semFrutas(Mundo m) {
@@ -229,7 +244,9 @@ class Comandante {
   void _atacar(Mundo m) {
     final quando = _proximoAtaque;
     if (quando == null || m.tempo < quando) return;
-    final emCasa = m.soldadosDe(lado).where((s) => s.tarefa != Tarefa.atacarMovendo && s.tarefa != Tarefa.atacar);
+    final emCasa = m
+        .soldadosDe(lado)
+        .where((s) => s.tarefa != Tarefa.atacarMovendo && s.tarefa != Tarefa.atacar && s.tarefa != Tarefa.embarcar);
     final prontos = emCasa.length;
     if (prontos < onda && m.tempo < quando + intervalo) return;
     if (prontos == 0) return;

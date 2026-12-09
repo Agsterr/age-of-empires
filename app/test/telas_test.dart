@@ -415,6 +415,47 @@ void main() {
       await capturar(tester, '71-conquista');
     });
 
+    testWidgets('cenário: deserto', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = const ModoLivre(vizinhos: 2, era: Era.medieval, semente: 12, tamanho: 1, cenario: Cenario.deserto).fase;
+      await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 150), '72-deserto');
+    });
+
+    testWidgets('cenário: gelo', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = const ModoLivre(vizinhos: 2, era: Era.medieval, semente: 12, tamanho: 1, cenario: Cenario.gelo).fase;
+      await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 150), '73-gelo');
+    });
+
+    testWidgets('mar: exército atravessando de barco', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = const ModoLivre(vizinhos: 1, era: Era.medieval, semente: 8, tamanho: 1, mar: true).fase;
+      final j = jogoDeExemplo(f, segundos: 120);
+      final m = j.mundo;
+      final lugar = m.lugarPara(Lado.jogador, TipoPredio.porto)!;
+      final porto = m.porPredio(Lado.jogador, TipoPredio.porto, lugar.x, lugar.y);
+      final agua = m.aguaPerto(porto)!;
+      m.porUnidade(Lado.jogador, TipoUnidade.barco, agua.x + 0.5, agua.y + 0.5);
+      final ids = [
+        for (var i = 0; i < 6; i++)
+          m.porUnidade(Lado.jogador, TipoUnidade.values[1 + i % 3], porto.cx - 1 + i * 0.5, porto.cy + 2).id,
+      ];
+      final alvo = m.centroDe(Lado.vermelho)!;
+      m.moverPara(ids, alvo.cx, alvo.cy + 8);
+      final estado = await abrirPartida(tester, s, f, j, '', ms: 300);
+      for (var i = 0; i < 80 && !m.unidades.values.any((u) => u.barco && u.tarefa == Tarefa.levar); i++) {
+        estado.avancar(0.5);
+      }
+      estado.avancar(2);
+      final b = m.unidades.values.firstWhere((u) => u.barco && u.lado == Lado.jogador);
+      estado.olharPara(b.x, b.y);
+      await esperar(tester, 500);
+      await capturar(tester, '74-mar-barco');
+    });
+
     testWidgets('partida: exército atacando', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
@@ -571,9 +612,16 @@ void main() {
       telaDeCelular(tester, tamanho: pequena, fonte: 1.3);
       final s = await servicosDeTeste(valores: {...progressoDeExemplo, 'faseLiberada': 40});
       await abrir(tester, s, LivreTela(servicos: s), '56-pequena-livre');
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
+      await esperar(tester, 400);
+      await tester.tap(find.byKey(const ValueKey('cenario_gelo')));
+      await tester.tap(find.byKey(const ValueKey('comMar')));
+      await esperar(tester, 300);
+      await capturar(tester, '56-pequena-livre-cenario');
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -1500));
       await esperar(tester, 400);
       await tester.tap(find.byKey(const ValueKey('riqueza2')));
+      await tester.tap(find.byKey(const ValueKey('tamanho2')));
       await esperar(tester, 300);
       await capturar(tester, '56-pequena-livre-rolada');
     });

@@ -225,6 +225,8 @@ void pintarPredio(
       _balista(canvas, area, dono, era, forte: melhorado);
     case TipoPredio.poco:
       _poco(canvas, area, dono, era);
+    case TipoPredio.porto:
+      _porto(canvas, area, dono, era);
     case TipoPredio.armadilha || TipoPredio.buraco || TipoPredio.fogo || TipoPredio.areia:
       break;
   }
@@ -988,4 +990,73 @@ void _armadilha(Canvas canvas, Rect area, TipoPredio tipo, Lado dono) {
     default:
       break;
   }
+}
+
+/// Porto: cais de tábuas sobre estacas, um galpão com telhado na cor do reino e um guindaste.
+void _porto(Canvas canvas, Rect area, Lado dono, Era era) {
+  final t = area.width;
+  _contorno.strokeWidth = max(1, t * 0.022);
+  final madeira = Paint()..color = const Color(0xFFA0642E);
+  final escura = Paint()
+    ..color = const Color(0xFF6B3E18)
+    ..strokeWidth = max(1, t * 0.02);
+  // Cais.
+  final cais = Rect.fromLTRB(area.left + t * 0.04, area.top + t * 0.55, area.right - t * 0.04, area.bottom - t * 0.1);
+  for (final x in [0.12, 0.38, 0.62, 0.88]) {
+    canvas.drawLine(
+      Offset(area.left + t * x, cais.bottom),
+      Offset(area.left + t * x, area.bottom - t * 0.02),
+      escura..strokeWidth = max(1.2, t * 0.035),
+    );
+  }
+  canvas.drawRect(cais, madeira);
+  for (var i = 1; i < 6; i++) {
+    final x = cais.left + cais.width * i / 6;
+    canvas.drawLine(Offset(x, cais.top), Offset(x, cais.bottom), escura..strokeWidth = max(1, t * 0.012));
+  }
+  canvas.drawRect(cais, _contorno);
+  // Galpão.
+  final galpao = Rect.fromLTWH(area.left + t * 0.1, area.top + t * 0.3, t * 0.46, t * 0.3);
+  canvas.drawRect(galpao, Paint()..color = const Color(0xFFF3E2C3));
+  canvas.drawRect(galpao, _contorno);
+  final telhado = Path()
+    ..moveTo(galpao.left - t * 0.04, galpao.top)
+    ..lineTo(galpao.center.dx, area.top + t * 0.1)
+    ..lineTo(galpao.right + t * 0.04, galpao.top)
+    ..close();
+  canvas.drawPath(telhado, Paint()..color = dono.cor);
+  canvas.drawPath(telhado, _contorno);
+  canvas.drawRect(
+    Rect.fromLTWH(galpao.center.dx - t * 0.06, galpao.bottom - t * 0.16, t * 0.12, t * 0.16),
+    Paint()..color = const Color(0xFF6B3E18),
+  );
+  // Guindaste com corda e caixa.
+  final pe = Offset(area.right - t * 0.2, cais.top);
+  final topo = Offset(area.right - t * 0.2, area.top + t * 0.12);
+  final grosso = Paint()
+    ..color = const Color(0xFF6B3E18)
+    ..strokeWidth = max(1.5, t * 0.04)
+    ..strokeCap = StrokeCap.round;
+  canvas.drawLine(pe, topo, grosso);
+  canvas.drawLine(topo, topo.translate(-t * 0.16, t * 0.04), grosso);
+  final ponta = topo.translate(-t * 0.16, t * 0.04);
+  canvas.drawLine(
+    ponta,
+    ponta.translate(0, t * 0.2),
+    Paint()
+      ..color = const Color(0xFF3A2A1A)
+      ..strokeWidth = max(1, t * 0.012),
+  );
+  final caixa = Rect.fromCenter(center: ponta.translate(0, t * 0.25), width: t * 0.1, height: t * 0.08);
+  canvas.drawRect(caixa, Paint()..color = const Color(0xFFD9A35B));
+  canvas.drawRect(caixa, _contorno);
+  // Bandeirinha.
+  canvas.drawPath(
+    Path()
+      ..moveTo(topo.dx, topo.dy)
+      ..lineTo(topo.dx + t * 0.12, topo.dy + t * 0.04)
+      ..lineTo(topo.dx, topo.dy + t * 0.08)
+      ..close(),
+    Paint()..color = dono.cor,
+  );
 }

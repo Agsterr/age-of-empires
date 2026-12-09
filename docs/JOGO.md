@@ -177,6 +177,16 @@ valem. Partida salva à parte (`Progresso.partidaLivre`); "Novo reino" sorteia o
 - **Sem nada engessado:** o jogador constrói em qualquer canto do mapa (`Mundo.obraLivre`), só não a menos de 7 casas
   de um Centro inimigo (`distanciaDoInimigo`); a madeireira ainda precisa de árvores e a mina de um veio de ouro.
   Os vizinhos seguem a regra de sempre.
+- **Tamanho do mapa** (`ModoLivre.tamanho`, `tamanhosDoLivre`): Grande 30x40, Enorme 46x64 (padrão), Gigante 64x90.
+  Nos mapas novos há bosques, minas e frutas espalhados pelo mapa todo (`_espalhar`).
+- **Cenário** (`Cenario`): Campo; Deserto (areia, palmeiras e cactos, metade das árvores, mais ouro, oásis com
+  frutas); Gelo (neve, pinheiros, lagos, metade das frutas). Só muda o mapa e o desenho, não as regras.
+- **Mar** (`ModoLivre.mar`): um mar de ponta a ponta no meio, sem ponte. **Porto** (2x2, 150 madeira) encostado
+  na água faz **Barco** (140 madeira, 240 de vida, não briga, leva 10). Mandou alguém para a outra terra? Ele vai
+  até a margem, o barco busca, atravessa e deixa todos seguindo a ordem (`Tarefa.embarcar/buscar/levar`,
+  `Mundo.abordo`). Barco afundado leva quem está dentro. Sem barco, ninguém anda na água e aparece um aviso. Os
+  vizinhos também fazem porto e barco quando o mar os separa do jogador.
+- Reinos salvos antes dessas opções continuam com o mapa de antes (grande, campo, sem mar).
 - **Recursos no começo** (`ModoLivre.riqueza`): Poucos (metade), Normal ou Muitos (5 vezes). Salvos antigos ficam Normal.
 
 ## Objetivos

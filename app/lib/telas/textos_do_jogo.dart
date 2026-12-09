@@ -36,6 +36,7 @@ String nomeDaUnidade(Textos t, TipoUnidade u) => switch (u) {
   TipoUnidade.arqueiro => t.arqueiro,
   TipoUnidade.cavaleiro => t.cavaleiro,
   TipoUnidade.catapulta => t.catapulta,
+  TipoUnidade.barco => t.barco,
 };
 
 String descricaoDaUnidade(Textos t, TipoUnidade u) => switch (u) {
@@ -44,6 +45,7 @@ String descricaoDaUnidade(Textos t, TipoUnidade u) => switch (u) {
   TipoUnidade.arqueiro => t.descArqueiro,
   TipoUnidade.cavaleiro => t.descCavaleiro,
   TipoUnidade.catapulta => t.descCatapulta,
+  TipoUnidade.barco => t.descBarco,
 };
 
 String nomeDoPredio(Textos t, TipoPredio p) => switch (p) {
@@ -67,6 +69,7 @@ String nomeDoPredio(Textos t, TipoPredio p) => switch (p) {
   TipoPredio.quartelGeneral => t.quartelGeneral,
   TipoPredio.balista => t.balista,
   TipoPredio.poco => t.poco,
+  TipoPredio.porto => t.porto,
 };
 
 String descricaoDoPredio(Textos t, TipoPredio p) => switch (p) {
@@ -90,6 +93,7 @@ String descricaoDoPredio(Textos t, TipoPredio p) => switch (p) {
   TipoPredio.quartelGeneral => t.descQuartelGeneral,
   TipoPredio.balista => t.descBalista,
   TipoPredio.poco => t.descPoco,
+  TipoPredio.porto => t.descPorto,
 };
 
 String nomeDaTecnologia(Textos t, Tecnologia x) => switch (x) {

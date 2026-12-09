@@ -105,7 +105,7 @@ class _Pintor extends CustomPainter {
   _Pintor(this.c) : super(repaint: c.relogio);
   final Campo c;
 
-  static final Map<(int, Era), _Chao> _chaos = {};
+  static final Map<(int, Era, Cenario), _Chao> _chaos = {};
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -116,11 +116,15 @@ class _Pintor extends CustomPainter {
     final mapa = Rect.fromLTWH(d.origem.dx, d.origem.dy, m.largura * t, m.altura * t);
 
     // Chão.
-    final chao = _chaos.putIfAbsent((m.largura * 1000 + m.altura, c.era), () => _Chao(m.largura, m.altura, c.era));
+    final chao = _chaos.putIfAbsent((
+      m.largura * 1000 + m.altura,
+      c.era,
+      m.cenario,
+    ), () => _Chao(m.largura, m.altura, c.era, m.cenario));
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     canvas.clipRRect(RRect.fromRectAndRadius(mapa, Radius.circular(t * 0.8)));
-    chao.pintar(canvas, d);
+    chao.pintar(canvas, d, size);
     _rio(canvas, d, m, agora);
 
     // Fazendas e marcas no chão primeiro (ficam por baixo de tudo).
@@ -199,7 +203,13 @@ class _Pintor extends CustomPainter {
       ));
     }
     for (final u in unidades) {
-      coisas.add((u.y + 0.3, () => pintarUnidade(canvas, d.tela(u.x, u.y), t, u, agora)));
+      coisas.add((
+        u.y + 0.3,
+        () {
+          pintarUnidade(canvas, d.tela(u.x, u.y), t, u, agora);
+          if (u.barco) _passageiros(canvas, d.tela(u.x, u.y), t, u, m.aBordo(u), agora);
+        },
+      ));
     }
     coisas.sort((a, b) => a.$1.compareTo(b.$1));
     for (final (_, pintar) in coisas) {
@@ -357,7 +367,7 @@ class _Pintor extends CustomPainter {
     final cheio = (f.quantidade / f.tipo.quantidade).clamp(0.0, 1.0);
     switch (f.tipo) {
       case TipoFonte.arvore:
-        pintarArvore(canvas, base, t, c.era, f.x * 31 + f.y * 17);
+        pintarArvore(canvas, base, t, c.era, f.x * 31 + f.y * 17, cenario: c.mundo.cenario);
       case TipoFonte.frutas:
         final centro = base.translate(0, -t * 0.32);
         canvas.drawOval(
@@ -398,14 +408,16 @@ class _Pintor extends CustomPainter {
   void _rio(Canvas canvas, Disposicao d, Mundo m, double agora) {
     if (m.agua.isEmpty) return;
     final t = d.escala;
-    final agua = Paint()..color = c.era.agua;
+    final agua = Paint()..color = c.era.aguaNo(m.cenario);
     final onda = Paint()
       ..color = Colors.white.withValues(alpha: 0.45)
       ..style = PaintingStyle.stroke
       ..strokeWidth = max(1, t * 0.06)
       ..strokeCap = StrokeCap.round;
+    final tela = Offset.zero & d.tamanho;
     for (final a in m.agua) {
       final r = d.retangulo(a.x, a.y, 1);
+      if (!r.overlaps(tela)) continue;
       canvas.drawRect(r.inflate(0.5), agua);
       final fase = (agora * 0.6 + a.x * 0.37 + a.y * 0.21) % 1.0;
       final y = r.top + r.height * (0.3 + 0.4 * fase);
@@ -429,58 +441,185 @@ class _Pintor extends CustomPainter {
   bool shouldRepaint(_Pintor velho) => true;
 }
 
-/// Grama com tufos e flores (sorteados uma vez por mapa e era).
+/// Chão com tufos e flores (sorteados uma vez por mapa, era e cenário): grama, areia com pedrinhas ou neve.
 class _Chao {
-  _Chao(this.largura, this.altura, this.era) {
-    final r = Random(largura * 7 + altura + era.index * 101);
+  _Chao(this.largura, this.altura, this.era, this.cenario) {
+    final r = Random(largura * 7 + altura + era.index * 101 + cenario.index * 13);
     for (var i = 0; i < largura * altura ~/ 3; i++) {
       tufos.add((r.nextDouble() * largura, r.nextDouble() * altura, r.nextInt(5)));
     }
   }
   final int largura, altura;
   final Era era;
+  final Cenario cenario;
   final List<(double, double, int)> tufos = [];
 
-  void pintar(Canvas canvas, Disposicao d) {
+  void pintar(Canvas canvas, Disposicao d, Size tela) {
     final t = d.escala;
+    final cores = era.chaoNo(cenario);
     final area = Rect.fromLTWH(d.origem.dx, d.origem.dy, largura * t, altura * t);
     canvas.drawRect(
       area,
       Paint()
         ..shader = RadialGradient(
-          colors: [era.chao[0], era.chao[1], era.chao[2]],
+          colors: [cores[0], cores[1], cores[2]],
           stops: const [0, 0.6, 1],
           radius: 0.9,
         ).createShader(area),
     );
+    // Só o pedaço que aparece na tela (o mapa gigante tem milhares de casas).
+    final x0 = max(0, (-d.origem.dx / t).floor()), x1 = min(largura, ((tela.width - d.origem.dx) / t).ceil() + 1);
+    final y0 = max(0, (-d.origem.dy / t).floor()), y1 = min(altura, ((tela.height - d.origem.dy) / t).ceil() + 1);
     // Xadrez bem leve (dá noção das casas).
     final xadrez = Paint()..color = const Color(0x0D000000);
-    for (var x = 0; x < largura; x++) {
-      for (var y = 0; y < altura; y++) {
+    for (var x = x0; x < x1; x++) {
+      for (var y = y0; y < y1; y++) {
         if ((x + y).isEven) canvas.drawRect(d.retangulo(x, y, 1), xadrez);
       }
     }
     final grama = Paint()
-      ..color = Color.lerp(era.chao[2], Colors.black, 0.1)!.withValues(alpha: 0.5)
+      ..color = Color.lerp(cores[2], Colors.black, 0.1)!.withValues(alpha: 0.5)
       ..strokeWidth = max(1, t * 0.05)
       ..strokeCap = StrokeCap.round;
+    final pedra = Paint()..color = const Color(0x66A0703A);
+    final duna = Paint()
+      ..color = const Color(0x55C98A3A)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = max(1, t * 0.07)
+      ..strokeCap = StrokeCap.round;
+    final neve = Paint()..color = Colors.white;
+    final brilho = Paint()..color = const Color(0xFF9FD4FF);
     for (final (x, y, k) in tufos) {
+      if (x < x0 || x > x1 || y < y0 || y > y1) continue;
       final p = d.tela(x, y);
-      if (k == 0) {
-        canvas.drawCircle(p, t * 0.07, Paint()..color = const Color(0xFFFFF3A0));
-      } else if (k == 1) {
-        canvas.drawCircle(p, t * 0.07, Paint()..color = const Color(0xFFFF9EC7));
-      } else {
-        canvas.drawLine(p, p.translate(-t * 0.08, -t * 0.18), grama);
-        canvas.drawLine(p, p.translate(t * 0.02, -t * 0.22), grama);
-        canvas.drawLine(p, p.translate(t * 0.1, -t * 0.16), grama);
+      switch (cenario) {
+        case Cenario.deserto:
+          // Pedrinhas e um cacto miúdo de vez em quando.
+          if (k < 2) {
+            canvas.drawOval(Rect.fromCenter(center: p, width: t * 0.16, height: t * 0.09), pedra);
+          } else if (k == 4) {
+            // Duna: arco de areia mais escura.
+            canvas.drawArc(
+              Rect.fromCenter(center: p, width: t * 1.1, height: t * 0.5),
+              pi * 1.1,
+              pi * 0.8,
+              false,
+              duna,
+            );
+          }
+        case Cenario.gelo:
+          if (k < 2) {
+            canvas.drawCircle(p, t * 0.05, brilho);
+          } else {
+            canvas.drawOval(Rect.fromCenter(center: p, width: t * 0.3, height: t * 0.12), neve);
+          }
+        case Cenario.campo:
+          if (k == 0) {
+            canvas.drawCircle(p, t * 0.07, Paint()..color = const Color(0xFFFFF3A0));
+          } else if (k == 1) {
+            canvas.drawCircle(p, t * 0.07, Paint()..color = const Color(0xFFFF9EC7));
+          } else {
+            canvas.drawLine(p, p.translate(-t * 0.08, -t * 0.18), grama);
+            canvas.drawLine(p, p.translate(t * 0.02, -t * 0.22), grama);
+            canvas.drawLine(p, p.translate(t * 0.1, -t * 0.16), grama);
+          }
       }
     }
   }
 }
 
+/// Deserto: palmeira (às vezes um cacto).
+void _palmeira(Canvas canvas, Offset base, double t, int semente) {
+  canvas.drawOval(
+    Rect.fromCenter(center: base.translate(0, -t * 0.04), width: t * 0.7, height: t * 0.2),
+    Paint()..color = const Color(0x33000000),
+  );
+  if (semente % 4 == 0) {
+    final verde = Paint()..color = const Color(0xFF3E9E4A);
+    final braco = Paint()
+      ..color = const Color(0xFF3E9E4A)
+      ..strokeWidth = t * 0.14
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(base.dx - t * 0.11, base.dy - t * 0.85, t * 0.22, t * 0.82),
+        Radius.circular(t * 0.11),
+      ),
+      verde,
+    );
+    final bracos = Path()
+      ..moveTo(base.dx - t * 0.1, base.dy - t * 0.4)
+      ..lineTo(base.dx - t * 0.3, base.dy - t * 0.4)
+      ..lineTo(base.dx - t * 0.3, base.dy - t * 0.62)
+      ..moveTo(base.dx + t * 0.1, base.dy - t * 0.5)
+      ..lineTo(base.dx + t * 0.28, base.dy - t * 0.5)
+      ..lineTo(base.dx + t * 0.28, base.dy - t * 0.72);
+    canvas.drawPath(bracos, braco);
+    return;
+  }
+  final tronco = Paint()
+    ..color = const Color(0xFF9A6A3A)
+    ..strokeWidth = t * 0.13
+    ..strokeCap = StrokeCap.round
+    ..style = PaintingStyle.stroke;
+  final topo = base.translate(t * 0.12, -t * 0.95);
+  canvas.drawPath(
+    Path()
+      ..moveTo(base.dx, base.dy - t * 0.05)
+      ..quadraticBezierTo(base.dx - t * 0.05, base.dy - t * 0.6, topo.dx, topo.dy),
+    tronco,
+  );
+  final folha = Paint()..color = const Color(0xFF2FA85A);
+  for (final (dx, dy) in [(-0.42, 0.12), (0.42, 0.14), (-0.3, -0.12), (0.3, -0.1), (0.0, -0.2)]) {
+    final ponta = topo.translate(t * dx, t * dy);
+    canvas.drawPath(
+      Path()
+        ..moveTo(topo.dx, topo.dy)
+        ..quadraticBezierTo((topo.dx + ponta.dx) / 2, min(topo.dy, ponta.dy) - t * 0.12, ponta.dx, ponta.dy)
+        ..quadraticBezierTo((topo.dx + ponta.dx) / 2, (topo.dy + ponta.dy) / 2, topo.dx, topo.dy),
+      folha,
+    );
+  }
+  canvas.drawCircle(topo.translate(0, t * 0.04), t * 0.07, Paint()..color = const Color(0xFF7A4A22));
+}
+
+/// Gelo: pinheiro com neve.
+void _pinheiro(Canvas canvas, Offset base, double t, int semente) {
+  canvas.drawOval(
+    Rect.fromCenter(center: base.translate(0, -t * 0.04), width: t * 0.7, height: t * 0.2),
+    Paint()..color = const Color(0x332A4A6A),
+  );
+  canvas.drawRect(
+    Rect.fromLTWH(base.dx - t * 0.07, base.dy - t * 0.3, t * 0.14, t * 0.28),
+    Paint()..color = const Color(0xFF6B4423),
+  );
+  final verde = Paint()..color = semente.isEven ? const Color(0xFF1F6B5A) : const Color(0xFF247A55);
+  final neve = Paint()..color = Colors.white;
+  for (var i = 0; i < 3; i++) {
+    final y = base.dy - t * (0.25 + i * 0.27);
+    final meia = t * (0.42 - i * 0.1);
+    final tri = Path()
+      ..moveTo(base.dx - meia, y)
+      ..lineTo(base.dx + meia, y)
+      ..lineTo(base.dx, y - t * 0.42)
+      ..close();
+    canvas.drawPath(tri, verde);
+    canvas.drawPath(
+      Path()
+        ..moveTo(base.dx - meia * 0.45, y - t * 0.22)
+        ..lineTo(base.dx + meia * 0.45, y - t * 0.22)
+        ..lineTo(base.dx, y - t * 0.42)
+        ..close(),
+      neve,
+    );
+  }
+}
+
 /// Árvore redonda e fofinha (neve no topo na era imperial).
-void pintarArvore(Canvas canvas, Offset base, double t, Era era, int semente) {
+void pintarArvore(Canvas canvas, Offset base, double t, Era era, int semente, {Cenario cenario = Cenario.campo}) {
+  if (cenario == Cenario.deserto) return _palmeira(canvas, base, t, semente);
+  if (cenario == Cenario.gelo) return _pinheiro(canvas, base, t, semente);
   final copa = switch (era) {
     Era.pedra => const Color(0xFF1F8F45),
     Era.bronze => const Color(0xFF4CA83A),
@@ -543,6 +682,7 @@ void pintarUnidade(Canvas canvas, Offset p, double t, Unidade u, double agora) {
     ..color = const Color(0x88000000);
   final pele = Paint()..color = const Color(0xFFF2C49B);
 
+  if (u.barco) return _pintarBarco(canvas, p, t, u, agora, contorno);
   if (u.tipo == TipoUnidade.catapulta) {
     final base = Rect.fromCenter(center: p.translate(0, -k * 0.2), width: k * 0.8, height: k * 0.22);
     canvas.drawRect(base, Paint()..color = const Color(0xFF8B5A2B));
@@ -681,9 +821,91 @@ void pintarUnidade(Canvas canvas, Offset p, double t, Unidade u, double agora) {
           ..strokeWidth = max(1.5, k * 0.06)
           ..strokeCap = StrokeCap.round,
       );
-    case TipoUnidade.catapulta:
+    case TipoUnidade.catapulta || TipoUnidade.barco:
       break;
   }
+}
+
+/// Cabecinhas de quem vai no barco e quantos são.
+void _passageiros(Canvas canvas, Offset p, double t, Unidade b, int n, double agora) {
+  if (n == 0) return;
+  final k = t * 1.9;
+  final base = p.translate(0, sin(agora * 2.5 + b.id) * k * 0.03);
+  for (var i = 0; i < min(n, 4); i++) {
+    final c = base.translate((i - 1.5) * k * 0.17, -k * 0.24);
+    canvas.drawCircle(c.translate(0, k * 0.07), k * 0.08, Paint()..color = b.lado.cor);
+    canvas.drawCircle(c, k * 0.065, Paint()..color = const Color(0xFFF2C49B));
+  }
+  final selo = base.translate(k * 0.42, -k * 0.62);
+  canvas.drawCircle(selo, k * 0.15, Paint()..color = Colors.white);
+  canvas.drawCircle(
+    selo,
+    k * 0.15,
+    Paint()
+      ..color = b.lado.corEscura
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = max(1, k * 0.03),
+  );
+  final texto = TextPainter(
+    text: TextSpan(
+      text: '$n',
+      style: estilo(k * 0.2, cor: b.lado.corEscura),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  texto.paint(canvas, selo - Offset(texto.width / 2, texto.height / 2));
+}
+
+/// Barco: casco de madeira, vela na cor do reino, balançando na água.
+void _pintarBarco(Canvas canvas, Offset p, double t, Unidade u, double agora, Paint contorno) {
+  final k = t * 1.9;
+  final balanco = sin(agora * 2.5 + u.id) * k * 0.03;
+  final s = u.direcao;
+  final base = p.translate(0, balanco);
+  canvas.drawOval(
+    Rect.fromCenter(center: base.translate(0, k * 0.05), width: k * 0.95, height: k * 0.22),
+    Paint()..color = const Color(0x33FFFFFF),
+  );
+  final casco = Path()
+    ..moveTo(base.dx - k * 0.45, base.dy - k * 0.18)
+    ..lineTo(base.dx + k * 0.45, base.dy - k * 0.18)
+    ..lineTo(base.dx + k * 0.3, base.dy + k * 0.02)
+    ..lineTo(base.dx - k * 0.3, base.dy + k * 0.02)
+    ..close();
+  canvas.drawPath(casco, Paint()..color = const Color(0xFF8B5A2B));
+  canvas.drawPath(casco, contorno);
+  canvas.drawLine(
+    base.translate(-k * 0.4, -k * 0.13),
+    base.translate(k * 0.4, -k * 0.13),
+    Paint()
+      ..color = const Color(0xFF5C3A1A)
+      ..strokeWidth = max(1, k * 0.03),
+  );
+  final mastro = Paint()
+    ..color = const Color(0xFF5C3A1A)
+    ..strokeWidth = max(1.2, k * 0.05);
+  canvas.drawLine(base.translate(0, -k * 0.18), base.translate(0, -k * 0.85), mastro);
+  final vela = Path()
+    ..moveTo(base.dx + s * k * 0.03, base.dy - k * 0.8)
+    ..quadraticBezierTo(base.dx + s * k * 0.42, base.dy - k * 0.55, base.dx + s * k * 0.03, base.dy - k * 0.26)
+    ..close();
+  canvas.drawPath(vela, Paint()..color = const Color(0xFFFFF8EC));
+  canvas.save();
+  canvas.clipPath(vela);
+  canvas.drawRect(
+    Rect.fromLTRB(base.dx - k * 0.5, base.dy - k * 0.6, base.dx + k * 0.5, base.dy - k * 0.46),
+    Paint()..color = u.lado.cor,
+  );
+  canvas.restore();
+  canvas.drawPath(vela, contorno);
+  canvas.drawPath(
+    Path()
+      ..moveTo(base.dx, base.dy - k * 0.85)
+      ..lineTo(base.dx - s * k * 0.16, base.dy - k * 0.8)
+      ..lineTo(base.dx, base.dy - k * 0.75)
+      ..close(),
+    Paint()..color = Colors.white,
+  );
 }
 
 /// 0 = cesta (comida), 1 = machado (madeira), 2 = picareta (ouro), 3 = martelo (obra).
@@ -828,8 +1050,8 @@ class _PintorPequeno extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final t = size.width / m.largura;
     Rect r(num x, num y, num w, num h) => Rect.fromLTWH(x * t, y * t, w * t, h * t);
-    canvas.drawRect(Offset.zero & size, Paint()..color = era.chao[1]);
-    final agua = Paint()..color = era.agua;
+    canvas.drawRect(Offset.zero & size, Paint()..color = era.chaoNo(m.cenario)[1]);
+    final agua = Paint()..color = era.aguaNo(m.cenario);
     for (final a in m.agua) {
       canvas.drawRect(r(a.x, a.y, 1, 1).inflate(0.3), agua);
     }

@@ -68,7 +68,8 @@ class Predio {
   bool ocupa(int cx, int cy) => cx >= x && cx < x + tamanho && cy >= y && cy < y + tamanho;
 }
 
-enum Tarefa { parado, mover, atacarMovendo, atacar, coletar, construir, apagar }
+/// [embarcar]: indo até o barco para atravessar o mar; [buscar]/[levar]: o barco indo pegar gente / levando.
+enum Tarefa { parado, mover, atacarMovendo, atacar, coletar, construir, apagar, embarcar, buscar, levar }
 
 /// Como o exército ataca: [frente] briga com o que tiver no caminho até o Centro; [aldeoes] caça os trabalhadores;
 /// [predios] derruba a vila (casas primeiro); [centro] vai direto no Centro da Vila; [incendiar] põe fogo nos prédios.
@@ -121,6 +122,17 @@ class Unidade {
   /// Marcha em formação: não anda mais rápido que isto (o passo do mais lento do grupo). 0 = livre.
   double ritmo = 0;
 
+  /// Barco em que está (enquanto atravessa o mar fica fora do mapa, em [Mundo.abordo]).
+  int? barcoId;
+
+  /// O que fazer depois de atravessar o mar (ou, no barco, onde deixar o pessoal).
+  Tarefa? depois;
+  int? alvoDepois;
+  double depoisX = 0, depoisY = 0;
+
+  /// Barco esperando gente na margem.
+  double esperou = 0;
+
   /// Estratégia de ataque que o soldado segue (escolhe o próximo alvo sozinho depois de cada briga).
   Estrategia? foco;
 
@@ -146,7 +158,8 @@ class Unidade {
   DadosUnidade get dados => dadosDaUnidade[tipo]!;
   double get vidaMaxima => dados.vida * (1 + bonusVida);
   bool get aldeao => tipo == TipoUnidade.aldeao;
-  bool get soldado => !aldeao;
+  bool get barco => tipo == TipoUnidade.barco;
+  bool get soldado => !aldeao && !barco;
 }
 
 /// Flecha ou pedra voando (só para desenhar).
@@ -224,6 +237,9 @@ class Mundo {
 
   /// Soldados guardados nos Quartéis Generais (fora do mapa: ninguém os vê nem os ataca). [Unidade.entrar] diz em qual.
   final Map<int, Unidade> guarnicao = {};
+
+  /// Quem está dentro de um barco atravessando o mar (fora do mapa, como a guarnição do QG).
+  final Map<int, Unidade> abordo = {};
   final List<Projetil> projeteis = [];
   final Map<Lado, Map<Recurso, double>> estoque = {
     for (final l in Lado.values) l: {for (final r in Recurso.values) r: 0.0},
@@ -262,6 +278,9 @@ class Mundo {
 
   /// Vizinhos em paz com o jogador (modo livre): ninguém ataca sozinho até a paz acabar.
   final emPaz = <Lado>{};
+
+  /// Cenário (só muda o desenho; os recursos já vêm postos pela fase).
+  Cenario cenario = Cenario.campo;
 
   /// Modo livre: o jogador constrói em qualquer canto do mapa (só não colado num Centro inimigo).
   bool obraLivre = false;
@@ -380,7 +399,7 @@ class Mundo {
   /// Soldado inimigo parado em casa fica "dentro" da vila dele: o jogador não o vê até chegar perto
   /// (ou até ele sair para brigar). É só o desenho; a briga é a mesma.
   bool escondido(Unidade u) {
-    if (u.lado == Lado.jogador || u.aldeao || u.tarefa != Tarefa.parado) return false;
+    if (u.lado == Lado.jogador || !u.soldado || u.tarefa != Tarefa.parado) return false;
     final c = centroDe(u.lado);
     if (c == null || c.distancia(u.x, u.y) > raioDaCidade) return false;
     for (final o in unidades.values) {
@@ -540,6 +559,116 @@ class Mundo {
     if (!dentro(x, y)) return;
     agua.add(Point(x, y));
     _bloqueado[y * largura + x] = true;
+    _ehAgua[y * largura + x] = true;
+    _ilhas = null;
+  }
+
+  late final List<bool> _ehAgua = List.filled(largura * altura, false);
+  bool ehAgua(int x, int y) => dentro(x, y) && _ehAgua[y * largura + x];
+
+  /// Pedaço de terra (ou de água) de cada casa: terras separadas pelo mar têm números diferentes;
+  /// a água tem números negativos (cada mar ou lago o seu).
+  List<int>? _ilhas;
+  List<int> get _mapaDeIlhas => _ilhas ??= _contarIlhas();
+
+  List<int> _contarIlhas() {
+    final n = largura * altura;
+    final marca = List<int>.filled(n, 0);
+    var terra = 0, mar = 0;
+    for (var i = 0; i < n; i++) {
+      if (marca[i] != 0) continue;
+      final agua = _ehAgua[i];
+      final num = agua ? -(++mar) : ++terra;
+      final pilha = [i];
+      marca[i] = num;
+      while (pilha.isNotEmpty) {
+        final c = pilha.removeLast();
+        final cx = c % largura, cy = c ~/ largura;
+        for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+          final nx = cx + dx, ny = cy + dy;
+          if (!dentro(nx, ny)) continue;
+          final j = ny * largura + nx;
+          if (marca[j] == 0 && _ehAgua[j] == agua) {
+            marca[j] = num;
+            pilha.add(j);
+          }
+        }
+      }
+    }
+    return marca;
+  }
+
+  /// Número da terra (positivo) ou da água (negativo) da casa (x, y).
+  int ilhaEm(double x, double y) {
+    final cx = x.floor().clamp(0, largura - 1), cy = y.floor().clamp(0, altura - 1);
+    return _mapaDeIlhas[cy * largura + cx];
+  }
+
+  /// Os dois pontos estão em terras separadas pela água?
+  bool separados(double ax, double ay, double bx, double by) {
+    if (agua.isEmpty) return false;
+    final a = ilhaEm(ax, ay), b = ilhaEm(bx, by);
+    return a > 0 && b > 0 && a != b;
+  }
+
+  /// Casa de água do mar [mar] encostada na terra [ilha], a mais perto de (x, y).
+  Point<int>? costa(int ilha, int mar, double x, double y) {
+    Point<int>? melhor;
+    var d = double.infinity;
+    final mapa = _mapaDeIlhas;
+    for (final a in agua) {
+      if (mapa[a.y * largura + a.x] != mar) continue;
+      var encosta = false;
+      for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final nx = a.x + dx, ny = a.y + dy;
+        if (dentro(nx, ny) && mapa[ny * largura + nx] == ilha) encosta = true;
+      }
+      if (!encosta) continue;
+      final dd = _dist(a.x + 0.5, a.y + 0.5, x, y);
+      if (dd < d) {
+        d = dd;
+        melhor = a;
+      }
+    }
+    return melhor;
+  }
+
+  /// Água encostada no porto (onde o barco novo aparece).
+  Point<int>? aguaPerto(Predio p) {
+    for (var r = 1; r <= 2; r++) {
+      for (var x = p.x - r; x < p.x + p.tamanho + r; x++) {
+        for (var y = p.y - r; y < p.y + p.tamanho + r; y++) {
+          if (ehAgua(x, y)) return Point(x, y);
+        }
+      }
+    }
+    return null;
+  }
+
+  /// A água encostada em (x, y) leva até a terra de algum Centro inimigo?
+  bool _portoServe(Lado l, int x, int y, int t) {
+    final mares = <int>{};
+    for (var i = x - 1; i <= x + t; i++) {
+      for (var j = y - 1; j <= y + t; j++) {
+        if (ehAgua(i, j)) mares.add(_mapaDeIlhas[j * largura + i]);
+      }
+    }
+    for (final p in predios.values) {
+      if (p.tipo != TipoPredio.centro || p.lado == l) continue;
+      for (final mar in mares) {
+        if (costa(ilhaEm(p.cx, p.cy), mar, p.cx, p.cy) != null) return true;
+      }
+    }
+    return false;
+  }
+
+  bool _encostaNaAgua(int x, int y, int t) {
+    for (var i = x - 1; i <= x + t; i++) {
+      for (var j = y - 1; j <= y + t; j++) {
+        if (ehAgua(i, j)) return true;
+      }
+    }
+    return false;
   }
 
   Fonte porFonte(TipoFonte tipo, int x, int y) {
@@ -641,9 +770,12 @@ class Mundo {
           },
       ],
       'unidades': [
-        for (final u in [...unidades.values, ...guarnicao.values])
+        for (final u in [...unidades.values, ...guarnicao.values, ...abordo.values])
           {
             if (guarnicao.containsKey(u.id)) 'dentro': true,
+            'barco': ?u.barcoId,
+            if (u.depois != null) 'depois': [u.depois!.index, u.alvoDepois, u.depoisX, u.depoisY],
+            if (u.barco) 'cais': [u.esperou, u.depoisX, u.depoisY],
             'entrar': ?u.entrar,
             if (u.foco != null) 'foco': u.foco!.index,
             'id': u.id,
@@ -811,8 +943,24 @@ class Mundo {
       final vida = u.vida;
       _bonusDaUnidade(u);
       u.vida = vida;
+      u.barcoId = (m['barco'] as num?)?.toInt();
+      if (m['depois'] case [final int t, final Object? a, final num x, final num y]) {
+        u
+          ..depois = Tarefa.values[t]
+          ..alvoDepois = (a as num?)?.toInt()
+          ..depoisX = x.toDouble()
+          ..depoisY = y.toDouble();
+      }
+      if (m['cais'] case [final num e, final num x, final num y]) {
+        u
+          ..esperou = e.toDouble()
+          ..depoisX = x.toDouble()
+          ..depoisY = y.toDouble();
+      }
       if (m['dentro'] == true) {
         guarnicao[u.id] = u;
+      } else if (u.barcoId != null) {
+        abordo[u.id] = u;
       } else {
         unidades[u.id] = u;
       }
@@ -830,7 +978,11 @@ class Mundo {
   Iterable<Unidade> soldadosDe(Lado l) => unidadesDe(l).where((u) => u.soldado);
 
   /// Todo o exército do lado: no mapa e guardado nos Quartéis Generais.
-  Iterable<Unidade> exercitoDe(Lado l) => [...soldadosDe(l), ...guarnicao.values.where((u) => u.lado == l)];
+  Iterable<Unidade> exercitoDe(Lado l) => [
+    ...soldadosDe(l),
+    ...guarnicao.values.where((u) => u.lado == l),
+    ...abordo.values.where((u) => u.lado == l && u.soldado),
+  ];
 
   Predio? centroDe(Lado l) {
     for (final p in prediosDe(l)) {
@@ -853,6 +1005,7 @@ class Mundo {
   int populacao(Lado l) =>
       unidadesDe(l).length +
       guarnicao.values.where((u) => u.lado == l).length +
+      abordo.values.where((u) => u.lado == l).length +
       prediosDe(l).fold(0, (n, p) => n + p.fila.length);
 
   int limitePopulacao(Lado l) =>
@@ -936,6 +1089,13 @@ class Mundo {
     if (c == null) return false;
     // Mina: em qualquer lugar do mapa, encostada num veio de ouro e longe de outra mina (de qualquer reino).
     if (tipo == TipoPredio.mina) return veioDeOuro(x, y) != null && !_minaPerto(x, y);
+    // Porto: encostado na água (mar, rio ou lago), em qualquer ponto da terra de um Centro do lado.
+    if (tipo == TipoPredio.porto) {
+      if (!_encostaNaAgua(x, y, t)) return false;
+      final ilha = ilhaEm(x + t / 2, y + t / 2);
+      if (!prediosDe(l).any((p) => p.tipo == TipoPredio.centro && ilhaEm(p.cx, p.cy) == ilha)) return false;
+      if (!(obraLivre && l == Lado.jogador)) return true;
+    }
     if (obraLivre && l == Lado.jogador) {
       final perto = predios.values.any(
         (p) => p.lado != l && p.tipo == TipoPredio.centro && p.distancia(x + t / 2, y + t / 2) < distanciaDoInimigo,
@@ -989,6 +1149,11 @@ class Mundo {
         if (producaoDoPredio.containsKey(tipo)) n = d * 1.5;
         // Mina: a mais perto de casa e longe de prédios inimigos.
         if (tipo == TipoPredio.mina) n = d + (perigoso(l, mx, my) ? 40 : 0);
+        // Porto: o mais perto, numa água que chega até a terra de um inimigo (não num laguinho).
+        if (tipo == TipoPredio.porto) {
+          if (!_portoServe(l, x, y, t)) continue;
+          n = d;
+        }
         // Madeireira: no meio do bosque maior, sem ficar longe demais.
         if (tipo == TipoPredio.madeireira) n = d * 0.4 - _arvoresPerto(mx, my) * 1.2 + (perigoso(l, mx, my) ? 40 : 0);
         // Muro: uma fila na frente da vila, a umas 6 casas do Centro.
@@ -1608,7 +1773,7 @@ class Mundo {
       if (p.progressoFila >= 1) {
         final tipo = p.fila.removeAt(0);
         p.progressoFila = 0;
-        final c = _casaPerto(p);
+        final c = tipo == TipoUnidade.barco ? (aguaPerto(p) ?? _casaPerto(p)) : _casaPerto(p);
         final u = porUnidade(p.lado, tipo, c.x + 0.5, c.y + 0.5);
         // Centro de batalha: soldados já saem veteranos (ou elite).
         if (u.soldado) {
@@ -1618,7 +1783,9 @@ class Mundo {
           if (u.xp > 0) _bonusDaUnidade(u);
         }
         final qg = u.soldado ? quartelGeneralCom(p.lado, x: u.x, y: u.y) : null;
-        if (u.aldeao) {
+        if (u.barco) {
+          // O barco espera no porto.
+        } else if (u.aldeao) {
           _trabalhoNovo(u);
         } else if (qg != null) {
           _irPara(u, qg);
@@ -1732,6 +1899,193 @@ class Mundo {
         _passoObra(u, dt);
       case Tarefa.apagar:
         _passoApagar(u, dt);
+      case Tarefa.embarcar:
+        _passoEmbarque(u, dt);
+      case Tarefa.buscar || Tarefa.levar:
+        _passoBarco(u, dt);
+    }
+  }
+
+  // ---------- barcos ----------
+
+  int aBordo(Unidade barco) => abordo.values.where((u) => u.barcoId == barco.id).length;
+
+  /// Quem vai atravessar o mar: chama um barco do lado e vai para a margem. Devolve false se não há barco.
+  bool _embarcar(Unidade u, double x, double y) {
+    final ilha = ilhaEm(u.x, u.y), destino = ilhaEm(x, y);
+    Unidade? escolhido;
+    Point<int>? cais;
+    var melhor = double.infinity;
+    for (final b in unidadesDe(u.lado)) {
+      if (!b.barco) continue;
+      final mar = ilhaEm(b.x, b.y);
+      // Barco já buscando gente nesta terra serve; senão o mais perto que alcança as duas margens.
+      if (b.tarefa == Tarefa.buscar && ilhaEm(b.depoisX, b.depoisY) == destino) {
+        final c = Point(b.guardaX.floor(), b.guardaY.floor());
+        if (costa(ilha, mar, c.x + 0.5, c.y + 0.5) == c) {
+          escolhido = b;
+          cais = c;
+          break;
+        }
+      }
+      if (b.tarefa == Tarefa.levar) continue;
+      final aqui = costa(ilha, mar, u.x, u.y);
+      if (aqui == null || costa(destino, mar, x, y) == null) continue;
+      final d = _dist(b.x, b.y, aqui.x + 0.5, aqui.y + 0.5);
+      if (d < melhor) {
+        melhor = d;
+        escolhido = b;
+        cais = aqui;
+      }
+    }
+    if (escolhido == null || cais == null) return false;
+    final b = escolhido;
+    if (b.tarefa != Tarefa.buscar) {
+      b
+        ..tarefa = Tarefa.buscar
+        ..guardaX = cais.x + 0.5
+        ..guardaY = cais.y + 0.5
+        ..esperou = 0;
+      _rota(b, b.guardaX, b.guardaY);
+    }
+    b
+      ..depoisX = x
+      ..depoisY = y;
+    u
+      ..depois = u.tarefa
+      ..alvoDepois = u.alvo
+      ..depoisX = x
+      ..depoisY = y
+      ..tarefa = Tarefa.embarcar
+      ..alvo = b.id
+      ..caminho = [];
+    return true;
+  }
+
+  /// Quer atravessar o mar mas o lado não tem barco: fica onde está (e o jogador é avisado).
+  void _semBarco(Unidade u) {
+    u
+      ..tarefa = Tarefa.parado
+      ..alvo = null
+      ..caminho = []
+      ..guardaX = u.x
+      ..guardaY = u.y;
+    if (u.lado == Lado.jogador) faltouBarco = tempo;
+  }
+
+  /// Quando o jogador mandou alguém atravessar o mar sem ter barco (para o aviso).
+  double? faltouBarco;
+
+  void _passoEmbarque(Unidade u, double dt) {
+    final b = unidades[u.alvo];
+    if (b == null || !b.barco) {
+      u.tarefa = Tarefa.parado;
+      return;
+    }
+    final px = b.guardaX, py = b.guardaY;
+    final perto = _dist(u.x, u.y, px, py) <= 1.8;
+    if (perto) {
+      u.trabalhando = false;
+      // Sobe quando o barco encosta (se couber; senão espera a próxima viagem).
+      if (b.tarefa == Tarefa.buscar && _dist(b.x, b.y, px, py) < 0.6 && aBordo(b) < lugaresNoBarco) {
+        unidades.remove(u.id);
+        abordo[u.id] = u;
+        u
+          ..barcoId = b.id
+          ..caminho = [];
+      }
+      return;
+    }
+    if (u.caminho.isEmpty) {
+      u._procurar -= dt;
+      if (u._procurar > 0) return;
+      u._procurar = 1;
+      u.caminho = _aEstrela(u, (cx, cy) => _dist(cx + 0.5, cy + 0.5, px, py) <= 1.5, px, py) ?? [];
+      if (u.caminho.isEmpty) return;
+    }
+    _seguir(u, dt);
+  }
+
+  void _passoBarco(Unidade b, double dt) {
+    if (b.caminho.isNotEmpty) {
+      _seguir(b, dt);
+      return;
+    }
+    if (b.tarefa == Tarefa.buscar) {
+      if (_dist(b.x, b.y, b.guardaX, b.guardaY) > 0.5) {
+        _passo(b, b.guardaX, b.guardaY, dt);
+        return;
+      }
+      b.esperou += dt;
+      final esperando = unidades.values.where((u) => u.tarefa == Tarefa.embarcar && u.alvo == b.id).length;
+      final n = aBordo(b);
+      if (n > 0 && (esperando == 0 || n >= lugaresNoBarco || b.esperou > 25)) {
+        final mar = ilhaEm(b.x, b.y);
+        final ali = costa(ilhaEm(b.depoisX, b.depoisY), mar, b.depoisX, b.depoisY);
+        if (ali == null) return _desembarcar(b);
+        b
+          ..tarefa = Tarefa.levar
+          ..destinoX = ali.x + 0.5
+          ..destinoY = ali.y + 0.5
+          ..esperou = 0;
+        _rota(b, b.destinoX, b.destinoY);
+      } else if (n == 0 && esperando == 0 && b.esperou > 3) {
+        b.tarefa = Tarefa.parado;
+      }
+      return;
+    }
+    // Levando: chegou na outra margem.
+    if (_dist(b.x, b.y, b.destinoX, b.destinoY) > 0.5) {
+      _passo(b, b.destinoX, b.destinoY, dt);
+      return;
+    }
+    _desembarcar(b);
+  }
+
+  /// Põe o pessoal do barco na terra e cada um segue com o que ia fazer; depois o barco volta se ficou gente.
+  void _desembarcar(Unidade b) {
+    final terra = <Point<int>>[];
+    for (var r = 1; r <= 3 && terra.length < 4; r++) {
+      for (var x = b.x.floor() - r; x <= b.x.floor() + r; x++) {
+        for (var y = b.y.floor() - r; y <= b.y.floor() + r; y++) {
+          if (livre(x, y) && !ehAgua(x, y)) terra.add(Point(x, y));
+        }
+      }
+    }
+    final gente = abordo.values.where((u) => u.barcoId == b.id).toList();
+    if (terra.isEmpty && gente.isNotEmpty) return;
+    for (final (i, u) in gente.indexed) {
+      final c = terra[i % terra.length];
+      abordo.remove(u.id);
+      unidades[u.id] = u;
+      final t = u.depois ?? Tarefa.mover;
+      u
+        ..barcoId = null
+        ..depois = null
+        ..x = c.x + 0.3 + (i % 3) * 0.2
+        ..y = c.y + 0.3 + (i ~/ 3 % 3) * 0.2
+        ..caminho = [];
+      final alvo = u.alvoDepois;
+      if (t == Tarefa.atacar && alvo != null && coisa(alvo) != null) {
+        _atacar(u, alvo);
+      } else {
+        u
+          ..tarefa = (t == Tarefa.atacar || t == Tarefa.atacarMovendo) ? Tarefa.atacarMovendo : Tarefa.mover
+          ..destinoX = u.depoisX
+          ..destinoY = u.depoisY
+          ..guardaX = u.depoisX
+          ..guardaY = u.depoisY;
+        _rota(u, u.depoisX, u.depoisY);
+      }
+    }
+    final esperando = unidades.values.any((u) => u.tarefa == Tarefa.embarcar && u.alvo == b.id);
+    if (esperando) {
+      b
+        ..tarefa = Tarefa.buscar
+        ..esperou = 0;
+      _rota(b, b.guardaX, b.guardaY);
+    } else {
+      b.tarefa = Tarefa.parado;
     }
   }
 
@@ -2053,6 +2407,8 @@ class Mundo {
     if (quem != null) _ganharXp(quem, alvo.vida <= 0 ? 1.15 : 0.15);
     if (alvo.vida <= 0) {
       unidades.remove(alvo.id);
+      // Barco afundado: quem estava dentro vai junto.
+      if (alvo.barco) abordo.removeWhere((_, u) => u.barcoId == alvo.id);
       // Aldeão inimigo derrubado: a carga dele é sua.
       final carga = alvo.carga;
       if (de == Lado.jogador && carga != null && alvo.cargaQtd >= 1) {
@@ -2205,7 +2561,11 @@ class Mundo {
     }
     centro.vida = centro.dados.vida * vidaDaConquista;
     var aldeoes = 0;
-    for (final u in [...unidadesDe(l), ...guarnicao.values.where((u) => u.lado == l)]) {
+    for (final u in [
+      ...unidadesDe(l),
+      ...guarnicao.values.where((u) => u.lado == l),
+      ...abordo.values.where((u) => u.lado == l),
+    ]) {
       if (u.aldeao) aldeoes++;
       u
         ..lado = Lado.jogador
@@ -2328,6 +2688,7 @@ class Mundo {
 
   /// Segue a rota; devolve true quando chegou.
   bool _andar(Unidade u, double dt) {
+    if (u.caminho.isEmpty && u.barco) return true; // barco não sai da água
     if (u.caminho.isEmpty) {
       final d = _dist(u.x, u.y, u.destinoX, u.destinoY);
       if (d < 0.15) return true;
@@ -2397,6 +2758,7 @@ class Mundo {
       if (a.trabalhando && a.aldeao) continue;
       for (var j = i + 1; j < lista.length; j++) {
         final b = lista[j];
+        if (a.barco != b.barco) continue;
         final dx = b.x - a.x, dy = b.y - a.y;
         final d2 = dx * dx + dy * dy;
         if (d2 > 0.25 || d2 < 1e-9) continue;
@@ -2411,7 +2773,7 @@ class Mundo {
 
   void _empurrar(Unidade u, double dx, double dy) {
     final nx = (u.x + dx).clamp(0.3, largura - 0.3), ny = (u.y + dy).clamp(0.3, altura - 0.3);
-    if (livre(nx.floor(), ny.floor())) {
+    if (u.barco ? ehAgua(nx.floor(), ny.floor()) : livre(nx.floor(), ny.floor())) {
       u
         ..x = nx
         ..y = ny;
@@ -2421,6 +2783,14 @@ class Mundo {
   void _rota(Unidade u, double x, double y) {
     final gx = x.floor().clamp(0, largura - 1), gy = y.floor().clamp(0, altura - 1);
     u._alvoDoCaminho = null;
+    if (u.barco) {
+      u.caminho = _aEstrela(u, (cx, cy) => _dist(cx + 0.5, cy + 0.5, x, y) <= 1.6, x, y) ?? [];
+      return;
+    }
+    if (u.tarefa != Tarefa.embarcar && separados(u.x, u.y, x, y)) {
+      if (!_embarcar(u, x, y)) _semBarco(u);
+      return;
+    }
     if (livre(gx, gy)) {
       u.caminho = _aEstrela(u, (cx, cy) => cx == gx && cy == gy, gx + 0.5, gy + 0.5) ?? [];
     } else {
@@ -2431,6 +2801,11 @@ class Mundo {
   /// Rota até ficar encostado numa fonte, prédio ou unidade.
   void _rotaAte(Unidade u, int id) {
     final c = coisa(id);
+    // Prédio do outro lado do mar: atravessa de barco antes.
+    if (c is Predio && !u.barco && u.tarefa != Tarefa.embarcar && separados(u.x, u.y, c.cx, c.cy)) {
+      if (!_embarcar(u, c.cx, c.cy)) _semBarco(u);
+      return;
+    }
     u._alvoDoCaminho = id;
     switch (c) {
       case Fonte f:
@@ -2473,6 +2848,7 @@ class Mundo {
     if (chegou(sx, sy)) return [];
     // Muro do próprio lado é como portão; muro inimigo só soldado atravessa (derrubando).
     bool passa(int x, int y) {
+      if (u.barco) return ehAgua(x, y);
       if (livre(x, y)) return true;
       final muro = _muroEm[y * largura + x];
       if (muro == null || !dentro(x, y)) return false;

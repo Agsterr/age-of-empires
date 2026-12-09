@@ -35,6 +35,9 @@ class _LivreTelaState extends State<LivreTela> {
   int vizinhos = 2;
   bool guerra = false;
   int riqueza = 1;
+  int tamanho = 1;
+  Cenario cenario = Cenario.campo;
+  bool mar = false;
 
   Future<void> _jogar(ModoLivre modo) async {
     await Navigator.of(context).push(rota<void>(PartidaTela(servicos: s, fase: modo.fase)));
@@ -44,7 +47,18 @@ class _LivreTelaState extends State<LivreTela> {
   Future<void> _novo() async {
     await s.progresso.apagarPartidaLivre();
     final semente = Random().nextInt(1000000) + 1;
-    await _jogar(ModoLivre(vizinhos: vizinhos, guerra: guerra, era: era, semente: semente, riqueza: riqueza));
+    await _jogar(
+      ModoLivre(
+        vizinhos: vizinhos,
+        guerra: guerra,
+        era: era,
+        semente: semente,
+        riqueza: riqueza,
+        tamanho: tamanho,
+        cenario: cenario,
+        mar: mar,
+      ),
+    );
   }
 
   @override
@@ -191,6 +205,113 @@ class _LivreTelaState extends State<LivreTela> {
                             ),
                           ),
                           _Secao(
+                            titulo: t.livreCenario,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (final c in Cenario.values) ...[
+                                  Expanded(
+                                    child: _Opcao(
+                                      chave: ValueKey('cenario_${c.name}'),
+                                      escolhida: cenario == c,
+                                      cor: _corDo(c),
+                                      onTap: () => setState(() => cenario = c),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(_iconeDo(c), size: 28, color: _corDo(c)),
+                                          FittedBox(child: Text(_nomeDo(t, c), style: estilo(17))),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            _descDo(t, c),
+                                            textAlign: TextAlign.center,
+                                            style: estilo(
+                                              12,
+                                              cor: Cores.textoSuave,
+                                              peso: FontWeight.w500,
+                                              altura: 1.1,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  if (c != Cenario.values.last) const SizedBox(width: 8),
+                                ],
+                              ],
+                            ),
+                          ),
+                          _Secao(
+                            titulo: t.livreMar,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (final comMar in [false, true]) ...[
+                                  Expanded(
+                                    child: _Opcao(
+                                      chave: ValueKey(comMar ? 'comMar' : 'semMar'),
+                                      escolhida: mar == comMar,
+                                      cor: comMar ? Cores.turquesa : Cores.menta,
+                                      onTap: () => setState(() => mar = comMar),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            comMar ? Icons.sailing_rounded : Icons.landscape_rounded,
+                                            size: 28,
+                                            color: comMar ? Cores.turquesa : Cores.menta,
+                                          ),
+                                          Text(comMar ? t.comMar : t.semMar, style: estilo(17)),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            comMar ? t.descComMar : t.descSemMar,
+                                            textAlign: TextAlign.center,
+                                            style: estilo(
+                                              12,
+                                              cor: Cores.textoSuave,
+                                              peso: FontWeight.w500,
+                                              altura: 1.1,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  if (!comMar) const SizedBox(width: 10),
+                                ],
+                              ],
+                            ),
+                          ),
+                          _Secao(
+                            titulo: t.livreTamanho,
+                            child: Row(
+                              children: [
+                                for (var n = 0; n < tamanhosDoLivre.length; n++) ...[
+                                  Expanded(
+                                    child: _Opcao(
+                                      chave: ValueKey('tamanho$n'),
+                                      escolhida: tamanho == n,
+                                      onTap: () => setState(() => tamanho = n),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.map_rounded, size: 18.0 + n * 6, color: Cores.ouro),
+                                          FittedBox(
+                                            child: Text(
+                                              [t.tamanhoGrande, t.tamanhoEnorme, t.tamanhoGigante][n],
+                                              style: estilo(16),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  if (n < tamanhosDoLivre.length - 1) const SizedBox(width: 8),
+                                ],
+                              ],
+                            ),
+                          ),
+                          _Secao(
                             titulo: t.livreRiqueza,
                             child: Row(
                               children: [
@@ -257,6 +378,30 @@ class _LivreTelaState extends State<LivreTela> {
       ),
     );
   }
+
+  static IconData _iconeDo(Cenario c) => switch (c) {
+    Cenario.campo => Icons.park_rounded,
+    Cenario.deserto => Icons.wb_sunny_rounded,
+    Cenario.gelo => Icons.ac_unit_rounded,
+  };
+
+  static Color _corDo(Cenario c) => switch (c) {
+    Cenario.campo => Cores.menta,
+    Cenario.deserto => const Color(0xFFFFC857),
+    Cenario.gelo => const Color(0xFF9FD8FF),
+  };
+
+  static String _nomeDo(Textos t, Cenario c) => switch (c) {
+    Cenario.campo => t.cenarioCampo,
+    Cenario.deserto => t.cenarioDeserto,
+    Cenario.gelo => t.cenarioGelo,
+  };
+
+  static String _descDo(Textos t, Cenario c) => switch (c) {
+    Cenario.campo => t.descCampo,
+    Cenario.deserto => t.descDeserto,
+    Cenario.gelo => t.descGelo,
+  };
 
   String _resumo(Textos t, ModoLivre m) =>
       m.vizinhos == 0 ? t.objLivreSozinho : (m.guerra ? t.objLivreGuerra(m.vizinhos) : t.objLivrePaz(m.vizinhos));

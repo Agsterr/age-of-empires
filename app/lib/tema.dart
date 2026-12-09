@@ -65,6 +65,20 @@ extension CoresDaEra on Era {
     Era.lendaria => const [Color(0xFFE6D9FF), Color(0xFFBFA6F5), Color(0xFF8E6BDB)],
   };
 
+  /// Chão conforme o cenário do modo livre (o campo usa o da era).
+  List<Color> chaoNo(Cenario c) => switch (c) {
+    Cenario.campo => chao,
+    Cenario.deserto => const [Color(0xFFFFE7A8), Color(0xFFF5CD7A), Color(0xFFDDA75A)],
+    Cenario.gelo => const [Color(0xFFFFFFFF), Color(0xFFE3F1FB), Color(0xFFB9D6EE)],
+  };
+
+  /// Água conforme o cenário (no gelo é bem clara e fria).
+  Color aguaNo(Cenario c) => switch (c) {
+    Cenario.campo => agua,
+    Cenario.deserto => const Color(0xFF27B9C9),
+    Cenario.gelo => const Color(0xFF6FB4E6),
+  };
+
   /// Água em volta do mapa.
   Color get agua => switch (this) {
     Era.pedra => const Color(0xFF39B6F0),

@@ -891,7 +891,7 @@ class TextosEn extends Textos {
 
   @override
   String get livreTexto =>
-      'A big map, everything unlocked and no time limit. Grow, trade, research and defend your kingdom.';
+      'A big map, everything unlocked and no time limit. Build wherever you like, grow, trade, research and defend your kingdom.';
 
   @override
   String get livreVizinhos => 'Neighbor kingdoms';
@@ -913,6 +913,18 @@ class TextosEn extends Textos {
 
   @override
   String get livreEra => 'Age';
+
+  @override
+  String get livreRiqueza => 'Starting resources';
+
+  @override
+  String get riquezaPoucos => 'Few';
+
+  @override
+  String get riquezaNormal => 'Normal';
+
+  @override
+  String get riquezaMuitos => 'Plenty';
 
   @override
   String get livreComecar => 'START';

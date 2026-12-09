@@ -967,6 +967,41 @@ void main() {
       expect(jsonEncode(j2.salvar()), jsonEncode(j.salvar()));
       expect(ModoLivre.restaurar('lixo'), isNull);
     });
+
+    test('sem nada engessado: constrói longe da vila (não colado no inimigo) e escolhe a riqueza', () {
+      const modo = ModoLivre(vizinhos: 1, semente: 21, riqueza: 2);
+      final m = modo.fase.nova().mundo;
+      final c = m.centroDe(Lado.jogador)!;
+      final ini = m.centroDe(Lado.vermelho)!;
+      bool longe(Point<int> p) => c.distancia(p.x + 1.0, p.y + 1.0) > Mundo.alcanceDeObra + 4;
+      bool pertoDoInimigo(Point<int> p) => ini.distancia(p.x + 1.0, p.y + 1.0) < Mundo.distanciaDoInimigo;
+      final casas = [
+        for (var y = 0; y < m.altura - 1; y++)
+          for (var x = 0; x < m.largura - 1; x++)
+            if (m.lugarLivre(TipoPredio.casa, x, y)) Point(x, y),
+      ];
+      expect(
+        casas.where(longe).any((p) => !pertoDoInimigo(p) && m.podeConstruirEm(Lado.jogador, TipoPredio.casa, p.x, p.y)),
+        isTrue,
+      );
+      expect(
+        casas.where(pertoDoInimigo).any((p) => m.podeConstruirEm(Lado.jogador, TipoPredio.casa, p.x, p.y)),
+        isFalse,
+      );
+      // O inimigo continua com a regra de sempre.
+      expect(
+        casas
+            .where((p) => ini.distancia(p.x + 1.0, p.y + 1.0) > 20)
+            .any((p) => m.podeConstruirEm(Lado.vermelho, TipoPredio.casa, p.x, p.y)),
+        isFalse,
+      );
+      final pouco = const ModoLivre(vizinhos: 1, semente: 21, riqueza: 0).fase.nova().mundo;
+      final normal = const ModoLivre(vizinhos: 1, semente: 21).fase.nova().mundo;
+      expect(pouco.recurso(Lado.jogador, Recurso.madeira), lessThan(normal.recurso(Lado.jogador, Recurso.madeira)));
+      expect(m.recurso(Lado.jogador, Recurso.madeira), greaterThan(normal.recurso(Lado.jogador, Recurso.madeira) * 4));
+      expect(ModoLivre.restaurar(jsonDecode(jsonEncode(modo.salvar())))!.riqueza, 2);
+      expect(ModoLivre.restaurar({'vizinhos': 1, 'guerra': false, 'era': 'pedra', 'semente': 3})!.riqueza, 1);
+    });
   });
 
   group('inteligência', () {

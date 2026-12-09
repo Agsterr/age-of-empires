@@ -39,7 +39,7 @@ O banner aparece como uma faixa cinza "Anúncio (banner)" nas capturas, para mos
 | `52-armadilhas` | Estacas disparando, buraco, fogo aceso e areia movediça na frente da vila, com saque subindo |
 | `53-centro-pesquisa`, `54-centro-batalha` | Painéis dos centros (Disciplina trancada até o Treinamento) |
 | `55-construir-armadilhas` | Fim da lista de construir com os centros e as armadilhas |
-| `56-pequena-livre`, `56-pequena-livre-rolada`, `57-pequena-centro-batalha` | Modo livre e centro de batalha na tela pequena |
+| `56-pequena-livre`, `56-pequena-livre-rolada`, `57-pequena-centro-batalha` | Modo livre (com "Recursos no começo" em Muitos) e centro de batalha na tela pequena |
 | `60-qg-cidade-arrumada`, `61-qg-painel` | Exército guardado no Quartel General (plaquinha com o número) e o painel Soltar/Guardar |
 | `63-estrategias`, `64-ataque-predios`, `65-pequena-estrategias` | Painel "Como atacar?" (com catapulta), o exército indo nas casas e o painel na tela pequena |
 | `66-fogo`, `67-apagar`, `68-estrategias-fogo` | Casas inimigas em chamas, aldeões apagando a sua (botão Apagar) e o Atacar! com "Atear fogo" |

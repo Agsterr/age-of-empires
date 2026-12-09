@@ -139,18 +139,28 @@ class Fase {
 /// Modo livre: um reino para viver sem fim, num mapa grande com tudo liberado. Vizinhos de 0 a 3, em paz
 /// (só brigam se você chegar perto) ou em guerra (atacam de tempos em tempos).
 class ModoLivre {
-  const ModoLivre({this.vizinhos = 2, this.guerra = false, this.era = Era.pedra, this.semente = 1});
+  const ModoLivre({this.vizinhos = 2, this.guerra = false, this.era = Era.pedra, this.semente = 1, this.riqueza = 1});
   final int vizinhos;
   final bool guerra;
   final Era era;
+
+  /// Recursos do começo: 0 poucos, 1 normal, 2 muitos.
+  final int riqueza;
 
   /// Sorteia o mapa (fica guardada para continuar a mesma partida).
   final int semente;
 
   /// O mesmo jeito de reino, num mapa novo.
-  ModoLivre outroMapa(int novaSemente) => ModoLivre(vizinhos: vizinhos, guerra: guerra, era: era, semente: novaSemente);
+  ModoLivre outroMapa(int novaSemente) =>
+      ModoLivre(vizinhos: vizinhos, guerra: guerra, era: era, semente: novaSemente, riqueza: riqueza);
 
-  Map<String, Object?> salvar() => {'vizinhos': vizinhos, 'guerra': guerra, 'era': era.name, 'semente': semente};
+  Map<String, Object?> salvar() => {
+    'vizinhos': vizinhos,
+    'guerra': guerra,
+    'era': era.name,
+    'semente': semente,
+    'riqueza': riqueza,
+  };
 
   static ModoLivre? restaurar(Object? j) {
     try {
@@ -160,6 +170,7 @@ class ModoLivre {
         guerra: m['guerra']! as bool,
         era: Era.values.byName(m['era']! as String),
         semente: m['semente']! as int,
+        riqueza: ((m['riqueza'] as int?) ?? 1).clamp(0, 2),
       );
     } catch (_) {
       return null;
@@ -581,11 +592,23 @@ Jogo _montar(Fase f, int ajuste) {
   }
 
   // Jogador.
-  final inicio = switch (f.numero) {
+  var inicio = switch (f.numero) {
     1 => const Custo(comida: 250, madeira: 220),
     2 => const Custo(comida: 100, madeira: 120),
     _ => Custo(comida: 200 + f.era.index * 50, madeira: 150 + f.era.index * 50, ouro: 60 + f.era.index * 40),
   };
+  // Modo livre: o jogador escolhe começar com pouco ou com muito; e constrói onde quiser.
+  final riqueza = switch (f.livre?.riqueza) {
+    0 => 0.5,
+    2 => 5.0,
+    _ => 1.0,
+  };
+  inicio = Custo(
+    comida: (inicio.comida * riqueza).round(),
+    madeira: (inicio.madeira * riqueza).round(),
+    ouro: (inicio.ouro * riqueza).round(),
+  );
+  m.obraLivre = f.modoLivre;
   final centro = m.porPredio(Lado.jogador, TipoPredio.centro, bj.x, bj.y);
   m.pagar(Lado.jogador, inicio, sinal: 1);
   final aldeoes = f.numero == 1 ? 2 : 3 + f.era.index;

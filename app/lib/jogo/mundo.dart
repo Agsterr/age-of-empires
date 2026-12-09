@@ -256,6 +256,9 @@ class Mundo {
   /// Vizinhos em paz com o jogador (modo livre): ninguém ataca sozinho até a paz acabar.
   final emPaz = <Lado>{};
 
+  /// Modo livre: o jogador constrói em qualquer canto do mapa (só não colado num Centro inimigo).
+  bool obraLivre = false;
+
   /// Modo livre: os vizinhos são aliados entre si (nas fases eles também se estranham).
   bool vizinhosAliados = false;
 
@@ -906,6 +909,9 @@ class Mundo {
   /// Distância máxima do Centro da Vila para construir.
   static const alcanceDeObra = 9.0;
 
+  /// Modo livre: não se constrói a menos disto de um Centro da Vila inimigo.
+  static const distanciaDoInimigo = 7.0;
+
   bool podeConstruirEm(Lado l, TipoPredio tipo, int x, int y) {
     if (!lugarLivre(tipo, x, y)) return false;
     final c = centroDe(l);
@@ -913,6 +919,13 @@ class Mundo {
     // Mina: em qualquer lugar do mapa, encostada num veio de ouro e longe de outra mina (de qualquer reino).
     if (tipo == TipoPredio.mina) return veioDeOuro(x, y) != null && !_minaPerto(x, y);
     final t = dadosDoPredio[tipo]!.tamanho;
+    if (obraLivre && l == Lado.jogador) {
+      final perto = predios.values.any(
+        (p) => p.lado != l && p.tipo == TipoPredio.centro && p.distancia(x + t / 2, y + t / 2) < distanciaDoInimigo,
+      );
+      if (perto) return false;
+      return tipo != TipoPredio.madeireira || _arvoresPerto(x + t / 2, y + t / 2) >= 2;
+    }
     if (tipo == TipoPredio.madeireira) {
       return c.distancia(x + t / 2, y + t / 2) <= alcanceDeObra + 6 && _arvoresPerto(x + t / 2, y + t / 2) >= 2;
     }

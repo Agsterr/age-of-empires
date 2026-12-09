@@ -34,6 +34,7 @@ class _LivreTelaState extends State<LivreTela> {
   late Era era = _eras.last;
   int vizinhos = 2;
   bool guerra = false;
+  int riqueza = 1;
 
   Future<void> _jogar(ModoLivre modo) async {
     await Navigator.of(context).push(rota<void>(PartidaTela(servicos: s, fase: modo.fase)));
@@ -43,7 +44,7 @@ class _LivreTelaState extends State<LivreTela> {
   Future<void> _novo() async {
     await s.progresso.apagarPartidaLivre();
     final semente = Random().nextInt(1000000) + 1;
-    await _jogar(ModoLivre(vizinhos: vizinhos, guerra: guerra, era: era, semente: semente));
+    await _jogar(ModoLivre(vizinhos: vizinhos, guerra: guerra, era: era, semente: semente, riqueza: riqueza));
   }
 
   @override
@@ -186,6 +187,42 @@ class _LivreTelaState extends State<LivreTela> {
                                       ],
                                     ),
                                   ),
+                              ],
+                            ),
+                          ),
+                          _Secao(
+                            titulo: t.livreRiqueza,
+                            child: Row(
+                              children: [
+                                for (var r = 0; r <= 2; r++) ...[
+                                  Expanded(
+                                    child: _Opcao(
+                                      chave: ValueKey('riqueza$r'),
+                                      escolhida: riqueza == r,
+                                      onTap: () => setState(() => riqueza = r),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              for (var i = 0; i <= r; i++)
+                                                const Icon(Icons.diamond_rounded, size: 18, color: Cores.ouro),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 2),
+                                          FittedBox(
+                                            child: Text(
+                                              [t.riquezaPoucos, t.riquezaNormal, t.riquezaMuitos][r],
+                                              style: estilo(16),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  if (r < 2) const SizedBox(width: 8),
+                                ],
                               ],
                             ),
                           ),

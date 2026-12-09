@@ -892,7 +892,7 @@ class TextosEs extends Textos {
 
   @override
   String get livreTexto =>
-      'Un mapa grande, todo desbloqueado y sin límite de tiempo. Crece, comercia, investiga y defiende tu reino.';
+      'Un mapa grande, todo desbloqueado y sin límite de tiempo. Construye donde quieras, crece, comercia, investiga y defiende tu reino.';
 
   @override
   String get livreVizinhos => 'Reinos vecinos';
@@ -914,6 +914,18 @@ class TextosEs extends Textos {
 
   @override
   String get livreEra => 'Era';
+
+  @override
+  String get livreRiqueza => 'Recursos al empezar';
+
+  @override
+  String get riquezaPoucos => 'Pocos';
+
+  @override
+  String get riquezaNormal => 'Normal';
+
+  @override
+  String get riquezaMuitos => 'Muchos';
 
   @override
   String get livreComecar => 'EMPEZAR';

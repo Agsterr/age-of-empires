@@ -172,6 +172,10 @@ valem. Partida salva à parte (`Progresso.partidaLivre`); "Novo reino" sorteia o
 - **Em guerra:** ataques a partir de 6 min, a cada ~2 min, ondas que crescem até um teto pela era.
 - Os vizinhos não brigam entre si (`vizinhosAliados`, só no modo livre) e têm economia completa.
 - Perder o Centro acaba com aquele reino (apaga o salvo).
+- **Sem nada engessado:** o jogador constrói em qualquer canto do mapa (`Mundo.obraLivre`), só não a menos de 7 casas
+  de um Centro inimigo (`distanciaDoInimigo`); a madeireira ainda precisa de árvores e a mina de um veio de ouro.
+  Os vizinhos seguem a regra de sempre.
+- **Recursos no começo** (`ModoLivre.riqueza`): Poucos (metade), Normal ou Muitos (5 vezes). Salvos antigos ficam Normal.
 
 ## Objetivos
 - **Derrubar o Centro**: destrua o Centro da Vila de todos os reinos inimigos.

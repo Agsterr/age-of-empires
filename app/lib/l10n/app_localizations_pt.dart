@@ -891,7 +891,7 @@ class TextosPt extends Textos {
 
   @override
   String get livreTexto =>
-      'Um mapa grande, tudo liberado e sem hora para acabar. Cresça, comercie, pesquise e defenda o seu reino.';
+      'Um mapa grande, tudo liberado e sem hora para acabar. Construa onde quiser, cresça, comercie, pesquise e defenda o seu reino.';
 
   @override
   String get livreVizinhos => 'Reinos vizinhos';
@@ -913,6 +913,18 @@ class TextosPt extends Textos {
 
   @override
   String get livreEra => 'Era';
+
+  @override
+  String get livreRiqueza => 'Recursos no começo';
+
+  @override
+  String get riquezaPoucos => 'Poucos';
+
+  @override
+  String get riquezaNormal => 'Normal';
+
+  @override
+  String get riquezaMuitos => 'Muitos';
 
   @override
   String get livreComecar => 'COMEÇAR';

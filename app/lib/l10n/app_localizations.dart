@@ -1752,7 +1752,7 @@ abstract class Textos {
   /// No description provided for @livreTexto.
   ///
   /// In pt, this message translates to:
-  /// **'Um mapa grande, tudo liberado e sem hora para acabar. Cresça, comercie, pesquise e defenda o seu reino.'**
+  /// **'Um mapa grande, tudo liberado e sem hora para acabar. Construa onde quiser, cresça, comercie, pesquise e defenda o seu reino.'**
   String get livreTexto;
 
   /// No description provided for @livreVizinhos.
@@ -1796,6 +1796,30 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'Era'**
   String get livreEra;
+
+  /// No description provided for @livreRiqueza.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recursos no começo'**
+  String get livreRiqueza;
+
+  /// No description provided for @riquezaPoucos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Poucos'**
+  String get riquezaPoucos;
+
+  /// No description provided for @riquezaNormal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Normal'**
+  String get riquezaNormal;
+
+  /// No description provided for @riquezaMuitos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Muitos'**
+  String get riquezaMuitos;
 
   /// No description provided for @livreComecar.
   ///

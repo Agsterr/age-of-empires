@@ -553,6 +553,8 @@ void main() {
       await abrir(tester, s, LivreTela(servicos: s), '56-pequena-livre');
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -1500));
       await esperar(tester, 400);
+      await tester.tap(find.byKey(const ValueKey('riqueza2')));
+      await esperar(tester, 300);
       await capturar(tester, '56-pequena-livre-rolada');
     });
 

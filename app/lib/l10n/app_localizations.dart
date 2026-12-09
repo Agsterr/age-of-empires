@@ -1220,6 +1220,294 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'A partida fica salva sozinha: pode sair e continuar depois.'**
   String get salvaSozinha;
+
+  /// No description provided for @viveiro.
+  ///
+  /// In pt, this message translates to:
+  /// **'Viveiro'**
+  String get viveiro;
+
+  /// No description provided for @mina.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mina de ouro'**
+  String get mina;
+
+  /// No description provided for @mercado.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mercado'**
+  String get mercado;
+
+  /// No description provided for @muro.
+  ///
+  /// In pt, this message translates to:
+  /// **'Muro'**
+  String get muro;
+
+  /// No description provided for @ferraria.
+  ///
+  /// In pt, this message translates to:
+  /// **'Forja'**
+  String get ferraria;
+
+  /// No description provided for @madeireira.
+  ///
+  /// In pt, this message translates to:
+  /// **'Madeireira'**
+  String get madeireira;
+
+  /// No description provided for @descViveiro.
+  ///
+  /// In pt, this message translates to:
+  /// **'Plantação de árvores: um aldeão tira madeira dela e ela nunca acaba.'**
+  String get descViveiro;
+
+  /// No description provided for @descMina.
+  ///
+  /// In pt, this message translates to:
+  /// **'Construa em cima do ouro: tira ouro sozinha e guarda o ouro dos aldeões.'**
+  String get descMina;
+
+  /// No description provided for @descMercado.
+  ///
+  /// In pt, this message translates to:
+  /// **'Troque o que sobra por ouro e compre o que falta.'**
+  String get descMercado;
+
+  /// No description provided for @descMuro.
+  ///
+  /// In pt, this message translates to:
+  /// **'Barra o inimigo. Seus aldeões e soldados passam pelo portão.'**
+  String get descMuro;
+
+  /// No description provided for @descFerraria.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pesquise tecnologias: armas, armaduras, torres, muros e ferramentas.'**
+  String get descFerraria;
+
+  /// No description provided for @descMadeireira.
+  ///
+  /// In pt, this message translates to:
+  /// **'Construa perto da floresta: os lenhadores guardam a madeira aqui e andam menos.'**
+  String get descMadeireira;
+
+  /// No description provided for @tecArmas.
+  ///
+  /// In pt, this message translates to:
+  /// **'Armas'**
+  String get tecArmas;
+
+  /// No description provided for @tecArmaduras.
+  ///
+  /// In pt, this message translates to:
+  /// **'Armaduras'**
+  String get tecArmaduras;
+
+  /// No description provided for @tecTorres.
+  ///
+  /// In pt, this message translates to:
+  /// **'Torres fortes'**
+  String get tecTorres;
+
+  /// No description provided for @tecMuros.
+  ///
+  /// In pt, this message translates to:
+  /// **'Muros de pedra'**
+  String get tecMuros;
+
+  /// No description provided for @tecFerramentas.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ferramentas'**
+  String get tecFerramentas;
+
+  /// No description provided for @descTecArmas.
+  ///
+  /// In pt, this message translates to:
+  /// **'Soldados batem 20% mais forte.'**
+  String get descTecArmas;
+
+  /// No description provided for @descTecArmaduras.
+  ///
+  /// In pt, this message translates to:
+  /// **'Soldados aguentam 20% mais.'**
+  String get descTecArmaduras;
+
+  /// No description provided for @descTecTorres.
+  ///
+  /// In pt, this message translates to:
+  /// **'Torres e Centro atiram mais forte, mais longe e aguentam mais.'**
+  String get descTecTorres;
+
+  /// No description provided for @descTecMuros.
+  ///
+  /// In pt, this message translates to:
+  /// **'Muros viram pedra: o dobro de vida.'**
+  String get descTecMuros;
+
+  /// No description provided for @descTecFerramentas.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aldeões coletam 20% mais rápido.'**
+  String get descTecFerramentas;
+
+  /// No description provided for @pesquisada.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pronta'**
+  String get pesquisada;
+
+  /// No description provided for @rankRecruta.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recruta'**
+  String get rankRecruta;
+
+  /// No description provided for @rankVeterano.
+  ///
+  /// In pt, this message translates to:
+  /// **'Veterano'**
+  String get rankVeterano;
+
+  /// No description provided for @rankElite.
+  ///
+  /// In pt, this message translates to:
+  /// **'Elite'**
+  String get rankElite;
+
+  /// No description provided for @rankHeroi.
+  ///
+  /// In pt, this message translates to:
+  /// **'Herói'**
+  String get rankHeroi;
+
+  /// No description provided for @descRank.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quanto mais luta, mais forte e esperto fica.'**
+  String get descRank;
+
+  /// No description provided for @vender.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vender 100'**
+  String get vender;
+
+  /// No description provided for @comprar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comprar 100'**
+  String get comprar;
+
+  /// No description provided for @cMadeireira.
+  ///
+  /// In pt, this message translates to:
+  /// **'A floresta está longe! Construa uma Madeireira perto das árvores.'**
+  String get cMadeireira;
+
+  /// No description provided for @cViveiro.
+  ///
+  /// In pt, this message translates to:
+  /// **'Acabaram as árvores perto! Construa um Viveiro e mande um aldeão.'**
+  String get cViveiro;
+
+  /// No description provided for @cVender.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sobrou muito! Venda no Mercado para ganhar ouro.'**
+  String get cVender;
+
+  /// No description provided for @cFerraria.
+  ///
+  /// In pt, this message translates to:
+  /// **'Construa uma Forja para melhorar suas tropas.'**
+  String get cFerraria;
+
+  /// No description provided for @cPesquisar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exército pronto! Pesquise uma tecnologia na Forja.'**
+  String get cPesquisar;
+
+  /// No description provided for @novMadeireiraTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Madeireira'**
+  String get novMadeireiraTitulo;
+
+  /// No description provided for @novMadeireiraTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Construa a Madeireira perto da floresta: os lenhadores guardam a madeira ali e trabalham muito mais rápido.'**
+  String get novMadeireiraTexto;
+
+  /// No description provided for @novMuroTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Muros e veteranos'**
+  String get novMuroTitulo;
+
+  /// No description provided for @novMuroTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Agora há Muros para barrar o inimigo. E suas tropas ganham estrelas lutando: Veterano, Elite e Herói ficam mais fortes e espertos.'**
+  String get novMuroTexto;
+
+  /// No description provided for @novMercadoTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mercado'**
+  String get novMercadoTitulo;
+
+  /// No description provided for @novMercadoTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'No Mercado você vende o que sobra e compra o que falta. Quanto mais vende, mais barato fica: venda um pouco de cada coisa.'**
+  String get novMercadoTexto;
+
+  /// No description provided for @novFerrariaTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Forja'**
+  String get novFerrariaTitulo;
+
+  /// No description provided for @novFerrariaTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Na Forja você pesquisa tecnologias: armas e armaduras para os soldados, torres e muros mais fortes, ferramentas para os aldeões.'**
+  String get novFerrariaTexto;
+
+  /// No description provided for @novMinaTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mina de ouro'**
+  String get novMinaTitulo;
+
+  /// No description provided for @novMinaTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Construa a Mina em cima de uma pedra de ouro, até longe da vila: ela tira ouro sozinha. Cuidado, o inimigo pode tomar!'**
+  String get novMinaTexto;
+
+  /// No description provided for @novViveiroTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Viveiro'**
+  String get novViveiroTitulo;
+
+  /// No description provided for @novViveiroTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Árvores acabam! O Viveiro é uma plantação de árvores: mande um aldeão e ele tira madeira dali para sempre, como numa fazenda.'**
+  String get novViveiroTexto;
+
+  /// No description provided for @pesquisando.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pesquisando… {p}%'**
+  String pesquisando(int p);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

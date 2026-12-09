@@ -611,4 +611,156 @@ class TextosPt extends Textos {
 
   @override
   String get salvaSozinha => 'A partida fica salva sozinha: pode sair e continuar depois.';
+
+  @override
+  String get viveiro => 'Viveiro';
+
+  @override
+  String get mina => 'Mina de ouro';
+
+  @override
+  String get mercado => 'Mercado';
+
+  @override
+  String get muro => 'Muro';
+
+  @override
+  String get ferraria => 'Forja';
+
+  @override
+  String get madeireira => 'Madeireira';
+
+  @override
+  String get descViveiro => 'Plantação de árvores: um aldeão tira madeira dela e ela nunca acaba.';
+
+  @override
+  String get descMina => 'Construa em cima do ouro: tira ouro sozinha e guarda o ouro dos aldeões.';
+
+  @override
+  String get descMercado => 'Troque o que sobra por ouro e compre o que falta.';
+
+  @override
+  String get descMuro => 'Barra o inimigo. Seus aldeões e soldados passam pelo portão.';
+
+  @override
+  String get descFerraria => 'Pesquise tecnologias: armas, armaduras, torres, muros e ferramentas.';
+
+  @override
+  String get descMadeireira => 'Construa perto da floresta: os lenhadores guardam a madeira aqui e andam menos.';
+
+  @override
+  String get tecArmas => 'Armas';
+
+  @override
+  String get tecArmaduras => 'Armaduras';
+
+  @override
+  String get tecTorres => 'Torres fortes';
+
+  @override
+  String get tecMuros => 'Muros de pedra';
+
+  @override
+  String get tecFerramentas => 'Ferramentas';
+
+  @override
+  String get descTecArmas => 'Soldados batem 20% mais forte.';
+
+  @override
+  String get descTecArmaduras => 'Soldados aguentam 20% mais.';
+
+  @override
+  String get descTecTorres => 'Torres e Centro atiram mais forte, mais longe e aguentam mais.';
+
+  @override
+  String get descTecMuros => 'Muros viram pedra: o dobro de vida.';
+
+  @override
+  String get descTecFerramentas => 'Aldeões coletam 20% mais rápido.';
+
+  @override
+  String get pesquisada => 'Pronta';
+
+  @override
+  String get rankRecruta => 'Recruta';
+
+  @override
+  String get rankVeterano => 'Veterano';
+
+  @override
+  String get rankElite => 'Elite';
+
+  @override
+  String get rankHeroi => 'Herói';
+
+  @override
+  String get descRank => 'Quanto mais luta, mais forte e esperto fica.';
+
+  @override
+  String get vender => 'Vender 100';
+
+  @override
+  String get comprar => 'Comprar 100';
+
+  @override
+  String get cMadeireira => 'A floresta está longe! Construa uma Madeireira perto das árvores.';
+
+  @override
+  String get cViveiro => 'Acabaram as árvores perto! Construa um Viveiro e mande um aldeão.';
+
+  @override
+  String get cVender => 'Sobrou muito! Venda no Mercado para ganhar ouro.';
+
+  @override
+  String get cFerraria => 'Construa uma Forja para melhorar suas tropas.';
+
+  @override
+  String get cPesquisar => 'Exército pronto! Pesquise uma tecnologia na Forja.';
+
+  @override
+  String get novMadeireiraTitulo => 'Madeireira';
+
+  @override
+  String get novMadeireiraTexto =>
+      'Construa a Madeireira perto da floresta: os lenhadores guardam a madeira ali e trabalham muito mais rápido.';
+
+  @override
+  String get novMuroTitulo => 'Muros e veteranos';
+
+  @override
+  String get novMuroTexto =>
+      'Agora há Muros para barrar o inimigo. E suas tropas ganham estrelas lutando: Veterano, Elite e Herói ficam mais fortes e espertos.';
+
+  @override
+  String get novMercadoTitulo => 'Mercado';
+
+  @override
+  String get novMercadoTexto =>
+      'No Mercado você vende o que sobra e compra o que falta. Quanto mais vende, mais barato fica: venda um pouco de cada coisa.';
+
+  @override
+  String get novFerrariaTitulo => 'Forja';
+
+  @override
+  String get novFerrariaTexto =>
+      'Na Forja você pesquisa tecnologias: armas e armaduras para os soldados, torres e muros mais fortes, ferramentas para os aldeões.';
+
+  @override
+  String get novMinaTitulo => 'Mina de ouro';
+
+  @override
+  String get novMinaTexto =>
+      'Construa a Mina em cima de uma pedra de ouro, até longe da vila: ela tira ouro sozinha. Cuidado, o inimigo pode tomar!';
+
+  @override
+  String get novViveiroTitulo => 'Viveiro';
+
+  @override
+  String get novViveiroTexto =>
+      'Árvores acabam! O Viveiro é uma plantação de árvores: mande um aldeão e ele tira madeira dali para sempre, como numa fazenda.';
+
+  @override
+  String pesquisando(int p) {
+    return 'Pesquisando… $p%';
+  }
 }

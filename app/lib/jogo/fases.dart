@@ -20,6 +20,12 @@ enum Novidade {
   imperador,
   rio,
   tresInimigos,
+  madeireira,
+  muroEVeteranos,
+  mercado,
+  ferraria,
+  mina,
+  viveiro,
 }
 
 /// Partida pronta para jogar: o mundo e os cérebros dos inimigos.
@@ -129,9 +135,66 @@ Fase faseNumero(int n) => todasAsFases[n - 1];
 /// Tempo (s) que o piloto automático dos testes levou em cada fase, para as 3 estrelas.
 /// Achado por `flutter test test/equilibrio_test.dart --dart-define=PROCURAR=true`.
 const metaSimulada = <int>[
-  280, 140, 330, 350, 160, 370, 330, 390, 330, 570, 310, 180, 390, 310, 180, 560, 390, 420, 390, 940, //
-  610, 210, 380, 310, 220, 380, 450, 500, 390, 460, 290, 210, 480, 310, 240, 330, 440, 360, 560, 1000,
-  290, 230, 500, 310, 230, 390, 480, 330, 570, 910, 560, 240, 450, 380, 240, 370, 530, 460, 700, 360,
+  280,
+  140,
+  330,
+  340,
+  160,
+  350,
+  330,
+  380,
+  330,
+  570,
+  310,
+  180,
+  390,
+  310,
+  180,
+  680,
+  390,
+  360,
+  390,
+  720,
+  550,
+  210,
+  380,
+  310,
+  220,
+  370,
+  380,
+  470,
+  390,
+  450,
+  280,
+  210,
+  450,
+  300,
+  240,
+  320,
+  440,
+  360,
+  450,
+  900,
+  290,
+  230,
+  450,
+  310,
+  230,
+  390,
+  570,
+  320,
+  500,
+  630,
+  570,
+  240,
+  490,
+  350,
+  240,
+  380,
+  750,
+  370,
+  710,
+  360,
 ];
 
 /// Objetivo de cada fase dentro da era.
@@ -161,12 +224,24 @@ Fase _fase(int n) {
   final predios = {TipoPredio.centro, TipoPredio.casa, TipoPredio.quartel};
   if (n >= 2) predios.add(TipoPredio.fazenda);
   if (n >= 3) predios.add(TipoPredio.torre);
+  if (n >= 4) predios.add(TipoPredio.madeireira);
+  if (n >= 7) predios.add(TipoPredio.muro);
+  if (n >= 8) predios.add(TipoPredio.mercado);
+  if (n >= 9) predios.add(TipoPredio.ferraria);
+  if (n >= 12) predios.add(TipoPredio.mina);
+  if (n >= 13) predios.add(TipoPredio.viveiro);
 
   final novidades = <Novidade>{
     if (n == 1) Novidade.tutorial,
     if (n == 2) ...{Novidade.juntar, Novidade.fazenda},
     if (n == 3) ...{Novidade.sobreviver, Novidade.torre},
+    if (n == 4) Novidade.madeireira,
     if (n == 6) Novidade.arqueiro,
+    if (n == 7) Novidade.muroEVeteranos,
+    if (n == 8) Novidade.mercado,
+    if (n == 9) Novidade.ferraria,
+    if (n == 12) Novidade.mina,
+    if (n == 13) Novidade.viveiro,
     if (n == 11) Novidade.cavaleiro,
     if (n == 21) Novidade.catapulta,
     if (n == 26) Novidade.doisInimigos,

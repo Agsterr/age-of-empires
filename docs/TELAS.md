@@ -30,6 +30,11 @@ O banner aparece como uma faixa cinza "Anúncio (banner)" nas capturas, para mos
 | `30-tablet-partida`, `31-tablet-inicio`, `32-tablet-lendaria` | Tablet |
 | `40-ouro-rio` | Era do Ouro: outono, rio e pontes |
 | `41-lendaria-tres-reinos`, `42-lendaria-arrastado` | Mapa grande com mapinha e botão da vila; depois de arrastar o dedo |
+| `43-vila` | Vila com mercado, forja, mina, madeireira, viveiro, muro de pedra, torre forte e veteranos com estrelas |
+| `44-mercado`, `45-forja` | Painel do mercado (vender/comprar) e da forja (tecnologias prontas e pesquisando) |
+| `46-construir-tudo`, `46-construir-tudo-rolado` | Lista de construir rolando de lado com todos os prédios |
+| `47-heroi` | Soldado Herói escolhido (posto no painel) |
+| `48-pequena-mercado`, `48-pequena-forja`, `49-tablet-vila` | Mercado e forja na tela pequena e no tablet |
 
 Artes da loja (`test/artes_test.dart`): `docs/artes/icone-512.png`, `icone-adaptativo-frente.png`,
 `destaque-1024x500-{pt,en,es}.png` e `docs/play-store/{pt,en,es}/1..6.png` (1080×1920).

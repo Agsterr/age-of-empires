@@ -612,4 +612,156 @@ class TextosEn extends Textos {
 
   @override
   String get salvaSozinha => 'The match saves itself: you can leave and continue later.';
+
+  @override
+  String get viveiro => 'Tree nursery';
+
+  @override
+  String get mina => 'Gold mine';
+
+  @override
+  String get mercado => 'Market';
+
+  @override
+  String get muro => 'Wall';
+
+  @override
+  String get ferraria => 'Forge';
+
+  @override
+  String get madeireira => 'Lumber camp';
+
+  @override
+  String get descViveiro => 'Tree plantation: a villager gets wood from it, and it never runs out.';
+
+  @override
+  String get descMina => 'Build it on gold: digs gold by itself and stores the villagers\' gold.';
+
+  @override
+  String get descMercado => 'Trade what you have extra for gold and buy what you lack.';
+
+  @override
+  String get descMuro => 'Blocks enemies. Your villagers and soldiers pass through the gate.';
+
+  @override
+  String get descFerraria => 'Research technologies: weapons, armor, towers, walls and tools.';
+
+  @override
+  String get descMadeireira => 'Build it near the forest: lumberjacks drop wood here and walk less.';
+
+  @override
+  String get tecArmas => 'Weapons';
+
+  @override
+  String get tecArmaduras => 'Armor';
+
+  @override
+  String get tecTorres => 'Strong towers';
+
+  @override
+  String get tecMuros => 'Stone walls';
+
+  @override
+  String get tecFerramentas => 'Tools';
+
+  @override
+  String get descTecArmas => 'Soldiers hit 20% harder.';
+
+  @override
+  String get descTecArmaduras => 'Soldiers take 20% more damage.';
+
+  @override
+  String get descTecTorres => 'Towers and Town Center shoot harder and farther and are tougher.';
+
+  @override
+  String get descTecMuros => 'Walls turn to stone: twice the health.';
+
+  @override
+  String get descTecFerramentas => 'Villagers gather 20% faster.';
+
+  @override
+  String get pesquisada => 'Done';
+
+  @override
+  String get rankRecruta => 'Recruit';
+
+  @override
+  String get rankVeterano => 'Veteran';
+
+  @override
+  String get rankElite => 'Elite';
+
+  @override
+  String get rankHeroi => 'Hero';
+
+  @override
+  String get descRank => 'The more it fights, the stronger and smarter it gets.';
+
+  @override
+  String get vender => 'Sell 100';
+
+  @override
+  String get comprar => 'Buy 100';
+
+  @override
+  String get cMadeireira => 'The forest is far! Build a Lumber camp near the trees.';
+
+  @override
+  String get cViveiro => 'The nearby trees are gone! Build a Tree nursery and send a villager.';
+
+  @override
+  String get cVender => 'You have plenty! Sell at the Market for gold.';
+
+  @override
+  String get cFerraria => 'Build a Forge to improve your troops.';
+
+  @override
+  String get cPesquisar => 'Army ready! Research a technology at the Forge.';
+
+  @override
+  String get novMadeireiraTitulo => 'Lumber camp';
+
+  @override
+  String get novMadeireiraTexto =>
+      'Build the Lumber camp near the forest: lumberjacks drop the wood there and work much faster.';
+
+  @override
+  String get novMuroTitulo => 'Walls and veterans';
+
+  @override
+  String get novMuroTexto =>
+      'Now you have Walls to block the enemy. And your troops earn stars by fighting: Veterans, Elites and Heroes get stronger and smarter.';
+
+  @override
+  String get novMercadoTitulo => 'Market';
+
+  @override
+  String get novMercadoTexto =>
+      'At the Market you sell what you have extra and buy what you lack. The more you sell, the lower the price: sell a little of each.';
+
+  @override
+  String get novFerrariaTitulo => 'Forge';
+
+  @override
+  String get novFerrariaTexto =>
+      'At the Forge you research technologies: weapons and armor for soldiers, stronger towers and walls, tools for villagers.';
+
+  @override
+  String get novMinaTitulo => 'Gold mine';
+
+  @override
+  String get novMinaTexto =>
+      'Build the Mine on a gold rock, even far from the village: it digs gold by itself. Careful, the enemy can take it!';
+
+  @override
+  String get novViveiroTitulo => 'Tree nursery';
+
+  @override
+  String get novViveiroTexto =>
+      'Trees run out! The Nursery is a tree plantation: send a villager and they get wood there forever, like on a farm.';
+
+  @override
+  String pesquisando(int p) {
+    return 'Researching… $p%';
+  }
 }

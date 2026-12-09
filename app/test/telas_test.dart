@@ -61,6 +61,48 @@ Future<PartidaTelaState> abrirPartida(
   return estado;
 }
 
+/// Vila com a economia toda: mercado, forja pesquisando, mina no ouro, madeireira, viveiro, muro de pedra,
+/// torre forte e soldados veteranos.
+Jogo vilaCompleta() {
+  final f = faseNumero(24);
+  final j = jogoDeExemplo(f, segundos: 150);
+  final m = j.mundo;
+  for (final r in Recurso.values) {
+    m.estoque[Lado.jogador]![r] = 900;
+  }
+  Predio por(TipoPredio t) {
+    final l = m.lugarPara(Lado.jogador, t)!;
+    return m.porPredio(Lado.jogador, t, l.x, l.y);
+  }
+
+  for (final t in [TipoPredio.mercado, TipoPredio.ferraria, TipoPredio.madeireira, TipoPredio.viveiro]) {
+    por(t);
+  }
+  for (var i = 0; i < 5; i++) {
+    por(TipoPredio.muro);
+  }
+  por(TipoPredio.torre);
+  final mina = m.lugarPara(Lado.jogador, TipoPredio.mina);
+  if (mina != null) m.porPredio(Lado.jogador, TipoPredio.mina, mina.x, mina.y);
+  m.tecnologias[Lado.jogador]!.addAll([Tecnologia.muros, Tecnologia.torres, Tecnologia.armas]);
+  for (final p in m.prediosDe(Lado.jogador)) {
+    p.vida = p.vidaMaxima;
+  }
+  final forja = m.prediosDe(Lado.jogador).firstWhere((p) => p.tipo == TipoPredio.ferraria);
+  m.pesquisar(forja.id, Tecnologia.armaduras);
+  forja.progressoPesquisa = 0.4;
+  final c = m.centroDe(Lado.jogador)!;
+  final xps = [25.0, 12.0, 5.0, 5.0, 0.0];
+  for (final (i, xp) in xps.indexed) {
+    m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, c.cx - 2.4 + i * 1.2, c.cy - 5.5).xp = xp;
+  }
+  m.vender(Lado.jogador, Recurso.comida);
+  m.vender(Lado.jogador, Recurso.comida);
+  return j;
+}
+
+Predio meuPredio(Jogo j, TipoPredio t) => j.mundo.prediosDe(Lado.jogador).firstWhere((p) => p.tipo == t);
+
 Future<void> abrir(WidgetTester tester, Servicos s, Widget tela, String nome, {int ms = 900}) async {
   await tester.pumpWidget(appDeTeste(s, tela: tela));
   await esperar(tester, ms);
@@ -119,6 +161,71 @@ void main() {
       await esperar(tester, 500);
       expect(find.text('Quartel'), findsWidgets);
       await capturar(tester, '05-construir');
+    });
+
+    testWidgets('civilização: vila com mercado, forja, mina, madeireira, viveiro e muro', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final j = vilaCompleta();
+      final estado = await abrirPartida(tester, s, faseNumero(24), j, '', ms: 300);
+      final c = j.mundo.centroDe(Lado.jogador)!;
+      estado.olharPara(c.cx, c.cy - 2);
+      await esperar(tester, 500);
+      await capturar(tester, '43-vila');
+    });
+
+    testWidgets('civilização: mercado vende e compra', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final j = vilaCompleta();
+      final estado = await abrirPartida(tester, s, faseNumero(24), j, '', ms: 300);
+      final p = meuPredio(j, TipoPredio.mercado);
+      estado.tocarEm(p.cx, p.cy);
+      await esperar(tester, 500);
+      await capturar(tester, '44-mercado');
+      final ouro = j.mundo.recurso(Lado.jogador, Recurso.ouro);
+      await tester.tap(find.byKey(const Key('vender_madeira')));
+      await esperar(tester, 300);
+      expect(j.mundo.recurso(Lado.jogador, Recurso.ouro), greaterThan(ouro));
+    });
+
+    testWidgets('civilização: forja pesquisando', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final j = vilaCompleta();
+      final estado = await abrirPartida(tester, s, faseNumero(24), j, '', ms: 300);
+      final p = meuPredio(j, TipoPredio.ferraria);
+      estado.tocarEm(p.cx, p.cy);
+      await esperar(tester, 500);
+      expect(find.text('Muros de pedra'), findsWidgets);
+      await capturar(tester, '45-forja');
+    });
+
+    testWidgets('civilização: construir mostra todos os prédios liberados', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final j = vilaCompleta();
+      await abrirPartida(tester, s, faseNumero(24), j, '', ms: 300);
+      await tester.tap(find.text('Construir'));
+      await esperar(tester, 500);
+      await capturar(tester, '46-construir-tudo');
+      await tester.drag(find.byKey(const Key('listaConstruir')), const Offset(-600, 0));
+      await esperar(tester, 500);
+      expect(find.text('Madeireira'), findsWidgets);
+      await capturar(tester, '46-construir-tudo-rolado');
+    });
+
+    testWidgets('civilização: herói com estrelas', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final j = vilaCompleta();
+      final estado = await abrirPartida(tester, s, faseNumero(24), j, '', ms: 300);
+      final heroi = j.mundo.unidadesDe(Lado.jogador).firstWhere((u) => u.nivel == 3);
+      estado.olharPara(heroi.x, heroi.y);
+      estado.tocarEm(heroi.x, heroi.y);
+      await esperar(tester, 500);
+      expect(find.textContaining('Herói'), findsWidgets);
+      await capturar(tester, '47-heroi');
     });
 
     testWidgets('partida: exército atacando', (tester) async {
@@ -309,6 +416,19 @@ void main() {
       await capturar(tester, '23-pequena-construir');
     });
 
+    testWidgets('mercado e forja', (tester) async {
+      telaDeCelular(tester, tamanho: pequena, fonte: 1.3);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final j = vilaCompleta();
+      final estado = await abrirPartida(tester, s, faseNumero(24), j, '', ms: 300);
+      for (final (t, nome) in [(TipoPredio.mercado, '48-pequena-mercado'), (TipoPredio.ferraria, '48-pequena-forja')]) {
+        final p = meuPredio(j, t);
+        estado.tocarEm(p.cx, p.cy);
+        await esperar(tester, 500);
+        await capturar(tester, nome);
+      }
+    });
+
     testWidgets('vitória', (tester) async {
       telaDeCelular(tester, tamanho: pequena, fonte: 1.3);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
@@ -341,6 +461,17 @@ void main() {
       final s = await servicosDeTeste(valores: progressoDeExemplo);
       final f = faseNumero(26);
       await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 180), '30-tablet-partida');
+    });
+
+    testWidgets('vila completa com mercado aberto', (tester) async {
+      telaDeCelular(tester, tamanho: const Size(800, 1280), dpr: 2);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final j = vilaCompleta();
+      final estado = await abrirPartida(tester, s, faseNumero(24), j, '', ms: 300);
+      final p = meuPredio(j, TipoPredio.mercado);
+      estado.tocarEm(p.cx, p.cy);
+      await esperar(tester, 500);
+      await capturar(tester, '49-tablet-vila');
     });
 
     testWidgets('partida lendária', (tester) async {

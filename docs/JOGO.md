@@ -25,6 +25,24 @@ Regras em `app/lib/jogo/` (Dart puro): `regras.dart` (números), `mundo.dart` (s
 | Fazenda | 40 madeira | 7 s | Comida sem fim, 1 aldeão |
 | Quartel | 100 madeira | médio | Treina os soldados |
 | Torre | 60 madeira + 30 ouro | médio | Atira nos inimigos perto |
+| Madeireira (fase 4) | 60 madeira | 10 s | Depósito de madeira: construa perto de 2+ árvores (até 15 casas do Centro) |
+| Muro (fase 7) | 6 madeira | 3 s | 260 de vida, barra o inimigo; seus aldeões e soldados passam (portão). Coloca vários seguidos |
+| Mercado (fase 8) | 120 madeira | 18 s | Vender/comprar 100 de comida ou madeira por ouro; +0,12 ouro/s de comércio |
+| Forja (fase 9) | 110 madeira | 16 s | Pesquisa tecnologias (uma por vez em cada forja) |
+| Mina de ouro (fase 12) | 80 madeira | 12 s | Encostada num veio de ouro, **em qualquer lugar do mapa**: tira 0,45 ouro/s sozinha e guarda o ouro dos aldeões |
+| Viveiro (fase 13) | 40 comida + 20 madeira | 8 s | Plantação de árvores: madeira sem fim com 1 aldeão (como a fazenda) |
+
+**Mercado:** o preço começa em 100 ouro por 100 (vender paga 80%). Cada venda baixa 6 e cada compra sobe 6
+(entre 25 e 300) — vender muito da mesma coisa rende cada vez menos.
+
+**Tecnologias (Forja):**
+| Tecnologia | Custo | Tempo | Efeito |
+|---|---|---|---|
+| Armas | 100 comida + 60 ouro | 30 s | Soldados batem ×1,2 |
+| Armaduras | 100 comida + 60 ouro | 30 s | Soldados com +20% de vida |
+| Torres fortes | 120 madeira + 80 ouro | 35 s | Torre e Centro: +50% de vida, ×1,5 de dano, +1 de alcance (bandeira dourada) |
+| Muros de pedra | 100 madeira + 40 ouro | 25 s | Muros com o dobro de vida (desenho de pedra) |
+| Ferramentas | 80 comida + 80 madeira | 25 s | Aldeões coletam ×1,2 |
 
 Construir: **Construir → prédio → toque no mapa** (ou "Pôr no lugar que brilha"). Só perto do seu Centro (9 casas),
 nunca em cima de árvore, mina ou outro prédio. Os aldeões escolhidos (ou o mais perto) vão erguer o prédio.
@@ -45,6 +63,10 @@ nunca em cima de árvore, mina ou outro prédio. Os aldeões escolhidos (ou o ma
   (tocar ou arrastar nele leva a câmera) e o botão da casinha volta para a sua vila. Ao escolher um prédio para construir
   ou seguir o conselho do Leo, a câmera vai sozinha até o lugar.
 - Soldado parado guarda o lugar: briga com quem chega perto e volta.
+- **Veteranos (seus soldados):** ganham experiência batendo (+0,15), derrubando (+1,15) e batendo em prédios (+2).
+  4 xp = **Veterano** (1★), 10 = **Elite** (2★), 20 = **Herói** (3★, rosa); cada estrela dá +15% de vida e de dano.
+  Elite escolhe o inimigo contra o qual é forte; arqueiro de elite recua de quem luta de perto; herói se cura (1/s).
+- Muro inimigo no caminho: o soldado derruba e depois retoma o ataque de onde parou (aldeão procura outro caminho).
 
 ## Partida salva
 A partida em andamento fica salva no aparelho (`Progresso.partidaSalva`, uma por vez): a cada 5 s de jogo, ao pausar,
@@ -62,6 +84,12 @@ A barra acima do mapa tem velocidade (1x/2x), **Auto** e os poderes. No Auto o j
 
 Atacar e defender continuam com o jogador. A escolha fica salva para as próximas fases e não vale no tutorial.
 Código: `Automatico` em `comandante.dart`, que usa a lista de conselhos do Leo (`Conselheiro.todos`).
+
+## Conselhos de economia do Leo
+Com a floresta a mais de 6 casas do Centro e 3+ lenhadores, ele sugere a **Madeireira**; sem árvores, o **Viveiro**;
+com mercado e muita comida/madeira mas pouco ouro, **vender**; com 8+ soldados e nenhum invasor, **pesquisar** na Forja
+(armas, armaduras, ferramentas, e torres/muros se você tiver). Os reinos inimigos das fases não usam mercado, forja nem
+mina (o equilíbrio das fases continua o mesmo); no modo livre eles constroem madeireira e mina.
 
 ## Objetivos
 - **Derrubar o Centro**: destrua o Centro da Vila de todos os reinos inimigos.
@@ -106,7 +134,8 @@ das pontes nem logo na saída delas.
 **Eras:** Pedra (1–10), Bronze (11–20), Idade Média (21–30), Imperial (31–40), **Era do Ouro** (41–50, outono, rio em
 fases alternadas, até 3 reinos na fase 48) e **Era Lendária** (51–60, terra mágica roxa, rio em quase todas, 3 reinos
 a partir da 56). Nas duas últimas as ondas param de crescer como antes (o rio já atrasa a defesa).
-Libera: fazenda na fase 2, torre na 3, arqueiro na 6, cavaleiro na 11, catapulta na 21. Fase 10 de cada era é o chefe
+Libera: fazenda na fase 2, torre na 3, madeireira na 4, arqueiro na 6, muro (e veteranos) na 7, mercado na 8,
+forja na 9, cavaleiro na 11, mina de ouro na 12, viveiro na 13, catapulta na 21. Fase 10 de cada era é o chefe
 (inimigo com quartel, guardas e torre).
 
 | Fase | Era | Objetivo | Inimigos (nível) | Mapa | Meta 3★ | Novidade |
@@ -114,62 +143,62 @@ Libera: fazenda na fase 2, torre na 3, arqueiro na 6, cavaleiro na 11, catapulta
 | 1 | pedra | Derrubar o Centro | n0 | 20×28 | 4:40 | tutorial |
 | 2 | pedra | Juntar 300 comida + 200 madeira | — | 20×28 | 2:20 | juntar, fazenda |
 | 3 | pedra | Sobreviver a 3 ondas | — | 20×28 | 5:30 | sobreviver, torre |
-| 4 | pedra | Derrubar o Centro | n0 | 20×28 | 5:50 |  |
+| 4 | pedra | Derrubar o Centro | n0 | 20×28 | 5:40 | madeireira |
 | 5 | pedra | Juntar 200 ouro + 200 madeira | n1 | 20×28 | 2:40 | poderes |
-| 6 | pedra | Derrubar o Centro | n1 | 20×28 | 6:10 | arqueiro |
-| 7 | pedra | Sobreviver a 3 ondas | — | 20×28 | 5:30 |  |
-| 8 | pedra | Derrubar o Centro | n1 | 20×28 | 6:30 |  |
-| 9 | pedra | Sobreviver a 3 ondas | — | 20×28 | 5:30 |  |
+| 6 | pedra | Derrubar o Centro | n1 | 20×28 | 5:50 | arqueiro |
+| 7 | pedra | Sobreviver a 3 ondas | — | 20×28 | 5:30 | muro, veteranos |
+| 8 | pedra | Derrubar o Centro | n1 | 20×28 | 6:20 | mercado |
+| 9 | pedra | Sobreviver a 3 ondas | — | 20×28 | 5:30 | forja |
 | 10 | pedra | Derrubar o Centro | n1 | 20×28 | 9:30 | chefe |
 | 11 | bronze | Derrubar o Centro | n1 | 20×28 | 5:10 | cavaleiro |
-| 12 | bronze | Juntar 500 comida + 380 madeira | n1 | 20×28 | 3:00 |  |
-| 13 | bronze | Sobreviver a 4 ondas | — | 20×28 | 6:30 |  |
+| 12 | bronze | Juntar 500 comida + 380 madeira | n1 | 20×28 | 3:00 | mina de ouro |
+| 13 | bronze | Sobreviver a 4 ondas | — | 20×28 | 6:30 | viveiro |
 | 14 | bronze | Derrubar o Centro | n1 | 20×28 | 5:10 |  |
 | 15 | bronze | Juntar 280 ouro + 280 madeira | n1 | 20×28 | 3:00 |  |
-| 16 | bronze | Derrubar o Centro | n2 | 20×28 | 9:20 |  |
+| 16 | bronze | Derrubar o Centro | n2 | 20×28 | 11:20 |  |
 | 17 | bronze | Sobreviver a 4 ondas | — | 20×28 | 6:30 |  |
-| 18 | bronze | Derrubar o Centro | n2 | 20×28 | 7:00 |  |
+| 18 | bronze | Derrubar o Centro | n2 | 20×28 | 6:00 |  |
 | 19 | bronze | Sobreviver a 4 ondas | — | 20×28 | 6:30 |  |
-| 20 | bronze | Derrubar o Centro | n2 | 20×28 | 15:40 | chefe |
-| 21 | medieval | Derrubar o Centro | n2 | 20×28 | 10:10 | catapulta |
+| 20 | bronze | Derrubar o Centro | n2 | 20×28 | 12:00 | chefe |
+| 21 | medieval | Derrubar o Centro | n2 | 20×28 | 9:10 | catapulta |
 | 22 | medieval | Juntar 600 comida + 460 madeira | n1 | 20×28 | 3:30 |  |
 | 23 | medieval | Sobreviver a 4 ondas | — | 20×28 | 6:20 |  |
 | 24 | medieval | Derrubar o Centro | n2 | 20×28 | 5:10 |  |
 | 25 | medieval | Juntar 360 ouro + 360 madeira | n1 | 20×28 | 3:40 |  |
-| 26 | medieval | Derrubar os 2 Centros | n2, n2 | 30×40 | 6:20 | dois inimigos |
-| 27 | medieval | Sobreviver a 4 ondas | — | 20×28 | 7:30 |  |
-| 28 | medieval | Derrubar os 2 Centros | n2, n2 | 30×40 | 8:20 |  |
+| 26 | medieval | Derrubar os 2 Centros | n2, n2 | 30×40 | 6:10 | dois inimigos |
+| 27 | medieval | Sobreviver a 4 ondas | — | 20×28 | 6:20 |  |
+| 28 | medieval | Derrubar os 2 Centros | n2, n2 | 30×40 | 7:50 |  |
 | 29 | medieval | Sobreviver a 4 ondas | — | 20×28 | 6:30 |  |
-| 30 | medieval | Derrubar os 2 Centros | n2, n2 | 30×40 | 7:40 | chefe |
-| 31 | imperial | Derrubar o Centro | n2 | 20×28 | 4:50 |  |
+| 30 | medieval | Derrubar os 2 Centros | n2, n2 | 30×40 | 7:30 | chefe |
+| 31 | imperial | Derrubar o Centro | n2 | 20×28 | 4:40 |  |
 | 32 | imperial | Juntar 700 comida + 540 madeira | n1 | 20×28 | 3:30 |  |
-| 33 | imperial | Sobreviver a 5 ondas | — | 20×28 | 8:00 |  |
-| 34 | imperial | Derrubar os 2 Centros | n2, n2 | 30×40 | 5:10 |  |
+| 33 | imperial | Sobreviver a 5 ondas | — | 20×28 | 7:30 |  |
+| 34 | imperial | Derrubar os 2 Centros | n2, n2 | 30×40 | 5:00 |  |
 | 35 | imperial | Juntar 440 ouro + 440 madeira | n1, n1 | 30×40 | 4:00 |  |
-| 36 | imperial | Derrubar os 2 Centros | n3, n3 | 30×40 | 5:30 | imperador |
+| 36 | imperial | Derrubar os 2 Centros | n3, n3 | 30×40 | 5:20 | imperador |
 | 37 | imperial | Sobreviver a 5 ondas | — | 20×28 | 7:20 |  |
 | 38 | imperial | Derrubar os 2 Centros | n3, n3 | 30×40 | 6:00 |  |
-| 39 | imperial | Sobreviver a 5 ondas | — | 20×28 | 9:20 |  |
-| 40 | imperial | Derrubar o Centro | n3 | 20×28 | 16:40 | chefe |
+| 39 | imperial | Sobreviver a 5 ondas | — | 20×28 | 7:30 |  |
+| 40 | imperial | Derrubar o Centro | n3 | 20×28 | 15:00 | chefe |
 | 41 | ouro | Derrubar o Centro | n2 | 20×28 + rio | 4:50 | rio |
 | 42 | ouro | Juntar 800 comida + 620 madeira | n1 | 20×28 | 3:50 |  |
-| 43 | ouro | Sobreviver a 5 ondas | — | 20×28 + rio | 8:20 |  |
+| 43 | ouro | Sobreviver a 5 ondas | — | 20×28 + rio | 7:30 |  |
 | 44 | ouro | Derrubar os 2 Centros | n3, n3 | 30×40 | 5:10 |  |
 | 45 | ouro | Juntar 520 ouro + 520 madeira | n1, n1 | 30×40 + rio | 3:50 |  |
 | 46 | ouro | Derrubar os 2 Centros | n3, n3 | 30×40 | 6:30 |  |
-| 47 | ouro | Sobreviver a 5 ondas | — | 20×28 | 8:00 |  |
-| 48 | ouro | Derrubar os 3 Centros | n3, n3, n3 | 30×40 | 5:30 | três inimigos |
-| 49 | ouro | Sobreviver a 5 ondas | — | 20×28 + rio | 9:30 |  |
-| 50 | ouro | Derrubar o Centro | n3 | 20×28 + rio | 15:10 | chefe |
-| 51 | lendaria | Derrubar o Centro | n3 | 20×28 + rio | 9:20 |  |
+| 47 | ouro | Sobreviver a 5 ondas | — | 20×28 | 9:30 |  |
+| 48 | ouro | Derrubar os 3 Centros | n3, n3, n3 | 30×40 | 5:20 | três inimigos |
+| 49 | ouro | Sobreviver a 5 ondas | — | 20×28 + rio | 8:20 |  |
+| 50 | ouro | Derrubar o Centro | n3 | 20×28 + rio | 10:30 | chefe |
+| 51 | lendaria | Derrubar o Centro | n3 | 20×28 + rio | 9:30 |  |
 | 52 | lendaria | Juntar 900 comida + 700 madeira | n1 | 20×28 | 4:00 |  |
-| 53 | lendaria | Sobreviver a 5 ondas | — | 20×28 + rio | 7:30 |  |
-| 54 | lendaria | Derrubar os 2 Centros | n3, n3 | 30×40 + rio | 6:20 |  |
+| 53 | lendaria | Sobreviver a 5 ondas | — | 20×28 + rio | 8:10 |  |
+| 54 | lendaria | Derrubar os 2 Centros | n3, n3 | 30×40 + rio | 5:50 |  |
 | 55 | lendaria | Juntar 600 ouro + 600 madeira | n1, n1 | 30×40 | 4:00 |  |
-| 56 | lendaria | Derrubar os 3 Centros | n3, n3, n3 | 30×40 + rio | 6:10 |  |
-| 57 | lendaria | Sobreviver a 5 ondas | — | 20×28 + rio | 8:50 |  |
-| 58 | lendaria | Derrubar os 3 Centros | n3, n3, n3 | 30×40 + rio | 7:40 |  |
-| 59 | lendaria | Sobreviver a 5 ondas | — | 20×28 + rio | 11:40 |  |
+| 56 | lendaria | Derrubar os 3 Centros | n3, n3, n3 | 30×40 + rio | 6:20 |  |
+| 57 | lendaria | Sobreviver a 5 ondas | — | 20×28 + rio | 12:30 |  |
+| 58 | lendaria | Derrubar os 3 Centros | n3, n3, n3 | 30×40 + rio | 6:10 |  |
+| 59 | lendaria | Sobreviver a 5 ondas | — | 20×28 + rio | 11:50 |  |
 | 60 | lendaria | Derrubar os 3 Centros | n3, n3, n3 | 30×40 + rio | 6:00 | chefe |
 
 A meta de 3 estrelas vem da simulação (`metaSimulada` em `fases.dart`): o maior tempo do piloto automático seguindo o

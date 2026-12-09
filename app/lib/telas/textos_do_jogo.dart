@@ -52,6 +52,12 @@ String nomeDoPredio(Textos t, TipoPredio p) => switch (p) {
   TipoPredio.fazenda => t.fazenda,
   TipoPredio.quartel => t.quartel,
   TipoPredio.torre => t.torre,
+  TipoPredio.viveiro => t.viveiro,
+  TipoPredio.mina => t.mina,
+  TipoPredio.mercado => t.mercado,
+  TipoPredio.muro => t.muro,
+  TipoPredio.ferraria => t.ferraria,
+  TipoPredio.madeireira => t.madeireira,
 };
 
 String descricaoDoPredio(Textos t, TipoPredio p) => switch (p) {
@@ -60,6 +66,44 @@ String descricaoDoPredio(Textos t, TipoPredio p) => switch (p) {
   TipoPredio.fazenda => t.descFazenda,
   TipoPredio.quartel => t.descQuartel,
   TipoPredio.torre => t.descTorre,
+  TipoPredio.viveiro => t.descViveiro,
+  TipoPredio.mina => t.descMina,
+  TipoPredio.mercado => t.descMercado,
+  TipoPredio.muro => t.descMuro,
+  TipoPredio.ferraria => t.descFerraria,
+  TipoPredio.madeireira => t.descMadeireira,
+};
+
+String nomeDaTecnologia(Textos t, Tecnologia x) => switch (x) {
+  Tecnologia.armas => t.tecArmas,
+  Tecnologia.armaduras => t.tecArmaduras,
+  Tecnologia.torres => t.tecTorres,
+  Tecnologia.muros => t.tecMuros,
+  Tecnologia.ferramentas => t.tecFerramentas,
+};
+
+String descricaoDaTecnologia(Textos t, Tecnologia x) => switch (x) {
+  Tecnologia.armas => t.descTecArmas,
+  Tecnologia.armaduras => t.descTecArmaduras,
+  Tecnologia.torres => t.descTecTorres,
+  Tecnologia.muros => t.descTecMuros,
+  Tecnologia.ferramentas => t.descTecFerramentas,
+};
+
+IconData iconeDaTecnologia(Tecnologia x) => switch (x) {
+  Tecnologia.armas => Icons.gavel_rounded,
+  Tecnologia.armaduras => Icons.shield_rounded,
+  Tecnologia.torres => Icons.fort_rounded,
+  Tecnologia.muros => Icons.fence_rounded,
+  Tecnologia.ferramentas => Icons.handyman_rounded,
+};
+
+/// Posto da tropa pela experiência (0 a 3 estrelas).
+String nomeDoNivel(Textos t, int nivel) => switch (nivel) {
+  <= 0 => t.rankRecruta,
+  1 => t.rankVeterano,
+  2 => t.rankElite,
+  _ => t.rankHeroi,
 };
 
 String nomeDoRecurso(Textos t, Recurso r) => switch (r) {
@@ -76,6 +120,11 @@ String textoDoConselho(Textos t, Conselho c) => switch (c) {
   Conselho.aldeao => t.cAldeao,
   Conselho.quartel => t.cQuartel,
   Conselho.fazenda => t.cFazenda,
+  Conselho.madeireira => t.cMadeireira,
+  Conselho.viveiro => t.cViveiro,
+  Conselho.vender => t.cVender,
+  Conselho.ferraria => t.cFerraria,
+  Conselho.pesquisar => t.cPesquisar,
   Conselho.ouro => t.cOuro,
   Conselho.treinar => t.cTreinar,
   Conselho.atacar => t.cAtacar,

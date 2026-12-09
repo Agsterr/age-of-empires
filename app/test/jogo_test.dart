@@ -304,6 +304,154 @@ void main() {
     });
   });
 
+  group('civilização', () {
+    test('mercado: vender dá ouro e baixa o preço; comprar custa ouro e sobe o preço', () {
+      final m = mundoSimples();
+      m.porPredio(Lado.jogador, TipoPredio.mercado, 3, 13);
+      final antes = m.precoDeVenda(Recurso.comida);
+      expect(m.vender(Lado.jogador, Recurso.comida), isTrue);
+      expect(m.recurso(Lado.jogador, Recurso.comida), 100);
+      expect(m.recurso(Lado.jogador, Recurso.ouro), 200 + antes);
+      expect(m.precoDeVenda(Recurso.comida), lessThan(antes));
+      expect(m.vender(Lado.jogador, Recurso.ouro), isFalse);
+      final custo = m.precoDeCompra(Recurso.madeira);
+      final ouro = m.recurso(Lado.jogador, Recurso.ouro);
+      expect(m.comprar(Lado.jogador, Recurso.madeira), isTrue);
+      expect(m.recurso(Lado.jogador, Recurso.madeira), 300);
+      expect(m.recurso(Lado.jogador, Recurso.ouro), ouro - custo);
+      expect(m.precoDeCompra(Recurso.madeira), greaterThan(custo));
+    });
+
+    test('sem mercado não vende', () {
+      expect(mundoSimples().vender(Lado.jogador, Recurso.comida), isFalse);
+    });
+
+    test('forja: a tecnologia custa, demora e depois vale para todos', () {
+      final m = mundoSimples();
+      for (final r in Recurso.values) {
+        m.estoque[Lado.jogador]![r] = 500;
+      }
+      final f = m.porPredio(Lado.jogador, TipoPredio.ferraria, 3, 13);
+      final g = m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, 9, 14);
+      final vida = g.vidaMaxima;
+      expect(m.pesquisar(f.id, Tecnologia.armaduras), isTrue);
+      expect(m.pesquisar(f.id, Tecnologia.armas), isFalse, reason: 'uma por vez');
+      expect(m.recurso(Lado.jogador, Recurso.comida), 400);
+      rodar(m, Tecnologia.armaduras.tempo + 1);
+      expect(m.tem(Lado.jogador, Tecnologia.armaduras), isTrue);
+      expect(g.vidaMaxima, greaterThan(vida));
+      expect(m.pesquisar(f.id, Tecnologia.armaduras), isFalse, reason: 'já tem');
+    });
+
+    test('muro de pedra aguenta mais que a paliçada', () {
+      final m = mundoSimples();
+      for (final r in Recurso.values) {
+        m.estoque[Lado.jogador]![r] = 500;
+      }
+      final muro = m.porPredio(Lado.jogador, TipoPredio.muro, 8, 12);
+      final f = m.porPredio(Lado.jogador, TipoPredio.ferraria, 3, 13);
+      final antes = muro.vidaMaxima;
+      m.pesquisar(f.id, Tecnologia.muros);
+      rodar(m, Tecnologia.muros.tempo + 1);
+      expect(muro.vidaMaxima, closeTo(antes * 2, 0.1));
+    });
+
+    test('o muro barra o inimigo, que tem de derrubá-lo para passar', () {
+      final m = Mundo(largura: 12, altura: 26, objetivo: Objetivo.destruir);
+      m.porPredio(Lado.jogador, TipoPredio.centro, 5, 23);
+      m.porPredio(Lado.vermelho, TipoPredio.centro, 5, 0);
+      m.lados.add(Lado.vermelho);
+      final muros = [for (var x = 0; x < 12; x++) m.porPredio(Lado.jogador, TipoPredio.muro, x, 7)];
+      final gs = [for (var i = 0; i < 3; i++) m.porUnidade(Lado.vermelho, TipoUnidade.guerreiro, 5.0 + i, 4)];
+      m.mandar([for (final g in gs) g.id], m.centroDe(Lado.jogador)!.id);
+      rodar(m, 8);
+      expect(gs.every((g) => g.y < 7), isTrue, reason: 'ainda do lado de cima do muro');
+      expect(muros.any((p) => p.vida < p.vidaMaxima), isTrue, reason: 'estão batendo no muro');
+      rodar(m, 90);
+      expect(muros.any((p) => !m.predios.containsKey(p.id)), isTrue, reason: 'derrubou um pedaço');
+      expect(gs.any((g) => g.y > 8), isTrue, reason: 'passou pelo buraco');
+    });
+
+    test('mina em cima do ouro tira ouro sozinha', () {
+      final m = mundoSimples();
+      final veio = fonte(m, TipoFonte.mina);
+      expect(m.podeConstruirEm(Lado.jogador, TipoPredio.mina, 3, 3), isFalse, reason: 'sem ouro embaixo');
+      expect(m.podeConstruirEm(Lado.jogador, TipoPredio.mina, veio.x, veio.y + 1), isTrue);
+      m.porPredio(Lado.jogador, TipoPredio.mina, veio.x, veio.y + 1);
+      final ouro = m.recurso(Lado.jogador, Recurso.ouro);
+      rodar(m, 20);
+      expect(m.recurso(Lado.jogador, Recurso.ouro), greaterThan(ouro + 5));
+    });
+
+    test('viveiro: um aldeão tira madeira dele, como de uma fazenda', () {
+      final m = mundoSimples();
+      final antes = m.recurso(Lado.jogador, Recurso.madeira);
+      final v = m.porPredio(Lado.jogador, TipoPredio.viveiro, 11, 13);
+      final u = m.porUnidade(Lado.jogador, TipoUnidade.aldeao, 10, 15);
+      m.mandar([u.id], v.id);
+      rodar(m, 60);
+      expect(m.recurso(Lado.jogador, Recurso.madeira), greaterThan(antes + 5));
+    });
+
+    test('a madeireira perto da floresta encurta o caminho do lenhador', () {
+      double madeiraEm(bool comMadeireira) {
+        final m = Mundo(largura: 24, altura: 24, objetivo: Objetivo.destruir);
+        m.porPredio(Lado.jogador, TipoPredio.centro, 2, 20);
+        m.porPredio(Lado.vermelho, TipoPredio.centro, 20, 0);
+        m.lados.add(Lado.vermelho);
+        for (var y = 2; y < 6; y++) {
+          m.porFonte(TipoFonte.arvore, 3, y);
+        }
+        if (comMadeireira) m.porPredio(Lado.jogador, TipoPredio.madeireira, 5, 3);
+        final u = m.porUnidade(Lado.jogador, TipoUnidade.aldeao, 3, 18);
+        m.mandar([u.id], m.fontes.values.first.id);
+        rodar(m, 120);
+        return m.recurso(Lado.jogador, Recurso.madeira);
+      }
+
+      expect(madeiraEm(true), greaterThan(madeiraEm(false) * 1.5));
+    });
+
+    test('lutando o soldado vira Veterano, Elite e Herói, e fica mais forte', () {
+      final m = mundoSimples();
+      final g = m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, 9, 14);
+      expect(g.nivel, 0);
+      final vida = g.vidaMaxima;
+      for (var i = 0; i < 4; i++) {
+        final alvo = m.porUnidade(Lado.vermelho, TipoUnidade.aldeao, 9.5, 14);
+        m.mandar([g.id], alvo.id);
+        rodar(m, 15);
+        g.vida = g.vidaMaxima;
+      }
+      expect(g.nivel, greaterThanOrEqualTo(1));
+      expect(g.vidaMaxima, greaterThan(vida));
+      g.xp = 25;
+      expect(g.nivel, 3);
+    });
+
+    test('tecnologias, preços e experiência voltam do salvo', () {
+      final m = mundoSimples();
+      for (final r in Recurso.values) {
+        m.estoque[Lado.jogador]![r] = 500;
+      }
+      m.porPredio(Lado.jogador, TipoPredio.mercado, 3, 13);
+      final f = m.porPredio(Lado.jogador, TipoPredio.ferraria, 14, 10);
+      m.vender(Lado.jogador, Recurso.comida);
+      m.pesquisar(f.id, Tecnologia.armas);
+      rodar(m, Tecnologia.armas.tempo + 1);
+      m.pesquisar(f.id, Tecnologia.armaduras);
+      rodar(m, 5);
+      final g = m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, 9, 14)..xp = 11;
+      final de = mundoSimples()..restaurar(jsonDecode(jsonEncode(m.salvar())) as Map<String, Object?>);
+      expect(de.tem(Lado.jogador, Tecnologia.armas), isTrue);
+      expect(de.precoDeVenda(Recurso.comida), m.precoDeVenda(Recurso.comida));
+      final f2 = de.predios[f.id]!;
+      expect(f2.pesquisa, Tecnologia.armaduras);
+      expect(f2.progressoPesquisa, closeTo(f.progressoPesquisa, 0.01));
+      expect(de.unidades[g.id]!.nivel, 2);
+    });
+  });
+
   group('inteligência', () {
     test('o reino inimigo trabalha: mais aldeões e prédios com o tempo', () {
       final j = faseNumero(14).nova();

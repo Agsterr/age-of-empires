@@ -37,7 +37,15 @@ class Predio {
   double progressoFila = 0;
   double recarga = 0;
 
+  /// Tecnologia sendo pesquisada (ferraria) e o andamento (0 a 1).
+  Tecnologia? pesquisa;
+  double progressoPesquisa = 0;
+
+  /// Vida extra das tecnologias (torres fortes, muros de pedra): 1 = o dobro.
+  double bonusVida = 0;
+
   DadosPredio get dados => dadosDoPredio[tipo]!;
+  double get vidaMaxima => dados.vida * (1 + bonusVida);
   int get tamanho => dados.tamanho;
   bool get pronto => obra >= 1;
   double get cx => x + tamanho / 2;
@@ -81,6 +89,9 @@ class Unidade {
   double cargaQtd = 0;
   bool voltando = false;
 
+  /// Alvo que o soldado atacava antes de parar para derrubar um muro no caminho.
+  int? retomar;
+
   double recarga = 0;
   List<Point<int>> caminho = [];
   double _refazerCaminho = 0;
@@ -91,7 +102,17 @@ class Unidade {
   double direcao = 1;
   bool trabalhando = false;
 
+  /// Experiência de combate (soldados): sobe de nível e fica mais forte e esperto.
+  double xp = 0;
+
+  /// Vida extra (níveis e armaduras): 0,2 = 20% a mais.
+  double bonusVida = 0;
+
+  /// 0 recruta, 1 veterano, 2 elite, 3 herói.
+  int get nivel => experienciaDoNivel.lastIndexWhere((x) => xp >= x);
+
   DadosUnidade get dados => dadosDaUnidade[tipo]!;
+  double get vidaMaxima => dados.vida * (1 + bonusVida);
   bool get aldeao => tipo == TipoUnidade.aldeao;
   bool get soldado => !aldeao;
 }
@@ -172,6 +193,17 @@ class Mundo {
 
   late final List<bool> _bloqueado = List.filled(largura * altura, false);
 
+  /// Tecnologias já pesquisadas por cada lado.
+  final Map<Lado, Set<Tecnologia>> tecnologias = {for (final l in Lado.values) l: <Tecnologia>{}};
+
+  /// Preço no mercado (ouro por 100) da comida e da madeira. Vender barateia; comprar encarece.
+  final Map<Recurso, double> precos = {Recurso.comida: precoInicial, Recurso.madeira: precoInicial};
+
+  /// Casa do mapa → id do muro que está nela (soldados inimigos derrubam o muro que fecha o caminho).
+  final Map<int, int> _muroEm = {};
+
+  bool tem(Lado l, Tecnologia t) => tecnologias[l]!.contains(t);
+
   // ---------- montar o mapa ----------
 
   /// Água do rio (casas por onde ninguém passa) e as pontes (só enfeite: são casas livres no meio do rio).
@@ -200,12 +232,31 @@ class Mundo {
     }
     lados.add(lado);
     if (tipo == TipoPredio.centro) lugarDoCentro.putIfAbsent(lado, () => Point(x, y));
+    if (tipo == TipoPredio.muro) _muroEm[y * largura + x] = p.id;
+    _bonusDoPredio(p);
     return p;
+  }
+
+  void _bonusDoPredio(Predio p) {
+    final antes = p.vidaMaxima;
+    p.bonusVida = switch (p.tipo) {
+      TipoPredio.muro when tem(p.lado, Tecnologia.muros) => 1,
+      TipoPredio.torre || TipoPredio.centro when tem(p.lado, Tecnologia.torres) => 0.5,
+      _ => 0,
+    };
+    if (p.pronto) p.vida = min(p.vidaMaxima, p.vida + (p.vidaMaxima - antes).clamp(0, double.infinity));
+  }
+
+  void _bonusDaUnidade(Unidade u) {
+    final antes = u.vidaMaxima;
+    u.bonusVida = u.aldeao ? 0 : u.nivel * bonusPorNivel + (tem(u.lado, Tecnologia.armaduras) ? 0.2 : 0);
+    u.vida = min(u.vidaMaxima, u.vida + (u.vidaMaxima - antes).clamp(0, double.infinity));
   }
 
   Unidade porUnidade(Lado lado, TipoUnidade tipo, double x, double y) {
     final u = Unidade(_proximoId++, lado, tipo, x, y);
     unidades[u.id] = u;
+    if (u.soldado && tem(lado, Tecnologia.armaduras)) _bonusDaUnidade(u);
     return u;
   }
 
@@ -226,6 +277,11 @@ class Mundo {
       'coletado': lados(coletado),
       'pesos': lados(pesos),
       'lados': [for (final l in this.lados) l.name],
+      'tecnologias': {
+        for (final e in tecnologias.entries)
+          if (e.value.isNotEmpty) e.key.name: [for (final t in e.value) t.name],
+      },
+      'precos': recursos(precos),
       'fontes': [
         for (final f in fontes.values) [f.id, f.tipo.index, f.x, f.y, f.quantidade],
       ],
@@ -242,6 +298,8 @@ class Mundo {
             'fila': [for (final t in p.fila) t.index],
             'progressoFila': p.progressoFila,
             'recarga': p.recarga,
+            'pesquisa': p.pesquisa?.name,
+            'progressoPesquisa': p.progressoPesquisa,
           },
       ],
       'unidades': [
@@ -261,12 +319,14 @@ class Mundo {
             'carga': u.carga?.index,
             'cargaQtd': u.cargaQtd,
             'voltando': u.voltando,
+            'retomar': ?u.retomar,
             'recarga': u.recarga,
             'caminho': [
               for (final c in u.caminho) ...[c.x, c.y],
             ],
             'alvoDoCaminho': u._alvoDoCaminho,
             'direcao': u.direcao,
+            'xp': u.xp,
           },
       ],
     };
@@ -296,6 +356,15 @@ class Mundo {
     lados
       ..clear()
       ..addAll([for (final l in j['lados'] as List) Lado.values.byName(l as String)]);
+    for (final e in ((j['tecnologias'] as Map?) ?? const {}).entries) {
+      tecnologias[Lado.values.byName(e.key as String)]!.addAll([
+        for (final t in e.value as List) Tecnologia.values.byName(t as String),
+      ]);
+    }
+    for (final e in ((j['precos'] as Map?) ?? const {}).entries) {
+      precos[Recurso.values.byName(e.key as String)] = d(e.value);
+    }
+    _muroEm.clear();
 
     fontes.clear();
     predios.clear();
@@ -326,7 +395,16 @@ class Mundo {
             ..progressoFila = d(m['progressoFila'])
             ..recarga = d(m['recarga']);
       p.fila.addAll([for (final t in m['fila'] as List) TipoUnidade.values[t as int]]);
+      if (m['pesquisa'] != null) {
+        p
+          ..pesquisa = Tecnologia.values.byName(m['pesquisa'] as String)
+          ..progressoPesquisa = d(m['progressoPesquisa']);
+      }
       predios[p.id] = p;
+      if (p.tipo == TipoPredio.muro) _muroEm[p.y * largura + p.x] = p.id;
+      final vida = p.vida;
+      _bonusDoPredio(p);
+      p.vida = vida;
       for (var i = p.x; i < p.x + p.tamanho; i++) {
         for (var k = p.y; k < p.y + p.tamanho; k++) {
           _bloqueado[k * largura + i] = true;
@@ -355,10 +433,15 @@ class Mundo {
             ..carga = m['carga'] == null ? null : Recurso.values[m['carga'] as int]
             ..cargaQtd = d(m['cargaQtd'])
             ..voltando = m['voltando'] as bool
+            ..retomar = (m['retomar'] as num?)?.toInt()
             ..recarga = d(m['recarga'])
             ..direcao = d(m['direcao'])
             .._alvoDoCaminho = m['alvoDoCaminho'] as int?;
       u.caminho = [for (var i = 0; i + 1 < caminho.length; i += 2) Point(caminho[i] as int, caminho[i + 1] as int)];
+      u.xp = d(m['xp'] ?? 0);
+      final vida = u.vida;
+      _bonusDaUnidade(u);
+      u.vida = vida;
       unidades[u.id] = u;
     }
   }
@@ -458,9 +541,26 @@ class Mundo {
     if (!lugarLivre(tipo, x, y)) return false;
     final c = centroDe(l);
     if (c == null) return false;
+    // Mina: em qualquer lugar do mapa, encostada num veio de ouro e longe de outra mina (de qualquer reino).
+    if (tipo == TipoPredio.mina) return veioDeOuro(x, y) != null && !_minaPerto(x, y);
     final t = dadosDoPredio[tipo]!.tamanho;
-    return c.distancia(x + t / 2, y + t / 2) <= alcanceDeObra;
+    if (tipo == TipoPredio.madeireira) {
+      return c.distancia(x + t / 2, y + t / 2) <= alcanceDeObra + 6 && _arvoresPerto(x + t / 2, y + t / 2) >= 2;
+    }
+    return c.distancia(x + t / 2, y + t / 2) <= (tipo == TipoPredio.muro ? alcanceDeObra + 4 : alcanceDeObra);
   }
+
+  int _arvoresPerto(double x, double y) => fontes.values
+      .where((f) => f.recurso == Recurso.madeira && (f.cx - x).abs() < 3.5 && (f.cy - y).abs() < 3.5)
+      .length;
+
+  /// Pedaço de mina de ouro encostado na casa (x, y), se houver.
+  Fonte? veioDeOuro(int x, int y) => fontes.values
+      .where((f) => f.recurso == Recurso.ouro && !f.acabou && (f.x - x).abs() <= 1 && (f.y - y).abs() <= 1)
+      .firstOrNull;
+
+  bool _minaPerto(int x, int y) =>
+      predios.values.any((p) => p.tipo == TipoPredio.mina && (p.x - x).abs() <= 3 && (p.y - y).abs() <= 3);
 
   /// Um bom lugar para o prédio: perto do Centro da Vila, sem colar em outro prédio
   /// (para os aldeões passarem). [frente] põe do lado do inimigo (torres); senão, do lado de trás.
@@ -474,13 +574,21 @@ class Mundo {
     for (var x = 0; x <= largura - t; x++) {
       for (var y = 0; y <= altura - t; y++) {
         if (!podeConstruirEm(l, tipo, x, y)) continue;
-        if (!_folga(x, y, t)) continue;
+        if (tipo != TipoPredio.mina && tipo != TipoPredio.muro && tipo != TipoPredio.madeireira && !_folga(x, y, t)) {
+          continue;
+        }
         final mx = x + t / 2, my = y + t / 2;
         final d = c.distancia(mx, my);
         if (d < 1.5) continue;
         final adiante = paraCima ? c.cy - my : my - c.cy;
         var n = d + (frente ? -adiante * 0.8 : adiante * 0.6) + _pertoDeFonte(mx, my) * 1.5;
-        if (tipo == TipoPredio.fazenda) n = d * 1.5;
+        if (producaoDoPredio.containsKey(tipo)) n = d * 1.5;
+        // Mina: a mais perto de casa e longe de prédios inimigos.
+        if (tipo == TipoPredio.mina) n = d + (perigoso(l, mx, my) ? 40 : 0);
+        // Madeireira: no meio do bosque maior, sem ficar longe demais.
+        if (tipo == TipoPredio.madeireira) n = d * 0.4 - _arvoresPerto(mx, my) * 1.2 + (perigoso(l, mx, my) ? 40 : 0);
+        // Muro: uma fila na frente da vila, a umas 6 casas do Centro.
+        if (tipo == TipoPredio.muro) n = (d - 6).abs() * 2 - adiante;
         if (n < nota) {
           nota = n;
           melhor = Point(x, y);
@@ -554,8 +662,8 @@ class Mundo {
           _coletar(u, f.id, f.recurso);
         case Predio p when p.lado == u.lado && u.aldeao && !p.pronto:
           _construir(u, p);
-        case Predio p when p.lado == u.lado && u.aldeao && p.tipo == TipoPredio.fazenda:
-          _coletar(u, p.id, Recurso.comida);
+        case Predio p when p.lado == u.lado && u.aldeao && producaoDoPredio.containsKey(p.tipo):
+          _coletar(u, p.id, producaoDoPredio[p.tipo]!);
         case Predio p when p.lado != u.lado:
           _atacar(u, p.id);
         case Unidade a when a.lado != u.lado:
@@ -676,9 +784,9 @@ class Mundo {
         melhor = f.id;
       }
     }
-    if (r == Recurso.comida) {
+    {
       for (final p in prediosDe(l)) {
-        if (p.tipo != TipoPredio.fazenda || !p.pronto || _trabalhadores(p.id) > 0) continue;
+        if (producaoDoPredio[p.tipo] != r || !p.pronto || _trabalhadores(p.id) > 0) continue;
         final dd = _dist(ox, oy, p.cx, p.cy) - 2; // fazenda livre vale mais que frutas longe
         if (dd < d) {
           d = dd;
@@ -775,6 +883,73 @@ class Mundo {
     _refazerTodosOsCaminhos();
   }
 
+  // ---------- economia e tecnologia ----------
+
+  bool temPronto(Lado l, TipoPredio t) => prediosDe(l).any((p) => p.tipo == t && p.pronto);
+
+  /// Ouro que se recebe vendendo 100 de [r] agora.
+  int precoDeVenda(Recurso r) => (precos[r]! * parteDaVenda).round();
+
+  /// Ouro que custa comprar 100 de [r] agora.
+  int precoDeCompra(Recurso r) => precos[r]!.round();
+
+  /// Vende 100 de comida ou madeira no mercado. Devolve se vendeu.
+  bool vender(Lado l, Recurso r) {
+    if (r == Recurso.ouro || !temPronto(l, TipoPredio.mercado) || recurso(l, r) < 100) return false;
+    estoque[l]![r] = recurso(l, r) - 100;
+    estoque[l]![Recurso.ouro] = recurso(l, Recurso.ouro) + precoDeVenda(r);
+    precos[r] = max(precoMinimo, precos[r]! - passoDoPreco);
+    return true;
+  }
+
+  /// Compra 100 de comida ou madeira com ouro. Devolve se comprou.
+  bool comprar(Lado l, Recurso r) {
+    if (r == Recurso.ouro || !temPronto(l, TipoPredio.mercado)) return false;
+    final custo = precoDeCompra(r);
+    if (recurso(l, Recurso.ouro) < custo) return false;
+    estoque[l]![Recurso.ouro] = recurso(l, Recurso.ouro) - custo;
+    estoque[l]![r] = recurso(l, r) + 100;
+    precos[r] = min(precoMaximo, precos[r]! + passoDoPreco);
+    return true;
+  }
+
+  /// Começa a pesquisar [t] na ferraria [predioId]. Devolve se começou.
+  bool pesquisar(int predioId, Tecnologia t) {
+    final p = predios[predioId];
+    if (p == null || p.tipo != TipoPredio.ferraria || !p.pronto || p.pesquisa != null) return false;
+    if (tem(p.lado, t) || _pesquisando(p.lado, t) || !podePagar(p.lado, t.custo)) return false;
+    pagar(p.lado, t.custo);
+    p
+      ..pesquisa = t
+      ..progressoPesquisa = 0;
+    return true;
+  }
+
+  bool _pesquisando(Lado l, Tecnologia t) => prediosDe(l).any((p) => p.pesquisa == t);
+
+  void _terminarPesquisa(Lado l, Tecnologia t) {
+    tecnologias[l]!.add(t);
+    for (final p in prediosDe(l).toList()) {
+      _bonusDoPredio(p);
+    }
+    for (final u in unidadesDe(l).toList()) {
+      _bonusDaUnidade(u);
+    }
+  }
+
+  /// Soldado do jogador ganha experiência; ao subir de nível fica mais forte (e cura a diferença).
+  void _ganharXp(Unidade u, double quanto) {
+    // Só as tropas do jogador viram veteranas (os reinos inimigos já ficam mais espertos a cada era).
+    if (u.aldeao || u.lado != Lado.jogador) return;
+    final antes = u.nivel;
+    u.xp += quanto;
+    if (u.nivel != antes) _bonusDaUnidade(u);
+  }
+
+  /// Ataque de soldado com nível e armas.
+  double _forca(Unidade u) =>
+      u.dados.ataque * (1 + u.nivel * bonusPorNivel) * (tem(u.lado, Tecnologia.armas) ? 1.2 : 1);
+
   // ---------- simulação ----------
 
   /// Avança o jogo [dt] segundos (use passos pequenos, até 0,1 s).
@@ -798,6 +973,29 @@ class Mundo {
 
   void _passoPredio(Predio p, double dt) {
     if (!p.pronto) return;
+    final t = p.pesquisa;
+    if (t != null) {
+      p.progressoPesquisa += dt / t.tempo;
+      if (p.progressoPesquisa >= 1) {
+        p
+          ..pesquisa = null
+          ..progressoPesquisa = 0;
+        _terminarPesquisa(p.lado, t);
+      }
+    }
+    if (p.tipo == TipoPredio.mina) {
+      final veio = veioDeOuro(p.x, p.y);
+      if (veio != null) {
+        final q = min(ouroDaMina * dt, veio.quantidade);
+        veio.quantidade -= q;
+        _render(p.lado, Recurso.ouro, q);
+        if (veio.acabou) {
+          fontes.remove(veio.id);
+          _bloqueado[veio.y * largura + veio.x] = false;
+        }
+      }
+    }
+    if (p.tipo == TipoPredio.mercado) _render(p.lado, Recurso.ouro, ouroDoMercado * dt);
     if (p.fila.isNotEmpty) {
       p.progressoFila += dt / dadosDaUnidade[p.fila.first]!.tempo;
       if (p.progressoFila >= 1) {
@@ -815,14 +1013,22 @@ class Mundo {
     if (p.dados.ataque > 0) {
       p.recarga -= dt;
       if (p.recarga <= 0) {
-        final alvo = _inimigoPerto(p.lado, p.cx, p.cy, p.dados.alcance + p.tamanho / 2, soUnidades: true);
+        final forte = tem(p.lado, Tecnologia.torres);
+        final alcance = p.dados.alcance + (forte ? 1 : 0) + p.tamanho / 2;
+        final alvo = _inimigoPerto(p.lado, p.cx, p.cy, alcance, soUnidades: true);
         if (alvo is Unidade) {
           p.recarga = p.dados.recarga;
-          _ferir(alvo, p.dados.ataque, p.lado);
+          _ferir(alvo, p.dados.ataque * (forte ? 1.5 : 1), p.lado);
           projeteis.add(Projetil(p.cx, p.cy - p.tamanho * 0.4, alvo.x, alvo.y, 0.35));
         }
       }
     }
+  }
+
+  /// Recurso que entra sem aldeão (mina, comércio): conta no estoque e no que foi juntado.
+  void _render(Lado l, Recurso r, double q) {
+    estoque[l]![r] = recurso(l, r) + q;
+    coletado[l]![r] = coletado[l]![r]! + q;
   }
 
   /// Soldado novo fica de guarda na frente do prédio (do lado do meio do mapa).
@@ -872,6 +1078,8 @@ class Mundo {
 
   void _passoUnidade(Unidade u, double dt) {
     u.recarga = max(0, u.recarga - dt);
+    // Herói se cura devagar.
+    if (u.nivel >= 3 && u.vida < u.vidaMaxima) u.vida = min(u.vidaMaxima, u.vida + dt);
     switch (u.tarefa) {
       case Tarefa.parado:
         u.trabalhando = false;
@@ -901,7 +1109,15 @@ class Mundo {
     u._procurar -= dt;
     if (u._procurar > 0) return false;
     u._procurar = 0.4;
-    final alvo = _inimigoPerto(u.lado, u.x, u.y, max(visao, u.dados.alcance + 1), soUnidades: !longe);
+    // Soldado de elite escolhe o inimigo contra quem leva vantagem.
+    final alvo = _inimigoPerto(
+      u.lado,
+      u.x,
+      u.y,
+      max(visao, u.dados.alcance + 1),
+      soUnidades: !longe,
+      prefere: u.nivel >= 2 ? u.dados.contra.keys : const [],
+    );
     if (alvo == null) {
       if (!longe && _dist(u.x, u.y, u.guardaX, u.guardaY) > 0.8) {
         u
@@ -948,6 +1164,17 @@ class Mundo {
     }
     final (ax, ay) = alvo is Unidade ? (alvo.x, alvo.y) : ((alvo as Predio).cx, alvo.cy);
     final d = alvo is Predio ? alvo.distancia(u.x, u.y) : _dist(u.x, u.y, ax, ay);
+    // Arqueiro de elite não deixa o inimigo de espada encostar: recua um pouco e continua atirando.
+    if (u.tipo == TipoUnidade.arqueiro && u.nivel >= 2 && alvo is Unidade && !alvo.dados.distancia && d < 1.4) {
+      final fx = u.x + (u.x - ax) / max(d, 0.1), fy = u.y + (u.y - ay) / max(d, 0.1);
+      if (livre(fx.floor(), fy.floor())) {
+        u
+          ..trabalhando = false
+          ..caminho = [];
+        _passo(u, fx, fy, dt);
+        return;
+      }
+    }
     if (d <= u.dados.alcance + 0.35) {
       u
         ..caminho = []
@@ -956,9 +1183,9 @@ class Mundo {
       if (u.recarga <= 0) {
         u.recarga = u.dados.recarga;
         if (alvo is Unidade) {
-          _ferir(alvo, u.dados.ataque * (u.dados.contra[alvo.tipo] ?? 1), u.lado);
+          _ferir(alvo, _forca(u) * (u.dados.contra[alvo.tipo] ?? 1), u.lado, quem: u);
         } else if (alvo is Predio) {
-          _ferirPredio(alvo, u.dados.ataque * u.dados.contraPredio, u.lado);
+          _ferirPredio(alvo, _forca(u) * u.dados.contraPredio, u.lado, quem: u);
         }
         if (u.dados.distancia) {
           projeteis.add(Projetil(u.x, u.y, ax, ay, 0.3, pedra: u.tipo == TipoUnidade.catapulta));
@@ -989,7 +1216,16 @@ class Mundo {
       }
       return;
     }
-    if (u.voltando) {
+    final retomar = u.retomar;
+    u.retomar = null;
+    if (retomar != null && coisa(retomar) != null) {
+      final (gx, gy, volta) = (u.destinoX, u.destinoY, u.voltando);
+      _atacar(u, retomar);
+      u
+        ..destinoX = gx
+        ..destinoY = gy
+        ..voltando = volta;
+    } else if (u.voltando) {
       u
         ..tarefa = Tarefa.atacarMovendo
         ..voltando = false;
@@ -1004,8 +1240,24 @@ class Mundo {
     u._procurar = 0;
   }
 
+  /// Onde o aldeão entrega a carga: o Centro ou, se estiver mais perto, a madeireira (madeira) ou a mina (ouro).
+  Predio? _deposito(Unidade u) {
+    Predio? melhor;
+    var d = double.infinity;
+    for (final p in prediosDe(u.lado)) {
+      if (!p.pronto) continue;
+      if (p.tipo != TipoPredio.centro && (depositoDe[p.tipo] != u.carga || u.carga == null)) continue;
+      final dd = p.distancia(u.x, u.y);
+      if (dd < d) {
+        d = dd;
+        melhor = p;
+      }
+    }
+    return melhor;
+  }
+
   void _passoColeta(Unidade u, double dt) {
-    final c = centroDe(u.lado);
+    final c = u.voltando ? _deposito(u) : centroDe(u.lado);
     if (u.voltando) {
       if (c == null) {
         u.tarefa = Tarefa.parado;
@@ -1031,7 +1283,7 @@ class Mundo {
         }
         _rotaAte(u, u.alvo!);
       } else {
-        if (u.caminho.isEmpty) _rotaAte(u, c.id);
+        if (u.caminho.isEmpty || u._alvoDoCaminho != c.id) _rotaAte(u, c.id);
         if (u.caminho.isEmpty) {
           _passo(u, c.cx, c.cy, dt);
         } else {
@@ -1041,7 +1293,7 @@ class Mundo {
       return;
     }
     final alvo = coisa(u.alvo ?? -1);
-    final fazenda = alvo is Predio && alvo.tipo == TipoPredio.fazenda;
+    final fazenda = alvo is Predio && producaoDoPredio.containsKey(alvo.tipo);
     if (alvo == null || (alvo is Fonte && alvo.acabou) || (alvo is Predio && !fazenda)) {
       final outra = fonteMaisPerto(u.lado, u.oficio!, x: u.x, y: u.y);
       if (outra == null) {
@@ -1072,8 +1324,9 @@ class Mundo {
     }
     u.trabalhando = true;
     if (alvo is Fonte) u.direcao = alvo.cx > u.x ? 1 : -1;
-    final r = alvo is Fonte ? alvo.recurso : Recurso.comida;
-    final q = min(taxaDeColeta(r, fazenda: fazenda) * dt, alvo is Fonte ? alvo.quantidade : 999);
+    final r = alvo is Fonte ? alvo.recurso : producaoDoPredio[(alvo as Predio).tipo]!;
+    final ferramentas = tem(u.lado, Tecnologia.ferramentas) ? 1.2 : 1.0;
+    final q = min(taxaDeColeta(r, fazenda: fazenda) * ferramentas * dt, alvo is Fonte ? alvo.quantidade : 999);
     u
       ..carga = r
       ..cargaQtd += q;
@@ -1112,14 +1365,14 @@ class Mundo {
     u.direcao = p.cx > u.x ? 1 : -1;
     final antes = p.obra;
     p.obra = min(1, p.obra + dt / p.dados.tempo);
-    p.vida = min(p.dados.vida, p.vida + (p.obra - antes) * p.dados.vida * 0.9);
+    p.vida = min(p.vidaMaxima, p.vida + (p.obra - antes) * p.vidaMaxima * 0.9);
     if (p.pronto) _depoisDaObra(u, p);
   }
 
   void _depoisDaObra(Unidade u, Predio? p) {
     u.trabalhando = false;
-    if (p != null && p.tipo == TipoPredio.fazenda && _trabalhadores(p.id) == 0) {
-      _coletar(u, p.id, Recurso.comida);
+    if (p != null && producaoDoPredio.containsKey(p.tipo) && _trabalhadores(p.id) == 0) {
+      _coletar(u, p.id, producaoDoPredio[p.tipo]!);
       return;
     }
     // Outra obra começada perto? Ajuda.
@@ -1138,8 +1391,9 @@ class Mundo {
     }
   }
 
-  void _ferir(Unidade alvo, double dano, Lado de) {
+  void _ferir(Unidade alvo, double dano, Lado de, {Unidade? quem}) {
     alvo.vida -= dano;
+    if (quem != null) _ganharXp(quem, alvo.vida <= 0 ? 1.15 : 0.15);
     if (alvo.vida <= 0) {
       unidades.remove(alvo.id);
       if (alvo.lado == Lado.jogador) {
@@ -1156,10 +1410,12 @@ class Mundo {
     }
   }
 
-  void _ferirPredio(Predio p, double dano, Lado de) {
+  void _ferirPredio(Predio p, double dano, Lado de, {Unidade? quem}) {
     p.vida -= dano;
     if (p.vida > 0) return;
+    if (quem != null) _ganharXp(quem, 2);
     predios.remove(p.id);
+    if (p.tipo == TipoPredio.muro) _muroEm.remove(p.y * largura + p.x);
     for (var i = p.x; i < p.x + p.tamanho; i++) {
       for (var j = p.y; j < p.y + p.tamanho; j++) {
         _bloqueado[j * largura + i] = false;
@@ -1174,7 +1430,15 @@ class Mundo {
   }
 
   /// Inimigo mais perto num raio: unidades primeiro (soldados antes de aldeões quando perto), depois prédios.
-  Object? _inimigoPerto(Lado l, double x, double y, double raio, {bool soUnidades = false, bool soSoldados = false}) {
+  Object? _inimigoPerto(
+    Lado l,
+    double x,
+    double y,
+    double raio, {
+    bool soUnidades = false,
+    bool soSoldados = false,
+    Iterable<TipoUnidade> prefere = const [],
+  }) {
     Unidade? melhor;
     var nota = double.infinity;
     for (final u in unidades.values) {
@@ -1182,7 +1446,7 @@ class Mundo {
       if (soSoldados && u.aldeao) continue;
       final d = _dist(x, y, u.x, u.y);
       if (d > raio) continue;
-      final n = d + (u.aldeao ? 2.5 : 0);
+      final n = d + (u.aldeao ? 2.5 : 0) - (prefere.contains(u.tipo) ? 2.5 : 0);
       if (n < nota) {
         nota = n;
         melhor = u;
@@ -1259,9 +1523,29 @@ class Mundo {
     return false;
   }
 
+  /// Muro de outro lado na casa (x, y), se houver.
+  Predio? _muroInimigo(int x, int y, Lado l) {
+    if (!dentro(x, y)) return null;
+    final p = predios[_muroEm[y * largura + x] ?? -1];
+    return p != null && p.lado != l ? p : null;
+  }
+
   void _seguir(Unidade u, double dt) {
     if (u.caminho.isEmpty) return;
     final alvo = u.caminho.first;
+    // Muro inimigo no caminho: derruba e depois segue para onde ia.
+    final muro = livre(alvo.x, alvo.y) ? null : _muroInimigo(alvo.x, alvo.y, u.lado);
+    if (muro != null && u.soldado) {
+      final ia = u.tarefa, dx = u.destinoX, dy = u.destinoY, antes = u.alvo;
+      _atacar(u, muro.id);
+      if (ia == Tarefa.atacar && antes != null) u.retomar = antes;
+      // Depois de derrubar, segue para onde ia (atacando pelo caminho).
+      u
+        ..voltando = ia == Tarefa.atacarMovendo || ia == Tarefa.mover
+        ..destinoX = dx
+        ..destinoY = dy;
+      return;
+    }
     var tx = alvo.x + 0.5, ty = alvo.y + 0.5;
     if (u.caminho.length == 1 && u.tarefa == Tarefa.mover ||
         u.tarefa == Tarefa.atacarMovendo && u.caminho.length == 1) {
@@ -1365,7 +1649,13 @@ class Mundo {
   List<Point<int>>? _aEstrela(Unidade u, bool Function(int x, int y) chegou, double hx, double hy) {
     final sx = u.x.floor().clamp(0, largura - 1), sy = u.y.floor().clamp(0, altura - 1);
     if (chegou(sx, sy)) return [];
-    bool passa(int x, int y) => livre(x, y);
+    // Muro do próprio lado é como portão; muro inimigo só soldado atravessa (derrubando).
+    bool passa(int x, int y) {
+      if (livre(x, y)) return true;
+      final muro = _muroEm[y * largura + x];
+      if (muro == null || !dentro(x, y)) return false;
+      return predios[muro]?.lado == u.lado || u.soldado;
+    }
 
     final n = largura * altura;
     final custo = List<double>.filled(n, double.infinity);
@@ -1395,7 +1685,7 @@ class Mundo {
           if (!passa(nx, ny)) continue;
           if (dx != 0 && dy != 0 && (!passa(ax + dx, ay) || !passa(ax, ay + dy))) continue;
           final idx = ny * largura + nx;
-          final c = custo[atual] + (dx != 0 && dy != 0 ? 1.414 : 1.0);
+          final c = custo[atual] + (dx != 0 && dy != 0 ? 1.414 : 1.0) + (_muroInimigo(nx, ny, u.lado) != null ? 8 : 0);
           if (c < custo[idx]) {
             custo[idx] = c;
             veio[idx] = atual;

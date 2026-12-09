@@ -11,6 +11,11 @@ enum Conselho {
   aldeao,
   quartel,
   fazenda,
+  madeireira,
+  viveiro,
+  vender,
+  ferraria,
+  pesquisar,
   ouro,
   treinar,
   atacar,
@@ -32,7 +37,11 @@ class Comandante {
     this.renda = 0,
     this.aldeoesAlvo,
     this.torres = 0,
+    this.economiaCompleta = false,
   }) : _proximoAtaque = primeiroAtaque;
+
+  /// Faz madeireira e disputa as minas de ouro (modo livre).
+  final bool economiaCompleta;
 
   final Lado lado;
 
@@ -130,6 +139,14 @@ class Comandante {
     if (torresFeitas < torres && m.aldeoesDe(lado).length >= 6) {
       _construir(m, TipoPredio.torre, frente: true);
       return;
+    }
+    // No modo livre os reinos também fazem madeireira e disputam as minas de ouro.
+    bool tem(TipoPredio t) => m.prediosDe(lado).any((p) => p.tipo == t);
+    if (economiaCompleta && !tem(TipoPredio.madeireira) && m.aldeoesDe(lado).length >= 7) {
+      if (_construir(m, TipoPredio.madeireira)) return;
+    }
+    if (economiaCompleta && !tem(TipoPredio.mina) && m.aldeoesDe(lado).length >= 8) {
+      if (_construir(m, TipoPredio.mina)) return;
     }
     if (nivel >= 2 && quarteis == 1 && m.aldeoesDe(lado).length >= 12) {
       _construir(m, TipoPredio.quartel, frente: true);
@@ -254,6 +271,28 @@ class Conselheiro {
     if (aldeoes < aldeoesAlvo && centro.fila.isEmpty && pop < limite && m.recurso(lado, Recurso.comida) >= 50) {
       yield Conselho.aldeao;
     }
+    final lenhadores = m.aldeoesDe(lado).where((u) => u.oficio == Recurso.madeira && u.tarefa == Tarefa.coletar);
+    final arvore = m.fonteMaisPerto(lado, Recurso.madeira);
+    final pertoDaArvore = arvore == null ? null : m.fontes[arvore];
+    bool tem(TipoPredio t) => m.prediosDe(lado).any((p) => p.tipo == t);
+    // Bosque longe do Centro: madeireira perto dele (os aldeões andam menos).
+    if (!tem(TipoPredio.madeireira) &&
+        lenhadores.length >= 3 &&
+        pertoDaArvore != null &&
+        centro.distancia(pertoDaArvore.cx, pertoDaArvore.cy) > 6 &&
+        paga(TipoPredio.madeireira) &&
+        obras.isEmpty) {
+      yield Conselho.madeireira;
+    }
+    // Acabaram as árvores: plantar (viveiro).
+    final viveiros = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.viveiro).length;
+    if (arvore == null && viveiros < 3 && paga(TipoPredio.viveiro) && obras.isEmpty) yield Conselho.viveiro;
+    // Sobrando muito de um recurso e faltando ouro: vender no mercado.
+    if (m.temPronto(lado, TipoPredio.mercado) &&
+        m.recurso(lado, Recurso.ouro) < 150 &&
+        [Recurso.comida, Recurso.madeira].any((r) => m.recurso(lado, r) >= 500)) {
+      yield Conselho.vender;
+    }
     final quartel = m.prediosDe(lado).any((p) => p.tipo == TipoPredio.quartel);
     final precisaExercito = m.objetivo != Objetivo.juntar || m.lados.length > 1;
     if (!quartel && precisaExercito && paga(TipoPredio.quartel) && obras.isEmpty) {
@@ -262,6 +301,9 @@ class Conselheiro {
     final q = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.quartel && p.pronto).firstOrNull;
     final podeTreinar = q != null && q.fila.length < 2 && melhorSoldado(m, q) != null;
     if (precisaExercito && podeTreinar && soldados.length < 4 + m.lados.length) yield Conselho.treinar;
+    // Forja: ferraria pronta e parada, com dinheiro sobrando e o exército formado: pesquisar uma melhoria.
+    // (O Leo não manda construir a ferraria: isso fica a gosto do jogador.)
+    if (soldados.length >= 8 && invasores.isEmpty && tecnologiaParaPesquisar(m) != null) yield Conselho.pesquisar;
     if (m.objetivo == Objetivo.juntar) {
       for (final e in m.meta.entries) {
         if (m.coletado[lado]![e.key]! < e.value && m.oficios(lado)[e.key]! < 3) {
@@ -277,6 +319,28 @@ class Conselheiro {
     }
     if (podeTreinar) yield Conselho.treinar;
     if (m.objetivo == Objetivo.juntar) yield Conselho.juntar;
+  }
+
+  /// Melhoria que vale a pena pesquisar agora (ferraria parada e dinheiro para ela).
+  Tecnologia? tecnologiaParaPesquisar(Mundo m) {
+    final f = m
+        .prediosDe(lado)
+        .where((p) => p.tipo == TipoPredio.ferraria && p.pronto && p.pesquisa == null)
+        .firstOrNull;
+    if (f == null) return null;
+    final ordem = [
+      Tecnologia.armas,
+      Tecnologia.armaduras,
+      Tecnologia.ferramentas,
+      if (m.prediosDe(lado).any((p) => p.tipo == TipoPredio.torre)) Tecnologia.torres,
+      if (m.prediosDe(lado).any((p) => p.tipo == TipoPredio.muro)) Tecnologia.muros,
+    ];
+    for (final t in ordem) {
+      if (m.tem(lado, t) || m.prediosDe(lado).any((p) => p.pesquisa == t)) continue;
+      // Guarda um pouco para os soldados: só pesquisa com folga.
+      if (Recurso.values.every((r) => m.recurso(lado, r) >= t.custo.de(r) + (r == Recurso.comida ? 50 : 0))) return t;
+    }
+    return null;
   }
 
   /// Soldado que dá para pagar agora (o mais forte liberado).
@@ -330,10 +394,31 @@ class Conselheiro {
           }
         }
         return parados.isEmpty ? null : Point(parados.first.x, parados.first.y);
-      case Conselho.casa || Conselho.quartel || Conselho.fazenda:
+      case Conselho.pesquisar:
+        final t = tecnologiaParaPesquisar(m);
+        final f = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.ferraria && p.pronto && p.pesquisa == null);
+        final ferraria = f.firstOrNull;
+        if (t == null || ferraria == null) return null;
+        m.pesquisar(ferraria.id, t);
+        return Point(ferraria.cx, ferraria.cy);
+      case Conselho.vender:
+        final r = m.recurso(lado, Recurso.comida) >= m.recurso(lado, Recurso.madeira)
+            ? Recurso.comida
+            : Recurso.madeira;
+        m.vender(lado, r);
+        return m.prediosDe(lado).where((p) => p.tipo == TipoPredio.mercado).map((p) => Point(p.cx, p.cy)).firstOrNull;
+      case Conselho.casa ||
+          Conselho.quartel ||
+          Conselho.fazenda ||
+          Conselho.madeireira ||
+          Conselho.viveiro ||
+          Conselho.ferraria:
         final tipo = switch (c) {
+          Conselho.ferraria => TipoPredio.ferraria,
           Conselho.casa => TipoPredio.casa,
           Conselho.quartel => TipoPredio.quartel,
+          Conselho.madeireira => TipoPredio.madeireira,
+          Conselho.viveiro => TipoPredio.viveiro,
           _ => TipoPredio.fazenda,
         };
         final p = m.lugarPara(lado, tipo);
@@ -395,8 +480,15 @@ class Automatico {
   bool get ligado => aldeoes || construcoes || soldados;
 
   bool _pode(Conselho c) => switch (c) {
-    Conselho.aldeao || Conselho.aldeoesParados || Conselho.ouro || Conselho.juntar => aldeoes,
-    Conselho.casa || Conselho.fazenda || Conselho.quartel || Conselho.obraParada => construcoes,
+    Conselho.aldeao || Conselho.aldeoesParados || Conselho.ouro || Conselho.juntar || Conselho.vender => aldeoes,
+    Conselho.casa ||
+    Conselho.fazenda ||
+    Conselho.quartel ||
+    Conselho.obraParada ||
+    Conselho.madeireira ||
+    Conselho.viveiro ||
+    Conselho.ferraria => construcoes,
+    Conselho.pesquisar => soldados,
     Conselho.treinar => soldados,
     Conselho.defender || Conselho.atacar || Conselho.tudoCerto => false,
   };

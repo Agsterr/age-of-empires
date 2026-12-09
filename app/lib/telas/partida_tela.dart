@@ -245,6 +245,12 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
           Novidade.imperador => (t.novImperadorTitulo, t.novImperadorTexto),
           Novidade.tresInimigos => (t.novTresInimigosTitulo, t.novTresInimigosTexto),
           Novidade.rio => (t.novRioTitulo, t.novRioTexto),
+          Novidade.madeireira => (t.novMadeireiraTitulo, t.novMadeireiraTexto),
+          Novidade.muroEVeteranos => (t.novMuroTitulo, t.novMuroTexto),
+          Novidade.mercado => (t.novMercadoTitulo, t.novMercadoTexto),
+          Novidade.ferraria => (t.novFerrariaTitulo, t.novFerrariaTexto),
+          Novidade.mina => (t.novMinaTitulo, t.novMinaTexto),
+          Novidade.viveiro => (t.novViveiroTitulo, t.novViveiroTexto),
         };
         await mostrarDica(context, progresso: p, id: 'nov_${n.name}', titulo: titulo, texto: texto, humor: Humor.uau);
       }
@@ -579,6 +585,11 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
       return;
     }
     _vibrar();
+    // Muro: continua colocando, um pedaço depois do outro, enquanto houver madeira.
+    if (tipo == TipoPredio.muro && m.podePagar(Lado.jogador, dadosDoPredio[tipo]!.custo)) {
+      setState(() => _fantasma = null);
+      return;
+    }
     setState(() {
       _menu = _Menu.reino;
       colocando = null;
@@ -1340,9 +1351,11 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
           nomeDoPredio(t, p.tipo),
           figura: Miniatura.predio(p.tipo, tamanho: 40, lado: p.lado, era: fase.era),
           sub: sub,
-          vida: p.pronto ? p.vida / p.dados.vida : p.obra,
+          vida: p.pronto ? p.vida / p.vidaMaxima : p.obra,
           cor: p.pronto ? p.lado.cor : Cores.ouro,
         ),
+        if (meu && p.pronto && p.tipo == TipoPredio.mercado) ...[const SizedBox(height: 8), _mercado(t)],
+        if (meu && p.pronto && p.tipo == TipoPredio.ferraria) ...[const SizedBox(height: 8), _forja(t, p)],
         if (opcoes.isNotEmpty) ...[
           const SizedBox(height: 8),
           SizedBox(
@@ -1403,6 +1416,89 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     );
   }
 
+  Widget _mercado(Textos t) => Row(
+    children: [
+      for (final r in [Recurso.comida, Recurso.madeira]) ...[
+        Expanded(
+          child: _BotaoPainel(
+            chave: Key('vender_${r.name}'),
+            icone: r.icone,
+            corIcone: r.cor,
+            texto: t.vender,
+            ganho: Custo(ouro: m.precoDeVenda(r)),
+            cores: BotaoGrande.verde,
+            bloqueado: m.recurso(Lado.jogador, r) < 100,
+            onTap: () {
+              if (!m.vender(Lado.jogador, r)) return _aviso(t.faltaRecurso);
+              _vibrar();
+              setState(() {});
+            },
+          ),
+        ),
+        const SizedBox(width: 5),
+        Expanded(
+          child: _BotaoPainel(
+            chave: Key('comprar_${r.name}'),
+            icone: r.icone,
+            corIcone: r.cor,
+            texto: t.comprar,
+            custo: Custo(ouro: m.precoDeCompra(r)),
+            bloqueado: m.recurso(Lado.jogador, Recurso.ouro) < m.precoDeCompra(r),
+            onTap: () {
+              if (!m.comprar(Lado.jogador, r)) return _aviso(t.faltaRecurso);
+              _vibrar();
+              setState(() {});
+            },
+          ),
+        ),
+        if (r == Recurso.comida) const SizedBox(width: 8),
+      ],
+    ],
+  );
+
+  Widget _forja(Textos t, Predio p) => SizedBox(
+    height: 92,
+    child: ListView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.only(top: 6),
+      children: [
+        for (final x in Tecnologia.values)
+          Padding(
+            padding: const EdgeInsets.only(right: 5),
+            child: SizedBox(
+              width: 104,
+              child: Builder(
+                builder: (_) {
+                  final pronta = m.tem(Lado.jogador, x);
+                  final aqui = p.pesquisa == x;
+                  final ocupada = p.pesquisa != null || m.prediosDe(Lado.jogador).any((o) => o.pesquisa == x);
+                  return _BotaoPainel(
+                    chave: Key('tec_${x.name}'),
+                    icone: pronta ? Icons.check_circle_rounded : iconeDaTecnologia(x),
+                    corIcone: Colors.white,
+                    texto: nomeDaTecnologia(t, x),
+                    custo: pronta || aqui ? null : x.custo,
+                    progresso: aqui ? p.progressoPesquisa : null,
+                    cores: pronta ? BotaoGrande.verde : BotaoGrande.azul,
+                    onTap: pronta
+                        ? () => _aviso('${t.pesquisada}: ${descricaoDaTecnologia(t, x)}')
+                        : ocupada
+                        ? (aqui ? () => _aviso(t.pesquisando((p.progressoPesquisa * 100).round())) : null)
+                        : () {
+                            if (!m.pesquisar(p.id, x)) return _aviso(t.faltaRecurso);
+                            _vibrar();
+                            _aviso(descricaoDaTecnologia(t, x));
+                            setState(() {});
+                          },
+                  );
+                },
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+
   Widget _painelSelecao(Textos t) {
     final us = selecionadas.map((id) => m.unidades[id]).whereType<Unidade>().toList();
     final contagem = <TipoUnidade, int>{};
@@ -1418,9 +1514,11 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
           us.length == 1 ? nomeDaUnidade(t, primeiro) : t.selecionados(us.length),
           figura: Miniatura.unidade(primeiro, tamanho: 40),
           sub: us.length == 1
-              ? descricaoDaUnidade(t, primeiro)
+              ? (us.first.soldado && us.first.nivel > 0
+                    ? '${nomeDoNivel(t, us.first.nivel)} · ${t.descRank}'
+                    : descricaoDaUnidade(t, primeiro))
               : contagem.entries.map((e) => '${e.value} ${nomeDaUnidade(t, e.key)}').join(' · '),
-          vida: us.length == 1 ? us.first.vida / us.first.dados.vida : null,
+          vida: us.length == 1 ? us.first.vida / us.first.vidaMaxima : null,
           cor: Lado.jogador.cor,
         ),
         const SizedBox(height: 6),
@@ -1483,28 +1581,47 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   }
 
   Widget _painelConstruir(Textos t) {
-    final tipos = [TipoPredio.casa, TipoPredio.fazenda, TipoPredio.quartel, TipoPredio.torre];
+    // Os liberados primeiro; dos trancados, só o próximo (para não encher a lista de cadeados).
+    final todos = TipoPredio.values.where((p) => p != TipoPredio.centro).toList();
+    final liberados = todos.where(m.prediosLiberados.contains).toList();
+    final trancados = todos.where((p) => !m.prediosLiberados.contains(p)).toList()
+      ..sort((a, b) => faseQueLiberaPredio(a).compareTo(faseQueLiberaPredio(b)));
+    final tipos = [...liberados, ...trancados.take(1)];
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         _cabecalho(t.construir, sub: t.escolhaPredio),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            for (final p in tipos) ...[
-              Expanded(
-                child: _BotaoPainel(
-                  chave: _chaveCartao[p],
-                  figura: Miniatura.predio(p, tamanho: 36, era: fase.era),
-                  texto: nomeDoPredio(t, p),
-                  custo: dadosDoPredio[p]!.custo,
-                  bloqueado: !m.prediosLiberados.contains(p),
-                  onTap: () => escolherPredio(p),
-                ),
+        LayoutBuilder(
+          builder: (context, c) {
+            // Até 4 cabem inteiros; mais que isso a lista rola de lado e o 5º aparece pela metade (convite a rolar).
+            final largura = tipos.length <= 4 ? (c.maxWidth - 5 * (tipos.length - 1)) / tipos.length : c.maxWidth / 4.5;
+            return SizedBox(
+              height: 92,
+              child: ListView(
+                key: const Key('listaConstruir'),
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(top: 6),
+                children: [
+                  for (final (i, p) in tipos.indexed)
+                    Padding(
+                      padding: EdgeInsets.only(right: i == tipos.length - 1 ? 0 : 5),
+                      child: SizedBox(
+                        width: largura,
+                        child: _BotaoPainel(
+                          chave: _chaveCartao[p],
+                          figura: Miniatura.predio(p, tamanho: 36, era: fase.era),
+                          texto: nomeDoPredio(t, p),
+                          custo: dadosDoPredio[p]!.custo,
+                          bloqueado: !m.prediosLiberados.contains(p),
+                          onTap: () => escolherPredio(p),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              if (p != TipoPredio.torre) const SizedBox(width: 5),
-            ],
-          ],
+            );
+          },
         ),
       ],
     );
@@ -1871,6 +1988,7 @@ class _BotaoPainel extends StatelessWidget {
     this.corIcone = Colors.white,
     required this.texto,
     this.custo,
+    this.ganho,
     this.fila = 0,
     this.progresso,
     this.contador,
@@ -1879,12 +1997,15 @@ class _BotaoPainel extends StatelessWidget {
     required this.onTap,
   });
 
-  final GlobalKey? chave;
+  final Key? chave;
   final Widget? figura;
   final IconData? icone;
   final Color corIcone;
   final String texto;
   final Custo? custo;
+
+  /// O que se ganha ao tocar (mostrado com "+", em verde-menta).
+  final Custo? ganho;
   final int fila;
   final double? progresso;
   final int? contador;
@@ -1931,6 +2052,7 @@ class _BotaoPainel extends StatelessWidget {
                       child: Text(texto, maxLines: 1, style: estilo(14, cor: ativo ? Colors.white : Colors.white60)),
                     ),
                     if (custo != null) _Custo(custo: custo!, apagado: !ativo),
+                    if (ganho != null) _Custo(custo: ganho!, apagado: !ativo, ganho: true),
                     if (progresso != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 3),
@@ -1975,9 +2097,10 @@ class _BotaoPainel extends StatelessWidget {
 }
 
 class _Custo extends StatelessWidget {
-  const _Custo({required this.custo, this.apagado = false});
+  const _Custo({required this.custo, this.apagado = false, this.ganho = false});
   final Custo custo;
   final bool apagado;
+  final bool ganho;
 
   @override
   Widget build(BuildContext context) => FittedBox(
@@ -1988,7 +2111,7 @@ class _Custo extends StatelessWidget {
         for (final r in Recurso.values)
           if (custo.de(r) > 0) ...[
             Icon(r.icone, size: 12, color: apagado ? Colors.white38 : r.cor),
-            Text('${custo.de(r)} ', style: estilo(12, cor: apagado ? Colors.white38 : Colors.white)),
+            Text('${ganho ? '+' : ''}${custo.de(r)} ', style: estilo(12, cor: apagado ? Colors.white38 : Colors.white)),
           ],
       ],
     ),

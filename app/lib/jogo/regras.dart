@@ -25,7 +25,53 @@ enum TipoFonte {
 
 enum TipoUnidade { aldeao, guerreiro, arqueiro, cavaleiro, catapulta }
 
-enum TipoPredio { centro, casa, fazenda, quartel, torre }
+enum TipoPredio {
+  centro,
+  casa,
+  fazenda,
+  quartel,
+  torre,
+
+  /// Plantação de árvores: madeira sem fim (como a fazenda dá comida).
+  viveiro,
+
+  /// Mina de ouro: encostada num veio de ouro, tira ouro sozinha enquanto estiver de pé.
+  mina,
+
+  /// Mercado: compra e venda de recursos.
+  mercado,
+
+  /// Pedaço de muro (1 casa): bloqueia a passagem.
+  muro,
+
+  /// Ferraria (forja): pesquisa as tecnologias.
+  ferraria,
+
+  /// Madeireira: perto do bosque; os aldeões deixam a madeira aqui em vez de andar até o Centro.
+  madeireira,
+}
+
+/// Melhorias pesquisadas na ferraria (valem para o lado todo, até o fim da partida).
+enum Tecnologia {
+  /// Soldados batem 20% mais forte.
+  armas(Custo(comida: 100, ouro: 60), 30),
+
+  /// Soldados têm 20% mais vida.
+  armaduras(Custo(comida: 100, ouro: 60), 30),
+
+  /// Torres e o Centro atiram 50% mais forte, mais longe e aguentam mais.
+  torres(Custo(madeira: 120, ouro: 80), 35),
+
+  /// Muros de pedra: o dobro da vida.
+  muros(Custo(madeira: 100, ouro: 40), 25),
+
+  /// Aldeões coletam 20% mais rápido.
+  ferramentas(Custo(comida: 80, madeira: 80), 25);
+
+  const Tecnologia(this.custo, this.tempo);
+  final Custo custo;
+  final double tempo;
+}
 
 class Custo {
   const Custo({this.comida = 0, this.madeira = 0, this.ouro = 0});
@@ -157,7 +203,37 @@ const Map<TipoPredio, DadosPredio> dadosDoPredio = {
     alcance: 5.5,
     recarga: 1.5,
   ),
+  TipoPredio.viveiro: DadosPredio(tamanho: 2, vida: 120, custo: Custo(comida: 40, madeira: 20), tempo: 8),
+  TipoPredio.mina: DadosPredio(tamanho: 1, vida: 220, custo: Custo(madeira: 80), tempo: 12),
+  TipoPredio.mercado: DadosPredio(tamanho: 2, vida: 350, custo: Custo(madeira: 120), tempo: 18),
+  TipoPredio.muro: DadosPredio(tamanho: 1, vida: 260, custo: Custo(madeira: 6), tempo: 3),
+  TipoPredio.ferraria: DadosPredio(tamanho: 2, vida: 350, custo: Custo(madeira: 110), tempo: 16),
+  TipoPredio.madeireira: DadosPredio(tamanho: 2, vida: 200, custo: Custo(madeira: 60), tempo: 10),
 };
+
+/// Onde cada recurso pode ser entregue além do Centro da Vila (a mina também recebe o ouro dos aldeões).
+const Map<TipoPredio, Recurso> depositoDe = {TipoPredio.madeireira: Recurso.madeira, TipoPredio.mina: Recurso.ouro};
+
+/// Prédios em que um aldeão trabalha sem fim (fazenda dá comida, viveiro dá madeira).
+const Map<TipoPredio, Recurso> producaoDoPredio = {
+  TipoPredio.fazenda: Recurso.comida,
+  TipoPredio.viveiro: Recurso.madeira,
+};
+
+/// Ouro por segundo que a mina tira do veio encostado e que o mercado rende com o comércio.
+const ouroDaMina = 0.45, ouroDoMercado = 0.12;
+
+/// Mercado: quanto ouro valem 100 de comida ou madeira no começo, e quanto o preço anda a cada venda ou compra.
+const precoInicial = 100.0, passoDoPreco = 6.0, precoMinimo = 25.0, precoMaximo = 300.0;
+
+/// Quem vende recebe esta parte do preço (a diferença é o lucro do mercador).
+const parteDaVenda = 0.8;
+
+/// Experiência de soldado para cada nível (0 recruta, 1 veterano, 2 elite, 3 herói).
+const experienciaDoNivel = [0.0, 4.0, 10.0, 20.0];
+
+/// Cada nível dá +15% de ataque e de vida.
+const bonusPorNivel = 0.15;
 
 /// O que cada prédio treina.
 const Map<TipoPredio, List<TipoUnidade>> treinaEm = {
@@ -167,7 +243,7 @@ const Map<TipoPredio, List<TipoUnidade>> treinaEm = {
 
 /// Coleta por segundo de um aldeão.
 double taxaDeColeta(Recurso r, {bool fazenda = false}) => fazenda
-    ? 0.9
+    ? (r == Recurso.madeira ? 0.6 : 0.9)
     : switch (r) {
         Recurso.comida => 0.9,
         Recurso.madeira => 0.75,

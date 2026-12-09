@@ -125,7 +125,15 @@ class _Pintor extends CustomPainter {
 
     // Fazendas e marcas no chão primeiro (ficam por baixo de tudo).
     for (final p in m.predios.values.where((p) => p.tipo == TipoPredio.fazenda)) {
-      pintarPredio(canvas, d.retangulo(p.x, p.y, p.tamanho), p.tipo, p.lado, c.era, obra: p.obra);
+      pintarPredio(
+        canvas,
+        d.retangulo(p.x, p.y, p.tamanho),
+        p.tipo,
+        p.lado,
+        c.era,
+        obra: p.obra,
+        melhorado: _melhorado(m, p),
+      );
       if (p.id == c.predioSelecionado) _anelPredio(canvas, d.retangulo(p.x, p.y, p.tamanho), t);
     }
     final sug = c.sugestao;
@@ -180,7 +188,7 @@ class _Pintor extends CustomPainter {
         p.y + p.tamanho - 0.05,
         () {
           final r = d.retangulo(p.x, p.y, p.tamanho);
-          pintarPredio(canvas, r, p.tipo, p.lado, c.era, obra: p.obra);
+          pintarPredio(canvas, r, p.tipo, p.lado, c.era, obra: p.obra, melhorado: _melhorado(m, p));
           if (p.id == c.predioSelecionado) _anelPredio(canvas, r, t);
         },
       ));
@@ -203,11 +211,11 @@ class _Pintor extends CustomPainter {
           p.obra,
           Cores.ouro,
         );
-      } else if (p.vida < p.dados.vida) {
+      } else if (p.vida < p.vidaMaxima - 0.5) {
         _barra(
           canvas,
           Rect.fromLTWH(r.left + t * 0.15, r.top - t * 0.05, r.width - t * 0.3, max(4, t * 0.16)),
-          p.vida / p.dados.vida,
+          p.vida / p.vidaMaxima,
           p.lado.cor,
         );
       }
@@ -221,14 +229,25 @@ class _Pintor extends CustomPainter {
       }
     }
     for (final u in m.unidades.values) {
-      if (u.vida >= u.dados.vida) continue;
       final p = d.tela(u.x, u.y);
-      _barra(
-        canvas,
-        Rect.fromCenter(center: p.translate(0, -t * 0.78), width: t * 0.8, height: max(3, t * 0.12)),
-        u.vida / u.dados.vida,
-        u.lado.cor,
-      );
+      final ferido = u.vida < u.vidaMaxima - 0.05;
+      if (ferido) {
+        _barra(
+          canvas,
+          Rect.fromCenter(center: p.translate(0, -t * 0.78), width: t * 0.8, height: max(3, t * 0.12)),
+          u.vida / u.vidaMaxima,
+          u.lado.cor,
+        );
+      }
+      // Estrelas do posto (Veterano, Elite, Herói) por cima da cabeça.
+      final n = u.nivel;
+      if (n > 0 && u.soldado) {
+        final raio = max(3.0, t * 0.13);
+        final y = p.dy - t * (ferido ? 0.98 : 0.82);
+        for (var i = 0; i < n; i++) {
+          _estrela(canvas, Offset(p.dx + (i - (n - 1) / 2) * raio * 2.1, y), raio, n >= 3);
+        }
+      }
     }
 
     // Flechas e pedras.
@@ -786,4 +805,30 @@ class _PintorPequeno extends CustomPainter {
 
   @override
   bool shouldRepaint(_PintorPequeno velho) => true;
+}
+
+/// Muro de pedra e torre forte aparecem desenhados diferente depois da tecnologia.
+bool _melhorado(Mundo m, Predio p) => switch (p.tipo) {
+  TipoPredio.muro => m.tem(p.lado, Tecnologia.muros),
+  TipoPredio.torre => m.tem(p.lado, Tecnologia.torres),
+  _ => false,
+};
+
+void _estrela(Canvas canvas, Offset c, double r, bool heroi) {
+  final path = Path();
+  for (var i = 0; i < 10; i++) {
+    final a = -pi / 2 + i * pi / 5;
+    final rr = i.isEven ? r : r * 0.45;
+    final pt = c + Offset(cos(a), sin(a)) * rr;
+    i == 0 ? path.moveTo(pt.dx, pt.dy) : path.lineTo(pt.dx, pt.dy);
+  }
+  path.close();
+  canvas.drawPath(path, Paint()..color = heroi ? const Color(0xFFFF7AD9) : const Color(0xFFFFC233));
+  canvas.drawPath(
+    path,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = max(0.8, r * 0.25)
+      ..color = const Color(0xFF3A2414),
+  );
 }

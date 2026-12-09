@@ -612,4 +612,156 @@ class TextosEs extends Textos {
 
   @override
   String get salvaSozinha => 'La partida se guarda sola: puedes salir y seguir después.';
+
+  @override
+  String get viveiro => 'Vivero';
+
+  @override
+  String get mina => 'Mina de oro';
+
+  @override
+  String get mercado => 'Mercado';
+
+  @override
+  String get muro => 'Muralla';
+
+  @override
+  String get ferraria => 'Forja';
+
+  @override
+  String get madeireira => 'Aserradero';
+
+  @override
+  String get descViveiro => 'Plantación de árboles: un aldeano saca madera y nunca se acaba.';
+
+  @override
+  String get descMina => 'Constrúyela sobre el oro: saca oro sola y guarda el oro de los aldeanos.';
+
+  @override
+  String get descMercado => 'Cambia lo que sobra por oro y compra lo que falta.';
+
+  @override
+  String get descMuro => 'Frena al enemigo. Tus aldeanos y soldados pasan por la puerta.';
+
+  @override
+  String get descFerraria => 'Investiga tecnologías: armas, armaduras, torres, murallas y herramientas.';
+
+  @override
+  String get descMadeireira => 'Constrúyelo cerca del bosque: los leñadores dejan la madera aquí y caminan menos.';
+
+  @override
+  String get tecArmas => 'Armas';
+
+  @override
+  String get tecArmaduras => 'Armaduras';
+
+  @override
+  String get tecTorres => 'Torres fuertes';
+
+  @override
+  String get tecMuros => 'Murallas de piedra';
+
+  @override
+  String get tecFerramentas => 'Herramientas';
+
+  @override
+  String get descTecArmas => 'Los soldados golpean un 20% más fuerte.';
+
+  @override
+  String get descTecArmaduras => 'Los soldados aguantan un 20% más.';
+
+  @override
+  String get descTecTorres => 'Torres y Centro disparan más fuerte, más lejos y aguantan más.';
+
+  @override
+  String get descTecMuros => 'Las murallas se vuelven de piedra: el doble de vida.';
+
+  @override
+  String get descTecFerramentas => 'Los aldeanos recogen un 20% más rápido.';
+
+  @override
+  String get pesquisada => 'Lista';
+
+  @override
+  String get rankRecruta => 'Recluta';
+
+  @override
+  String get rankVeterano => 'Veterano';
+
+  @override
+  String get rankElite => 'Élite';
+
+  @override
+  String get rankHeroi => 'Héroe';
+
+  @override
+  String get descRank => 'Cuanto más pelea, más fuerte y listo se vuelve.';
+
+  @override
+  String get vender => 'Vender 100';
+
+  @override
+  String get comprar => 'Comprar 100';
+
+  @override
+  String get cMadeireira => '¡El bosque está lejos! Construye un Aserradero cerca de los árboles.';
+
+  @override
+  String get cViveiro => '¡Se acabaron los árboles cerca! Construye un Vivero y manda un aldeano.';
+
+  @override
+  String get cVender => '¡Te sobra mucho! Vende en el Mercado para ganar oro.';
+
+  @override
+  String get cFerraria => 'Construye una Forja para mejorar tus tropas.';
+
+  @override
+  String get cPesquisar => '¡Ejército listo! Investiga una tecnología en la Forja.';
+
+  @override
+  String get novMadeireiraTitulo => 'Aserradero';
+
+  @override
+  String get novMadeireiraTexto =>
+      'Construye el Aserradero cerca del bosque: los leñadores dejan la madera allí y trabajan mucho más rápido.';
+
+  @override
+  String get novMuroTitulo => 'Murallas y veteranos';
+
+  @override
+  String get novMuroTexto =>
+      'Ahora hay Murallas para frenar al enemigo. Y tus tropas ganan estrellas peleando: Veterano, Élite y Héroe son más fuertes y listos.';
+
+  @override
+  String get novMercadoTitulo => 'Mercado';
+
+  @override
+  String get novMercadoTexto =>
+      'En el Mercado vendes lo que sobra y compras lo que falta. Cuanto más vendes, más baja el precio: vende un poco de cada cosa.';
+
+  @override
+  String get novFerrariaTitulo => 'Forja';
+
+  @override
+  String get novFerrariaTexto =>
+      'En la Forja investigas tecnologías: armas y armaduras para los soldados, torres y murallas más fuertes, herramientas para los aldeanos.';
+
+  @override
+  String get novMinaTitulo => 'Mina de oro';
+
+  @override
+  String get novMinaTexto =>
+      'Construye la Mina sobre una roca de oro, incluso lejos del pueblo: saca oro sola. ¡Cuidado, el enemigo puede tomarla!';
+
+  @override
+  String get novViveiroTitulo => 'Vivero';
+
+  @override
+  String get novViveiroTexto =>
+      '¡Los árboles se acaban! El Vivero es una plantación de árboles: manda un aldeano y sacará madera para siempre, como en una granja.';
+
+  @override
+  String pesquisando(int p) {
+    return 'Investigando… $p%';
+  }
 }

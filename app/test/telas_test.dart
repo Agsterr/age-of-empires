@@ -395,6 +395,26 @@ void main() {
       await capturar(tester, '70-formacao-cunha');
     });
 
+    testWidgets('conquistar um reino', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      const modo = ModoLivre(vizinhos: 1, guerra: true, era: Era.medieval, semente: 4);
+      final f = modo.fase;
+      final j = jogoDeExemplo(f, segundos: 200);
+      final m = j.mundo;
+      final c = m.centroDe(Lado.vermelho)!..vida = 1;
+      for (var i = 0; i < 4; i++) {
+        m.porUnidade(Lado.jogador, TipoUnidade.cavaleiro, c.cx - 1.5 + i, c.cy + 2.6);
+      }
+      final estado = await abrirPartida(tester, s, f, j, '', ms: 300);
+      estado.olharPara(c.cx, c.cy + 2);
+      m.mandar(m.soldadosDe(Lado.jogador).map((u) => u.id).toList(), c.id);
+      estado.avancar(2);
+      await esperar(tester, 500);
+      expect(c.lado, Lado.jogador);
+      await capturar(tester, '71-conquista');
+    });
+
     testWidgets('partida: exército atacando', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);

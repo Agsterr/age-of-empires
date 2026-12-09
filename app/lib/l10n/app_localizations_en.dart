@@ -976,15 +976,7 @@ class TextosEn extends Textos {
   }
 
   @override
-  String saqueAldeoes(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '$n villagers of the defeated kingdom now work',
-      one: '1 villager of the defeated kingdom now works',
-    );
-    return 'Loot! $_temp0 for you.';
-  }
+  String get conquista => 'Kingdom conquered! The village and everyone living there are now yours.';
 
   @override
   String get quartelGeneral => 'Headquarters';

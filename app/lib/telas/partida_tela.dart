@@ -207,7 +207,10 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     for (final sq in m.saques) {
       if (sq.tempo <= _saqueVisto) continue;
       _saqueVisto = sq.tempo;
-      if (sq.aldeoes > 0 && mounted) _aviso(context.t.saqueAldeoes(sq.aldeoes));
+      if (sq.conquista != null && mounted) {
+        _aviso(context.t.conquista);
+        _vibrar();
+      }
     }
     if (passo != null) _conferirTutorial();
     if (m.fim != Fim.emAndamento) {

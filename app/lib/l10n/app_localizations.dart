@@ -1881,11 +1881,11 @@ abstract class Textos {
   /// **'{n, plural, =1{1 vizinho em guerra} other{{n} vizinhos em guerra}}'**
   String objLivreGuerra(int n);
 
-  /// No description provided for @saqueAldeoes.
+  /// No description provided for @conquista.
   ///
   /// In pt, this message translates to:
-  /// **'Saque! {n, plural, =1{1 aldeão do reino derrotado agora trabalha} other{{n} aldeões do reino derrotado agora trabalham}} para você.'**
-  String saqueAldeoes(int n);
+  /// **'Reino conquistado! A vila e todos que moravam nela agora são seus.'**
+  String get conquista;
 
   /// No description provided for @quartelGeneral.
   ///

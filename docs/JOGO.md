@@ -70,8 +70,10 @@ por cima). Podem ser postas mais longe do Centro (até 16 casas), uma atrás da 
 frente da vila. Estacas, buraco e fogo somem depois de disparar; a areia fica.
 
 **Saque:** derrubar um prédio inimigo dá 40% do custo dele; matar um aldeão inimigo dá a carga que ele levava;
-derrubar o último Centro de um reino toma metade do estoque dele e os aldeões que sobraram passam a trabalhar para
-você (até o limite de população).
+derrubar o último Centro de um reino **conquista o reino** (`Mundo._conquistar`): o Centro fica de pé com 40% da
+vida, agora seu, e todos os prédios, aldeões e soldados que sobraram (até os do QG) passam para o seu lado, mais
+metade do estoque dele. Com dois ou mais Centros, constrói-se perto de qualquer um. Na campanha isso também vence a
+fase de derrubar o Centro.
 
 Construir: **Construir → prédio → toque no mapa** (ou "Pôr no lugar que brilha"). Só perto do seu Centro (9 casas),
 nunca em cima de árvore, mina ou outro prédio. Os aldeões escolhidos (ou o mais perto) vão erguer o prédio.

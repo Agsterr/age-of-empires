@@ -298,7 +298,7 @@
   "precisaDe": "Necesita {nome}",
   "objLivrePaz": "{n, plural, =1{1 vecino en paz} other{{n} vecinos en paz}}",
   "objLivreGuerra": "{n, plural, =1{1 vecino en guerra} other{{n} vecinos en guerra}}",
-  "saqueAldeoes": "¡Saqueo! {n, plural, =1{1 aldeano del reino derrotado ahora trabaja} other{{n} aldeanos del reino derrotado ahora trabajan}} para ti.",
+  "conquista": "¡Reino conquistado! La aldea y todos los que vivían en ella ahora son tuyos.",
   "quartelGeneral": "Cuartel General",
   "descQuartelGeneral": "Guarda el ejército escondido: la ciudad queda ordenada y el enemigo no ve cuántos tienes.",
   "qgVazio": "Los soldados nuevos y los quietos en la ciudad entran solos.",

@@ -971,15 +971,7 @@ class TextosPt extends Textos {
   }
 
   @override
-  String saqueAldeoes(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '$n aldeões do reino derrotado agora trabalham',
-      one: '1 aldeão do reino derrotado agora trabalha',
-    );
-    return 'Saque! $_temp0 para você.';
-  }
+  String get conquista => 'Reino conquistado! A vila e todos que moravam nela agora são seus.';
 
   @override
   String get quartelGeneral => 'Quartel General';

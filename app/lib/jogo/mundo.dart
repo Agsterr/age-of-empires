@@ -24,7 +24,9 @@ class Predio {
       vida = pronto ? dadosDoPredio[tipo]!.vida : dadosDoPredio[tipo]!.vida * 0.1;
 
   final int id;
-  final Lado lado;
+
+  /// Muda quando o reino é conquistado.
+  Lado lado;
   final TipoPredio tipo;
   final int x, y;
   double vida;
@@ -80,7 +82,9 @@ class Unidade {
   Unidade(this.id, this.lado, this.tipo, this.x, this.y) : vida = dadosDaUnidade[tipo]!.vida, guardaX = x, guardaY = y;
 
   final int id;
-  final Lado lado;
+
+  /// Muda quando o reino é conquistado.
+  Lado lado;
   final TipoUnidade tipo;
   double x, y;
   double vida;
@@ -164,13 +168,16 @@ class Disparo {
 
 /// Recursos tomados do inimigo (aparecem subindo no mapa por um instante).
 class Saque {
-  Saque(this.x, this.y, this.ganho, this.tempo, {this.aldeoes = 0});
+  Saque(this.x, this.y, this.ganho, this.tempo, {this.aldeoes = 0, this.conquista});
   final double x, y;
   final Map<Recurso, int> ganho;
   final double tempo;
 
   /// Aldeões do reino derrotado que passaram a trabalhar para você.
   final int aldeoes;
+
+  /// Reino conquistado (a vila inteira passou para o jogador).
+  final Lado? conquista;
 }
 
 class Projetil {
@@ -832,6 +839,15 @@ class Mundo {
     return null;
   }
 
+  /// Centro da Vila do lado mais perto de (x, y).
+  Predio? centroPerto(Lado l, double x, double y) {
+    Predio? melhor;
+    for (final p in prediosDe(l)) {
+      if (p.tipo == TipoPredio.centro && (melhor == null || p.distancia(x, y) < melhor.distancia(x, y))) melhor = p;
+    }
+    return melhor;
+  }
+
   double recurso(Lado l, Recurso r) => estoque[l]![r]!;
 
   int populacao(Lado l) =>
@@ -914,11 +930,12 @@ class Mundo {
 
   bool podeConstruirEm(Lado l, TipoPredio tipo, int x, int y) {
     if (!lugarLivre(tipo, x, y)) return false;
-    final c = centroDe(l);
+    final t = dadosDoPredio[tipo]!.tamanho;
+    // Com reinos conquistados há mais de um Centro: vale o mais perto.
+    final c = centroPerto(l, x + t / 2, y + t / 2);
     if (c == null) return false;
     // Mina: em qualquer lugar do mapa, encostada num veio de ouro e longe de outra mina (de qualquer reino).
     if (tipo == TipoPredio.mina) return veioDeOuro(x, y) != null && !_minaPerto(x, y);
-    final t = dadosDoPredio[tipo]!.tamanho;
     if (obraLivre && l == Lado.jogador) {
       final perto = predios.values.any(
         (p) => p.lado != l && p.tipo == TipoPredio.centro && p.distancia(x + t / 2, y + t / 2) < distanciaDoInimigo,
@@ -2064,6 +2081,7 @@ class Mundo {
     p.vida -= dano;
     if (p.vida > 0) return;
     if (quem != null) _ganharXp(quem, 2);
+    if (de == Lado.jogador && _ultimoCentro(p)) return _conquistar(p);
     if (guardaEm(p)) soltar(p);
     predios.remove(p.id);
     if (p.tipo == TipoPredio.muro) _muroEm.remove(p.y * largura + p.x);
@@ -2159,35 +2177,69 @@ class Mundo {
 
   /// Saque: prédio inimigo derrubado dá parte do que custou. O Centro da Vila entrega metade do estoque do reino,
   /// e os aldeões dele que sobraram passam a trabalhar para você (se couber na população).
+  bool _ultimoCentro(Predio p) =>
+      p.tipo == TipoPredio.centro &&
+      p.lado != Lado.jogador &&
+      !predios.values.any((o) => o != p && o.lado == p.lado && o.tipo == TipoPredio.centro);
+
+  /// Vida com que o Centro conquistado fica (parte da vida cheia).
+  static const vidaDaConquista = 0.4;
+
+  /// O jogador derrubou o último Centro de um reino: a vila inteira passa a ser dele (prédios, aldeões e o exército
+  /// que sobrou se rende), mais metade do que o reino tinha guardado.
+  void _conquistar(Predio centro) {
+    final l = centro.lado;
+    final ganho = <Recurso, int>{};
+    for (final r in Recurso.values) {
+      final metade = recurso(l, r) ~/ 2;
+      estoque[l]![r] = recurso(l, r) - metade;
+      ganho[r] = metade;
+    }
+    for (final p in prediosDe(l).toList()) {
+      for (final t in p.fila) {
+        pagar(Lado.jogador, dadosDaUnidade[t]!.custo, sinal: 1);
+      }
+      p
+        ..fila.clear()
+        ..lado = Lado.jogador;
+    }
+    centro.vida = centro.dados.vida * vidaDaConquista;
+    var aldeoes = 0;
+    for (final u in [...unidadesDe(l), ...guarnicao.values.where((u) => u.lado == l)]) {
+      if (u.aldeao) aldeoes++;
+      u
+        ..lado = Lado.jogador
+        ..tarefa = Tarefa.parado
+        ..alvo = null
+        ..retomar = null
+        ..entrar = null
+        ..foco = null
+        ..ritmo = 0
+        ..caminho = []
+        ..guardaX = u.x
+        ..guardaY = u.y;
+    }
+    emPaz.remove(l);
+    baixasInimigo++;
+    _saquear(centro.cx, centro.cy, ganho, aldeoes: aldeoes, conquista: l);
+    _refazerTodosOsCaminhos();
+  }
+
   void _saquearPredio(Predio p) {
     final ganho = <Recurso, int>{
       for (final r in Recurso.values) r: (p.dados.custo.de(r) * parteDoSaque * (p.pronto ? 1 : p.obra)).floor(),
     };
-    var convertidos = 0;
-    if (p.tipo == TipoPredio.centro && !prediosDe(p.lado).any((o) => o.tipo == TipoPredio.centro)) {
-      for (final r in Recurso.values) {
-        final metade = recurso(p.lado, r) ~/ 2;
-        estoque[p.lado]![r] = recurso(p.lado, r) - metade;
-        ganho[r] = ganho[r]! + metade;
-      }
-      for (final a in aldeoesDe(p.lado).toList()) {
-        if (populacao(Lado.jogador) >= limitePopulacao(Lado.jogador)) break;
-        unidades.remove(a.id);
-        porUnidade(Lado.jogador, TipoUnidade.aldeao, a.x, a.y).vida = a.vida;
-        convertidos++;
-      }
-    }
-    _saquear(p.cx, p.cy, ganho, aldeoes: convertidos);
+    _saquear(p.cx, p.cy, ganho);
   }
 
-  void _saquear(double x, double y, Map<Recurso, int> ganho, {int aldeoes = 0}) {
+  void _saquear(double x, double y, Map<Recurso, int> ganho, {int aldeoes = 0, Lado? conquista}) {
     ganho.removeWhere((_, q) => q <= 0);
-    if (ganho.isEmpty && aldeoes == 0) return;
+    if (ganho.isEmpty && aldeoes == 0 && conquista == null) return;
     ganho.forEach((r, q) {
       estoque[Lado.jogador]![r] = recurso(Lado.jogador, r) + q;
       saqueado[r] = saqueado[r]! + q;
     });
-    saques.add(Saque(x, y, ganho, tempo, aldeoes: aldeoes));
+    saques.add(Saque(x, y, ganho, tempo, aldeoes: aldeoes, conquista: conquista));
   }
 
   /// Inimigo mais perto num raio: unidades primeiro (soldados antes de aldeões quando perto), depois prédios.

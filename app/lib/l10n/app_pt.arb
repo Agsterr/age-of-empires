@@ -422,14 +422,7 @@
       }
     }
   },
-  "saqueAldeoes": "Saque! {n, plural, =1{1 aldeão do reino derrotado agora trabalha} other{{n} aldeões do reino derrotado agora trabalham}} para você.",
-  "@saqueAldeoes": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
+  "conquista": "Reino conquistado! A vila e todos que moravam nela agora são seus.",
   "quartelGeneral": "Quartel General",
   "descQuartelGeneral": "Guarda o exército escondido: a cidade fica arrumada e o inimigo não vê quantos você tem.",
   "qgVazio": "Soldados novos e parados na cidade entram sozinhos.",

@@ -622,24 +622,43 @@ void main() {
       expect(m.recurso(Lado.jogador, Recurso.ouro), ouro + 9);
     });
 
-    test('derrubar o Centro leva metade do estoque e os aldeões passam para o seu lado', () {
+    test('derrubar o último Centro conquista o reino: a vila, os aldeões e o exército passam para você', () {
       final m = mundoSimples(objetivo: Objetivo.livre);
       m.porPredio(Lado.jogador, TipoPredio.casa, 3, 12);
       m.estoque[Lado.vermelho]![Recurso.comida] = 400;
       final aldeoes = [for (var i = 0; i < 3; i++) m.porUnidade(Lado.vermelho, TipoUnidade.aldeao, 2.5 + i, 4.5)];
+      final casa = m.porPredio(Lado.vermelho, TipoPredio.casa, 14, 2);
+      final arqueiro = m.porUnidade(Lado.vermelho, TipoUnidade.arqueiro, 17.5, 4.5);
       final comida = m.recurso(Lado.jogador, Recurso.comida);
       final centro = m.centroDe(Lado.vermelho)!;
       m.predios.remove(centro.id);
-      m.porPredio(Lado.vermelho, TipoPredio.centro, centro.x, centro.y).vida = 1;
+      final alvo = m.porPredio(Lado.vermelho, TipoPredio.centro, centro.x, centro.y)..vida = 1;
       final g = m.porUnidade(Lado.jogador, TipoUnidade.catapulta, centro.cx, centro.cy + 4);
-      m.mandar([g.id], m.centroDe(Lado.vermelho)!.id);
+      m.mandar([g.id], alvo.id);
       rodar(m, 10);
       expect(m.centroDe(Lado.vermelho), isNull);
+      expect(alvo.lado, Lado.jogador, reason: 'o Centro fica de pé, agora seu');
+      expect(m.predios[alvo.id]!.vida, greaterThan(0));
+      expect(casa.lado, Lado.jogador);
       expect(m.recurso(Lado.jogador, Recurso.comida), greaterThanOrEqualTo(comida + 200));
       expect(m.recurso(Lado.vermelho, Recurso.comida), lessThanOrEqualTo(200));
-      expect(aldeoes.every((a) => !m.unidades.containsKey(a.id)), isTrue);
-      expect(m.aldeoesDe(Lado.jogador).length, 3);
+      expect(aldeoes.every((a) => m.unidades[a.id]?.lado == Lado.jogador), isTrue);
+      expect(m.unidades[arqueiro.id]?.lado, Lado.jogador);
       expect(m.fim, Fim.emAndamento, reason: 'modo livre não acaba');
+      // Com dois Centros, pode construir perto de qualquer um.
+      expect(m.podeConstruirEm(Lado.jogador, TipoPredio.casa, alvo.x + 4, alvo.y + 1), isTrue);
+      final copia = mundoSimples(objetivo: Objetivo.livre)
+        ..restaurar(jsonDecode(jsonEncode(m.salvar())) as Map<String, Object?>);
+      expect(copia.predios[casa.id]!.lado, Lado.jogador);
+    });
+
+    test('na campanha, conquistar o Centro inimigo também vence a fase', () {
+      final m = mundoSimples();
+      final c = m.centroDe(Lado.vermelho)!..vida = 1;
+      final g = m.porUnidade(Lado.jogador, TipoUnidade.catapulta, c.cx, c.cy + 4);
+      m.mandar([g.id], c.id);
+      rodar(m, 10);
+      expect(m.fim, Fim.vitoria);
     });
   });
 

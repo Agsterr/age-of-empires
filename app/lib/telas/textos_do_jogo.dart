@@ -64,6 +64,7 @@ String nomeDoPredio(Textos t, TipoPredio p) => switch (p) {
   TipoPredio.buraco => t.buraco,
   TipoPredio.fogo => t.fogoArmadilha,
   TipoPredio.areia => t.areia,
+  TipoPredio.quartelGeneral => t.quartelGeneral,
 };
 
 String descricaoDoPredio(Textos t, TipoPredio p) => switch (p) {
@@ -84,6 +85,7 @@ String descricaoDoPredio(Textos t, TipoPredio p) => switch (p) {
   TipoPredio.buraco => t.descBuraco,
   TipoPredio.fogo => t.descFogo,
   TipoPredio.areia => t.descAreia,
+  TipoPredio.quartelGeneral => t.descQuartelGeneral,
 };
 
 String nomeDaTecnologia(Textos t, Tecnologia x) => switch (x) {

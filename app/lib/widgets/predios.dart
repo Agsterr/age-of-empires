@@ -219,6 +219,8 @@ void pintarPredio(
       _centroPesquisa(canvas, area, dono, era);
     case TipoPredio.centroBatalha:
       _centroBatalha(canvas, area, dono);
+    case TipoPredio.quartelGeneral:
+      _quartelGeneral(canvas, area, dono, era);
     case TipoPredio.armadilha || TipoPredio.buraco || TipoPredio.fogo || TipoPredio.areia:
       break;
   }
@@ -699,6 +701,99 @@ void _centroBatalha(Canvas canvas, Rect area, Lado dono) {
     bandeira.topRight.translate(-t * 0.06, t * 0.04),
     espada,
   );
+}
+
+/// Quartel General: fortaleza de pedra baixa com portão grande, ameias, escudo com espadas e bandeira.
+void _quartelGeneral(Canvas canvas, Rect area, Lado dono, Era era) {
+  final t = area.width;
+  _contorno.strokeWidth = max(1, t * 0.025);
+  final pedra = Paint()..color = const Color(0xFF8E97A8);
+  final escura = Paint()..color = const Color(0xFF6B7385);
+  // Sombra no chão.
+  canvas.drawOval(
+    Rect.fromCenter(center: Offset(area.center.dx, area.bottom - t * 0.06), width: t * 0.96, height: t * 0.2),
+    Paint()..color = Colors.black26,
+  );
+  // Corpo.
+  final corpo = RRect.fromRectAndRadius(
+    Rect.fromLTRB(area.left + t * 0.06, area.top + t * 0.36, area.right - t * 0.06, area.bottom - t * 0.06),
+    Radius.circular(t * 0.05),
+  );
+  canvas.drawRRect(corpo, pedra);
+  // Pedras.
+  final linha = Paint()
+    ..color = escura.color
+    ..strokeWidth = max(1, t * 0.015);
+  for (var i = 1; i < 4; i++) {
+    final y = corpo.top + corpo.height * i / 4;
+    canvas.drawLine(Offset(corpo.left, y), Offset(corpo.right, y), linha);
+  }
+  // Ameias.
+  final n = 6;
+  final w = corpo.width / (n * 2 - 1);
+  for (var i = 0; i < n; i++) {
+    final r = Rect.fromLTWH(corpo.left + i * 2 * w, corpo.top - t * 0.09, w, t * 0.1);
+    canvas.drawRect(r, pedra);
+    canvas.drawRect(r, _contorno);
+  }
+  canvas.drawRRect(corpo, _contorno);
+  // Faixa da cor do dono.
+  final faixa = Rect.fromLTWH(corpo.left, corpo.top + t * 0.03, corpo.width, t * 0.07);
+  canvas.drawRect(faixa, Paint()..color = dono.cor);
+  // Portão grande (por onde os soldados entram).
+  final portao = Rect.fromCenter(
+    center: Offset(area.center.dx, corpo.bottom - t * 0.13),
+    width: t * 0.34,
+    height: t * 0.26,
+  );
+  final arco = Path()
+    ..moveTo(portao.left, portao.bottom)
+    ..lineTo(portao.left, portao.top + portao.width / 2)
+    ..arcToPoint(Offset(portao.right, portao.top + portao.width / 2), radius: Radius.circular(portao.width / 2))
+    ..lineTo(portao.right, portao.bottom)
+    ..close();
+  canvas.drawPath(arco, Paint()..color = const Color(0xFF3B2414));
+  final grade = Paint()
+    ..color = const Color(0xFF8B6A44)
+    ..strokeWidth = max(1, t * 0.015);
+  for (var i = 1; i < 4; i++) {
+    final x = portao.left + portao.width * i / 4;
+    canvas.drawLine(Offset(x, portao.top + t * 0.04), Offset(x, portao.bottom), grade);
+  }
+  canvas.drawPath(arco, _contorno);
+  // Escudo com espadas cruzadas em cima do portão.
+  final e = Offset(area.center.dx, portao.top - t * 0.1);
+  final escudo = Path()
+    ..moveTo(e.dx - t * 0.1, e.dy - t * 0.08)
+    ..lineTo(e.dx + t * 0.1, e.dy - t * 0.08)
+    ..lineTo(e.dx + t * 0.1, e.dy + t * 0.02)
+    ..quadraticBezierTo(e.dx + t * 0.08, e.dy + t * 0.1, e.dx, e.dy + t * 0.13)
+    ..quadraticBezierTo(e.dx - t * 0.08, e.dy + t * 0.1, e.dx - t * 0.1, e.dy + t * 0.02)
+    ..close();
+  canvas.drawPath(escudo, Paint()..color = const Color(0xFFFFC83D));
+  canvas.drawPath(escudo, _contorno);
+  final espada = Paint()
+    ..color = Colors.white
+    ..strokeWidth = max(1, t * 0.025)
+    ..strokeCap = StrokeCap.round;
+  canvas.drawLine(e.translate(-t * 0.06, -t * 0.05), e.translate(t * 0.06, t * 0.07), espada);
+  canvas.drawLine(e.translate(t * 0.06, -t * 0.05), e.translate(-t * 0.06, t * 0.07), espada);
+  // Mastro com a bandeira.
+  final m = Offset(corpo.right - t * 0.14, area.top + t * 0.04);
+  canvas.drawLine(
+    m,
+    m.translate(0, t * 0.26),
+    Paint()
+      ..color = const Color(0xFF5A3418)
+      ..strokeWidth = max(1.2, t * 0.035),
+  );
+  final bandeira = Path()
+    ..moveTo(m.dx, m.dy)
+    ..lineTo(m.dx - t * 0.22, m.dy + t * 0.06)
+    ..lineTo(m.dx, m.dy + t * 0.12)
+    ..close();
+  canvas.drawPath(bandeira, Paint()..color = dono.cor);
+  canvas.drawPath(bandeira, _contorno);
 }
 
 /// Armadilhas no chão: estacas, buraco coberto de folhas, barril de fogo e areia movediça.

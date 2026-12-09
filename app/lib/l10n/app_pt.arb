@@ -425,5 +425,23 @@
         "type": "int"
       }
     }
+  },
+  "quartelGeneral": "Quartel General",
+  "descQuartelGeneral": "Guarda o exército escondido: a cidade fica arrumada e o inimigo não vê quantos você tem.",
+  "qgVazio": "Soldados novos e parados na cidade entram sozinhos.",
+  "qgSoltar": "Soltar",
+  "qgGuardar": "Guardar",
+  "novQgTitulo": "Quartel General",
+  "novQgTexto": "Construa o Quartel General: os soldados entram nele e somem do mapa. A vila fica arrumada, o inimigo não sabe a sua força e, se ele chegar perto, todos saem para lutar.",
+  "qgGuardados": "{n} de {max} guardados",
+  "@qgGuardados": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
   }
 }

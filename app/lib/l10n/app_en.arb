@@ -294,5 +294,13 @@
   "precisaDe": "Needs {nome}",
   "objLivrePaz": "{n, plural, =1{1 neighbor at peace} other{{n} neighbors at peace}}",
   "objLivreGuerra": "{n, plural, =1{1 neighbor at war} other{{n} neighbors at war}}",
-  "saqueAldeoes": "Loot! {n, plural, =1{1 villager of the defeated kingdom now works} other{{n} villagers of the defeated kingdom now work}} for you."
+  "saqueAldeoes": "Loot! {n, plural, =1{1 villager of the defeated kingdom now works} other{{n} villagers of the defeated kingdom now work}} for you.",
+  "quartelGeneral": "Headquarters",
+  "descQuartelGeneral": "Keeps your army hidden: the town stays tidy and the enemy can't see how many you have.",
+  "qgVazio": "New soldiers and idle ones in town go in by themselves.",
+  "qgSoltar": "Release",
+  "qgGuardar": "Store",
+  "novQgTitulo": "Headquarters",
+  "novQgTexto": "Build the Headquarters: soldiers go inside and vanish from the map. The town stays tidy, the enemy can't tell your strength and, if it comes close, everyone rushes out to fight.",
+  "qgGuardados": "{n} of {max} inside"
 }

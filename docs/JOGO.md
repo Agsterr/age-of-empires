@@ -31,6 +31,7 @@ Regras em `app/lib/jogo/` (Dart puro): `regras.dart` (números), `mundo.dart` (s
 | Forja (fase 9) | 110 madeira | 16 s | Pesquisa tecnologias (uma por vez em cada forja) |
 | Mina de ouro (fase 12) | 80 madeira | 12 s | Encostada num veio de ouro, **em qualquer lugar do mapa**: tira 0,45 ouro/s sozinha e guarda o ouro dos aldeões |
 | Viveiro (fase 13) | 40 comida + 20 madeira | 8 s | Plantação de árvores: madeira sem fim com 1 aldeão (como a fazenda) |
+| Quartel General (fase 7) | 160 madeira + 80 ouro | 22 s | Guarda até 30 soldados escondidos (veja abaixo) |
 | Centro de pesquisa (fase 15) | 150 madeira + 50 ouro | 20 s | Pesquisa as tecnologias da economia |
 | Centro de batalha (fase 16) | 150 madeira + 80 ouro | 22 s | Pesquisa as tecnologias do exército |
 | Estacas (fase 17) | 30 madeira | 3 s | Armadilha: 45 de dano em quem pisa, depois some |
@@ -117,6 +118,16 @@ com mercado e muita comida/madeira mas pouco ouro, **vender**; com 8+ soldados e
 (armas, armaduras, ferramentas, e torres/muros se você tiver). Os reinos inimigos das fases não usam mercado, forja nem
 mina (o equilíbrio das fases continua o mesmo); no modo livre eles constroem madeireira e mina.
 
+## Quartel General e exército escondido
+- **Quartel General (QG, fase 7):** soldado novo vai direto para dentro dele, e soldado parado na cidade (até 12 casas
+  do Centro) sem inimigo perto volta sozinho depois de 5 s. Guardados somem do mapa (a cidade fica arrumada), não
+  levam dano e o inimigo não os vê; contam na população. Saem sozinhos quando um inimigo chega a 8 casas do QG (ou a 6
+  do Centro), com **Atacar!**, ao tocar num inimigo, com **Soltar** no painel e se o QG cair. **Guardar** no painel
+  recolhe o exército. Só o jogador usa (os reinos inimigos não constroem QG).
+- **Exército inimigo escondido:** soldado inimigo parado na vila dele (até 12 casas do Centro) não aparece no mapa
+  nem no mapinha; aparece quando sai para atacar ou defender, ou quando um dos seus chega a 7 casas
+  (`Mundo.escondido`, só o desenho: a briga é a mesma). O Leo continua sabendo o tamanho do exército inimigo.
+
 ## Modo livre (`ModoLivre` em `fases.dart`, tela `livre_tela.dart`)
 Botão **MODO LIVRE** na tela inicial. Sem vitória nem relógio: viver no reino. O jogador escolhe 0 a 3 reinos
 vizinhos, **em paz** ou **em guerra**, e a era (só as já liberadas nas fases). Mapa grande, tudo liberado, poderes
@@ -170,7 +181,7 @@ das pontes nem logo na saída delas.
 **Eras:** Pedra (1–10), Bronze (11–20), Idade Média (21–30), Imperial (31–40), **Era do Ouro** (41–50, outono, rio em
 fases alternadas, até 3 reinos na fase 48) e **Era Lendária** (51–60, terra mágica roxa, rio em quase todas, 3 reinos
 a partir da 56). Nas duas últimas as ondas param de crescer como antes (o rio já atrasa a defesa).
-Libera: fazenda na fase 2, torre na 3, madeireira na 4, arqueiro na 6, muro (e veteranos) na 7, mercado na 8,
+Libera: fazenda na fase 2, torre na 3, madeireira na 4, arqueiro na 6, muro, veteranos e Quartel General na 7, mercado na 8,
 forja na 9, cavaleiro na 11, mina de ouro na 12, viveiro na 13, centro de pesquisa na 15, centro de batalha na 16,
 estacas, buraco e fogo na 17, areia movediça na 19, catapulta na 21. Fase 10 de cada era é o chefe
 (inimigo com quartel, guardas e torre).
@@ -183,7 +194,7 @@ estacas, buraco e fogo na 17, areia movediça na 19, catapulta na 21. Fase 10 de
 | 4 | pedra | Derrubar o Centro | n0 | 20×28 | 5:40 | madeireira |
 | 5 | pedra | Juntar 200 ouro + 200 madeira | n1 | 20×28 | 2:40 | poderes |
 | 6 | pedra | Derrubar o Centro | n1 | 20×28 | 5:50 | arqueiro |
-| 7 | pedra | Sobreviver a 3 ondas | — | 20×28 | 5:30 | muro, veteranos |
+| 7 | pedra | Sobreviver a 3 ondas | — | 20×28 | 5:30 | muro, veteranos, Quartel General |
 | 8 | pedra | Derrubar o Centro | n1 | 20×28 | 6:20 | mercado |
 | 9 | pedra | Sobreviver a 3 ondas | — | 20×28 | 5:30 | forja |
 | 10 | pedra | Derrubar o Centro | n1 | 20×28 | 9:30 | chefe |

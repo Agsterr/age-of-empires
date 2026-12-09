@@ -300,6 +300,28 @@ void main() {
       await capturar(tester, '55-construir-armadilhas');
     });
 
+    testWidgets('quartel general guardando o exército', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final j = vilaCompleta();
+      final m = j.mundo;
+      final l = m.lugarPara(Lado.jogador, TipoPredio.quartelGeneral)!;
+      final qg = m.porPredio(Lado.jogador, TipoPredio.quartelGeneral, l.x, l.y);
+      for (var i = 0; i < 40; i++) {
+        j.passo(0.1);
+      }
+      m.guardarNoQuartelGeneral(m.soldadosDe(Lado.jogador).map((u) => u.id).toList());
+      for (var i = 0; i < 150; i++) {
+        j.passo(0.1);
+      }
+      expect(m.guardadosEm(qg), isNotEmpty);
+      final estado = await abrirPartida(tester, s, faseNumero(24), j, '60-qg-cidade-arrumada', ms: 300);
+      estado.tocarEm(qg.cx, qg.cy);
+      await esperar(tester, 500);
+      expect(find.byKey(const Key('soltarQG')), findsOneWidget);
+      await capturar(tester, '61-qg-painel');
+    });
+
     testWidgets('partida: exército atacando', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);

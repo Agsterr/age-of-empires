@@ -67,6 +67,9 @@ enum TipoPredio {
 
   /// Areia movediça (2x2, não se desfaz): o inimigo atravessa bem devagar e vai afundando.
   areia,
+
+  /// Quartel General: guarda os soldados escondidos (o inimigo não vê quantos são); saem para atacar ou defender.
+  quartelGeneral,
 }
 
 /// Armadilhas: ficam no chão sem bloquear a passagem e o inimigo não as vê para atacar.
@@ -280,7 +283,20 @@ const Map<TipoPredio, DadosPredio> dadosDoPredio = {
   TipoPredio.fogo: DadosPredio(tamanho: 1, vida: 30, custo: Custo(madeira: 40, ouro: 20), tempo: 3),
   TipoPredio.areia: DadosPredio(tamanho: 2, vida: 30, custo: Custo(madeira: 20, ouro: 40), tempo: 6),
   TipoPredio.madeireira: DadosPredio(tamanho: 2, vida: 200, custo: Custo(madeira: 60), tempo: 10),
+  TipoPredio.quartelGeneral: DadosPredio(tamanho: 2, vida: 900, custo: Custo(madeira: 160, ouro: 80), tempo: 22),
 };
+
+/// Soldado do jogador parado tanto tempo dentro da cidade (até [raioDaCidade] do Centro) volta ao QG.
+const recolherDepoisDe = 5.0, raioDaCidade = 12.0;
+
+/// Soldado inimigo parado na vila dele só aparece quando um dos seus chega a esta distância.
+const distanciaParaVer = 7.0;
+
+/// Quantos soldados cabem num Quartel General.
+const vagasDoQuartelGeneral = 30;
+
+/// Soldados guardados saem para defender quando um inimigo chega a esta distância do QG ou do Centro.
+const alertaDoQuartelGeneral = 8.0;
 
 /// Onde cada recurso pode ser entregue além do Centro da Vila (a mina também recebe o ouro dos aldeões).
 const Map<TipoPredio, Recurso> depositoDe = {TipoPredio.madeireira: Recurso.madeira, TipoPredio.mina: Recurso.ouro};

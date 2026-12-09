@@ -125,7 +125,10 @@ class _Pintor extends CustomPainter {
 
     // Fazendas e marcas no chão primeiro (ficam por baixo de tudo).
     bool noChao(Predio p) => p.tipo == TipoPredio.fazenda || armadilhas.contains(p.tipo);
-    for (final p in m.predios.values.where(noChao)) {
+    final predios = m.predios.values.toList();
+    // Soldado inimigo parado em casa não aparece até um dos seus chegar perto.
+    final unidades = m.unidades.values.where((u) => !m.escondido(u)).toList();
+    for (final p in predios.where(noChao)) {
       pintarPredio(
         canvas,
         d.retangulo(p.x, p.y, p.tamanho),
@@ -184,7 +187,7 @@ class _Pintor extends CustomPainter {
     for (final f in m.fontes.values) {
       coisas.add((f.y + 0.9, () => _fonte(canvas, d, f, agora)));
     }
-    for (final p in m.predios.values.where((p) => !noChao(p))) {
+    for (final p in predios.where((p) => !noChao(p))) {
       coisas.add((
         p.y + p.tamanho - 0.05,
         () {
@@ -194,7 +197,7 @@ class _Pintor extends CustomPainter {
         },
       ));
     }
-    for (final u in m.unidades.values) {
+    for (final u in unidades) {
       coisas.add((u.y + 0.3, () => pintarUnidade(canvas, d.tela(u.x, u.y), t, u, agora)));
     }
     coisas.sort((a, b) => a.$1.compareTo(b.$1));
@@ -203,7 +206,7 @@ class _Pintor extends CustomPainter {
     }
 
     // Barras de vida e da obra/fila por cima.
-    for (final p in m.predios.values) {
+    for (final p in predios) {
       final r = d.retangulo(p.x, p.y, p.tamanho);
       if (!p.pronto) {
         _barra(
@@ -220,6 +223,10 @@ class _Pintor extends CustomPainter {
           p.lado.cor,
         );
       }
+      if (p.tipo == TipoPredio.quartelGeneral && p.lado == Lado.jogador) {
+        final n = m.guardadosEm(p).length;
+        if (n > 0) _placa(canvas, Offset(r.right - t * 0.25, r.top + t * 0.2), t, n);
+      }
       if (p.fila.isNotEmpty && p.lado == Lado.jogador) {
         _barra(
           canvas,
@@ -229,7 +236,7 @@ class _Pintor extends CustomPainter {
         );
       }
     }
-    for (final u in m.unidades.values) {
+    for (final u in unidades) {
       final p = d.tela(u.x, u.y);
       final ferido = u.vida < u.vidaMaxima - 0.05;
       if (ferido) {
@@ -780,6 +787,28 @@ class MapaPequeno extends StatelessWidget {
   }
 }
 
+/// Plaquinha redonda com um número (soldados guardados no QG).
+void _placa(Canvas canvas, Offset c, double t, int n) {
+  final r = max(8.0, t * 0.3);
+  canvas.drawCircle(c, r, Paint()..color = Cores.ouro);
+  canvas.drawCircle(
+    c,
+    r,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = max(1.2, t * 0.05)
+      ..color = const Color(0xFF3B2414),
+  );
+  final tp = TextPainter(
+    text: TextSpan(
+      text: '$n',
+      style: estilo(r * 1.1, cor: const Color(0xFF3B2414)),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
+}
+
 class _PintorPequeno extends CustomPainter {
   _PintorPequeno(this.m, this.era, this.relogio, this.vista) : super(repaint: relogio);
   final Mundo m;
@@ -804,7 +833,7 @@ class _PintorPequeno extends CustomPainter {
     for (final p in m.predios.values) {
       canvas.drawRect(r(p.x, p.y, p.tamanho, p.tamanho), Paint()..color = p.lado.cor);
     }
-    for (final u in m.unidades.values) {
+    for (final u in m.unidades.values.where((u) => !m.escondido(u))) {
       canvas.drawCircle(Offset(u.x * t, u.y * t), max(1.6, t * 0.45), Paint()..color = u.lado.corEscura);
       canvas.drawCircle(Offset(u.x * t, u.y * t), max(1.1, t * 0.32), Paint()..color = u.lado.cor);
     }

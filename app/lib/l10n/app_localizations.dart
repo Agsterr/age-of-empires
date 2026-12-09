@@ -1862,6 +1862,54 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'Saque! {n, plural, =1{1 aldeão do reino derrotado agora trabalha} other{{n} aldeões do reino derrotado agora trabalham}} para você.'**
   String saqueAldeoes(int n);
+
+  /// No description provided for @quartelGeneral.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quartel General'**
+  String get quartelGeneral;
+
+  /// No description provided for @descQuartelGeneral.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guarda o exército escondido: a cidade fica arrumada e o inimigo não vê quantos você tem.'**
+  String get descQuartelGeneral;
+
+  /// No description provided for @qgVazio.
+  ///
+  /// In pt, this message translates to:
+  /// **'Soldados novos e parados na cidade entram sozinhos.'**
+  String get qgVazio;
+
+  /// No description provided for @qgSoltar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Soltar'**
+  String get qgSoltar;
+
+  /// No description provided for @qgGuardar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardar'**
+  String get qgGuardar;
+
+  /// No description provided for @novQgTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quartel General'**
+  String get novQgTitulo;
+
+  /// No description provided for @novQgTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Construa o Quartel General: os soldados entram nele e somem do mapa. A vila fica arrumada, o inimigo não sabe a sua força e, se ele chegar perto, todos saem para lutar.'**
+  String get novQgTexto;
+
+  /// No description provided for @qgGuardados.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n} de {max} guardados'**
+  String qgGuardados(int n, int max);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

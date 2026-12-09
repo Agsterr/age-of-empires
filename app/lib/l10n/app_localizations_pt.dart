@@ -968,4 +968,32 @@ class TextosPt extends Textos {
     );
     return 'Saque! $_temp0 para você.';
   }
+
+  @override
+  String get quartelGeneral => 'Quartel General';
+
+  @override
+  String get descQuartelGeneral =>
+      'Guarda o exército escondido: a cidade fica arrumada e o inimigo não vê quantos você tem.';
+
+  @override
+  String get qgVazio => 'Soldados novos e parados na cidade entram sozinhos.';
+
+  @override
+  String get qgSoltar => 'Soltar';
+
+  @override
+  String get qgGuardar => 'Guardar';
+
+  @override
+  String get novQgTitulo => 'Quartel General';
+
+  @override
+  String get novQgTexto =>
+      'Construa o Quartel General: os soldados entram nele e somem do mapa. A vila fica arrumada, o inimigo não sabe a sua força e, se ele chegar perto, todos saem para lutar.';
+
+  @override
+  String qgGuardados(int n, int max) {
+    return '$n de $max guardados';
+  }
 }

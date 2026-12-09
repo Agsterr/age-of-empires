@@ -30,6 +30,7 @@ enum Novidade {
   centroBatalha,
   armadilhas,
   areia,
+  quartelGeneral,
 }
 
 /// Partida pronta para jogar: o mundo e os cérebros dos inimigos.
@@ -280,7 +281,7 @@ Fase _fase(int n) {
   if (n >= 2) predios.add(TipoPredio.fazenda);
   if (n >= 3) predios.add(TipoPredio.torre);
   if (n >= 4) predios.add(TipoPredio.madeireira);
-  if (n >= 7) predios.add(TipoPredio.muro);
+  if (n >= 7) predios.addAll([TipoPredio.muro, TipoPredio.quartelGeneral]);
   if (n >= 8) predios.add(TipoPredio.mercado);
   if (n >= 9) predios.add(TipoPredio.ferraria);
   if (n >= 12) predios.add(TipoPredio.mina);
@@ -296,7 +297,7 @@ Fase _fase(int n) {
     if (n == 3) ...{Novidade.sobreviver, Novidade.torre},
     if (n == 4) Novidade.madeireira,
     if (n == 6) Novidade.arqueiro,
-    if (n == 7) Novidade.muroEVeteranos,
+    if (n == 7) ...{Novidade.muroEVeteranos, Novidade.quartelGeneral},
     if (n == 8) Novidade.mercado,
     if (n == 9) Novidade.ferraria,
     if (n == 12) Novidade.mina,

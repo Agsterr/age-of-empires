@@ -95,6 +95,12 @@ class Unidade {
   /// Caiu num buraco: não anda nem ataca até este tempo.
   double presoAte = 0;
 
+  /// Quartel General para onde o soldado está indo se guardar.
+  int? entrar;
+
+  /// Tempo parado na cidade (soldado do jogador volta sozinho ao QG).
+  double ocioso = 0;
+
   double recarga = 0;
   List<Point<int>> caminho = [];
   double _refazerCaminho = 0;
@@ -189,6 +195,9 @@ class Mundo {
   final Map<int, Fonte> fontes = {};
   final Map<int, Predio> predios = {};
   final Map<int, Unidade> unidades = {};
+
+  /// Soldados guardados nos Quartéis Generais (fora do mapa: ninguém os vê nem os ataca). [Unidade.entrar] diz em qual.
+  final Map<int, Unidade> guarnicao = {};
   final List<Projetil> projeteis = [];
   final Map<Lado, Map<Recurso, double>> estoque = {
     for (final l in Lado.values) l: {for (final r in Recurso.values) r: 0.0},
@@ -227,6 +236,135 @@ class Mundo {
 
   /// Modo livre: os vizinhos são aliados entre si (nas fases eles também se estranham).
   bool vizinhosAliados = false;
+
+  // ---------- Quartel General ----------
+
+  Iterable<Unidade> guardadosEm(Predio qg) => guarnicao.values.where((u) => u.entrar == qg.id);
+
+  /// QG pronto do lado com vaga (o mais perto de x, y).
+  bool guardaEm(Predio p) => p.tipo == TipoPredio.quartelGeneral;
+
+  /// Soldado inimigo parado em casa fica "dentro" da vila dele: o jogador não o vê até chegar perto
+  /// (ou até ele sair para brigar). É só o desenho; a briga é a mesma.
+  bool escondido(Unidade u) {
+    if (u.lado == Lado.jogador || u.aldeao || u.tarefa != Tarefa.parado) return false;
+    final c = centroDe(u.lado);
+    if (c == null || c.distancia(u.x, u.y) > raioDaCidade) return false;
+    for (final o in unidades.values) {
+      if (o.lado == Lado.jogador && _dist(o.x, o.y, u.x, u.y) < distanciaParaVer) return false;
+    }
+    return true;
+  }
+
+  Predio? quartelGeneralCom(Lado l, {double? x, double? y}) {
+    Predio? melhor;
+    var dist = double.infinity;
+    for (final p in prediosDe(l)) {
+      if (!guardaEm(p) || !p.pronto) continue;
+      final ocupado = guardadosEm(p).length + unidades.values.where((u) => u.entrar == p.id).length;
+      if (ocupado >= vagasDoQuartelGeneral) continue;
+      final d = x == null ? 0.0 : p.distancia(x, y!);
+      if (d < dist) {
+        dist = d;
+        melhor = p;
+      }
+    }
+    return melhor;
+  }
+
+  /// Manda os soldados (ids) se guardarem no QG mais perto. Devolve quantos foram.
+  int guardarNoQuartelGeneral(List<int> ids) {
+    var n = 0;
+    for (final id in ids) {
+      final u = unidades[id];
+      if (u == null || !u.soldado) continue;
+      final qg = quartelGeneralCom(u.lado, x: u.x, y: u.y);
+      if (qg == null) break;
+      _irPara(u, qg);
+      n++;
+    }
+    return n;
+  }
+
+  void _irPara(Unidade u, Predio qg) {
+    final c = Point(qg.cx, qg.cy);
+    u.ocioso = 0;
+    u
+      ..entrar = qg.id
+      ..alvo = null
+      ..retomar = null
+      ..tarefa = Tarefa.mover
+      ..destinoX = c.x
+      ..destinoY = c.y;
+    _rota(u, c.x, c.y);
+  }
+
+  /// Chegou perto do QG: some do mapa.
+  bool _entrouNoQuartel(Unidade u) {
+    final qg = predios[u.entrar ?? -1];
+    if (qg == null || !qg.pronto || qg.lado != u.lado) {
+      u.entrar = null;
+      return false;
+    }
+    if (qg.distancia(u.x, u.y) > 1.3) return false;
+    unidades.remove(u.id);
+    u
+      ..tarefa = Tarefa.parado
+      ..caminho = [];
+    guarnicao[u.id] = u;
+    return true;
+  }
+
+  /// Todos os guardados do QG saem e ficam de guarda na porta. Devolve os ids.
+  List<int> soltar(Predio qg) {
+    final saem = guardadosEm(qg).toList();
+    for (final u in saem) {
+      guarnicao.remove(u.id);
+      final c = _casaPerto(qg);
+      u
+        ..x = c.x + 0.5
+        ..y = c.y + 0.5
+        ..entrar = null
+        ..tarefa = Tarefa.parado
+        ..guardaX = c.x + 0.5
+        ..guardaY = c.y + 0.5;
+      unidades[u.id] = u;
+    }
+    return [for (final u in saem) u.id];
+  }
+
+  /// Solta todos os QGs do lado (botão Atacar!).
+  List<int> soltarTodos(Lado l) => [for (final qg in prediosDe(l).where(guardaEm).toList()) ...soltar(qg)];
+
+  /// Soldado do jogador parado na cidade, sem inimigo perto, volta sozinho ao QG (a cidade fica arrumada).
+  void _voltarAoQuartel(Unidade u, double dt) {
+    if (u.lado != Lado.jogador || u.tarefa != Tarefa.parado) return;
+    u.ocioso += dt;
+    if (u.ocioso < recolherDepoisDe) return;
+    u.ocioso = 0;
+    final centro = centroDe(u.lado);
+    if (centro == null || centro.distancia(u.x, u.y) > raioDaCidade) return;
+    if (_inimigoPerto(u.lado, u.x, u.y, alertaDoQuartelGeneral, soUnidades: true) != null) return;
+    final qg = quartelGeneralCom(u.lado, x: u.x, y: u.y);
+    if (qg != null) _irPara(u, qg);
+  }
+
+  /// Inimigo perto do QG ou do Centro: os guardados saem para brigar.
+  void _alertaDoQuartel(Predio qg) {
+    if (!guarnicao.values.any((u) => u.entrar == qg.id)) return;
+    final centro = centroDe(qg.lado);
+    Unidade? invasor;
+    for (final u in unidades.values) {
+      if (!hostis(u.lado, qg.lado)) continue;
+      if (qg.distancia(u.x, u.y) < alertaDoQuartelGeneral ||
+          (centro != null && centro.distancia(u.x, u.y) < alertaDoQuartelGeneral - 2)) {
+        invasor = u;
+        break;
+      }
+    }
+    if (invasor == null) return;
+    moverPara(soltar(qg), invasor.x, invasor.y, atacando: true);
+  }
 
   /// Quem briga com quem: com o jogador, só se não estiverem em paz; os reinos entre si, só fora do modo livre.
   bool hostis(Lado a, Lado b) {
@@ -368,8 +506,10 @@ class Mundo {
           },
       ],
       'unidades': [
-        for (final u in unidades.values)
+        for (final u in [...unidades.values, ...guarnicao.values])
           {
+            if (guarnicao.containsKey(u.id)) 'dentro': true,
+            'entrar': ?u.entrar,
             'id': u.id,
             'lado': u.lado.index,
             'tipo': u.tipo.index,
@@ -446,6 +586,7 @@ class Mundo {
     fontes.clear();
     predios.clear();
     unidades.clear();
+    guarnicao.clear();
     projeteis.clear();
     _bloqueado.fillRange(0, _bloqueado.length, false);
     for (final a in agua) {
@@ -521,10 +662,15 @@ class Mundo {
       u.caminho = [for (var i = 0; i + 1 < caminho.length; i += 2) Point(caminho[i] as int, caminho[i + 1] as int)];
       u.xp = d(m['xp'] ?? 0);
       u.presoAte = d(m['preso'] ?? 0);
+      u.entrar = (m['entrar'] as num?)?.toInt();
       final vida = u.vida;
       _bonusDaUnidade(u);
       u.vida = vida;
-      unidades[u.id] = u;
+      if (m['dentro'] == true) {
+        guarnicao[u.id] = u;
+      } else {
+        unidades[u.id] = u;
+      }
     }
   }
 
@@ -538,6 +684,9 @@ class Mundo {
   Iterable<Unidade> aldeoesDe(Lado l) => unidadesDe(l).where((u) => u.aldeao);
   Iterable<Unidade> soldadosDe(Lado l) => unidadesDe(l).where((u) => u.soldado);
 
+  /// Todo o exército do lado: no mapa e guardado nos Quartéis Generais.
+  Iterable<Unidade> exercitoDe(Lado l) => [...soldadosDe(l), ...guarnicao.values.where((u) => u.lado == l)];
+
   Predio? centroDe(Lado l) {
     for (final p in prediosDe(l)) {
       if (p.tipo == TipoPredio.centro) return p;
@@ -547,7 +696,10 @@ class Mundo {
 
   double recurso(Lado l, Recurso r) => estoque[l]![r]!;
 
-  int populacao(Lado l) => unidadesDe(l).length + prediosDe(l).fold(0, (n, p) => n + p.fila.length);
+  int populacao(Lado l) =>
+      unidadesDe(l).length +
+      guarnicao.values.where((u) => u.lado == l).length +
+      prediosDe(l).fold(0, (n, p) => n + p.fila.length);
 
   int limitePopulacao(Lado l) =>
       min(populacaoMaxima, prediosDe(l).where((p) => p.pronto).fold(0, (n, p) => n + p.dados.populacao));
@@ -800,6 +952,7 @@ class Mundo {
 
   /// Exército inteiro ataca: vai até a base inimiga mais perto lutando com quem encontrar.
   void atacarBase(Lado l) {
+    soltarTodos(l);
     final soldados = soldadosDe(l).map((u) => u.id).toList();
     if (soldados.isEmpty) return;
     final alvo = _alvoDeAtaque(l);
@@ -811,6 +964,7 @@ class Mundo {
   void defender(Lado l) {
     final c = centroDe(l);
     if (c == null) return;
+    soltarTodos(l);
     final ids = soldadosDe(l).map((u) => u.id).toList();
     final paraCima = c.cy > altura / 2 ? -1 : 1;
     moverPara(ids, c.cx, c.cy + paraCima * (c.tamanho / 2 + 2.2), atacando: true);
@@ -1084,6 +1238,7 @@ class Mundo {
 
   void _passoPredio(Predio p, double dt) {
     if (!p.pronto) return;
+    if (guardaEm(p)) _alertaDoQuartel(p);
     final t = p.pesquisa;
     if (t != null) {
       p.progressoPesquisa += dt / t.tempo;
@@ -1123,8 +1278,11 @@ class Mundo {
               : (tem(p.lado, Tecnologia.treinamento) ? experienciaDoNivel[1] : 0);
           if (u.xp > 0) _bonusDaUnidade(u);
         }
+        final qg = u.soldado ? quartelGeneralCom(p.lado, x: u.x, y: u.y) : null;
         if (u.aldeao) {
           _trabalhoNovo(u);
+        } else if (qg != null) {
+          _irPara(u, qg);
         } else {
           _guardar(u, p);
         }
@@ -1207,10 +1365,18 @@ class Mundo {
     switch (u.tarefa) {
       case Tarefa.parado:
         u.trabalhando = false;
-        if (u.soldado) _vigiar(u, dt, longe: false);
+        if (u.soldado) {
+          if (_vigiar(u, dt, longe: false)) {
+            u.ocioso = 0;
+          } else {
+            _voltarAoQuartel(u, dt);
+          }
+        }
       case Tarefa.mover:
+        if (u.entrar != null && _entrouNoQuartel(u)) return;
         if (_andar(u, dt)) {
           u.tarefa = Tarefa.parado;
+          if (u.entrar != null) _entrouNoQuartel(u);
         }
       case Tarefa.atacarMovendo:
         if (!_vigiar(u, dt, longe: true) && _andar(u, dt)) {
@@ -1556,6 +1722,7 @@ class Mundo {
     p.vida -= dano;
     if (p.vida > 0) return;
     if (quem != null) _ganharXp(quem, 2);
+    if (guardaEm(p)) soltar(p);
     predios.remove(p.id);
     if (p.tipo == TipoPredio.muro) _muroEm.remove(p.y * largura + p.x);
     if (armadilhas.contains(p.tipo)) {

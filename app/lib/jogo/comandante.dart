@@ -260,7 +260,7 @@ class Conselheiro {
     final invasores = m.unidades.values.where(
       (u) => m.hostis(u.lado, lado) && m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 6),
     );
-    final soldados = m.soldadosDe(lado).toList();
+    final soldados = m.exercitoDe(lado).toList();
     if (invasores.isNotEmpty && soldados.any((s) => s.tarefa == Tarefa.parado || s.tarefa == Tarefa.mover)) {
       yield Conselho.defender;
     }
@@ -352,7 +352,7 @@ class Conselheiro {
       if (tem.contains(TipoPredio.mina)) Tecnologia.mineracao,
       if (tem.contains(TipoPredio.mercado)) Tecnologia.comercio,
       Tecnologia.marcha,
-      if (m.soldadosDe(lado).any((u) => u.dados.distancia)) Tecnologia.balistica,
+      if (m.exercitoDe(lado).any((u) => u.dados.distancia)) Tecnologia.balistica,
       Tecnologia.disciplina,
       Tecnologia.engenharia,
       if (tem.contains(TipoPredio.torre)) Tecnologia.torres,
@@ -373,13 +373,13 @@ class Conselheiro {
     const ordem = [TipoUnidade.cavaleiro, TipoUnidade.arqueiro, TipoUnidade.guerreiro];
     final tipos = ordem.where((t) => m.unidadesLiberadas.contains(t)).toList();
     // Mistura arqueiros com quem luta de perto.
-    final arqueiros = m.soldadosDe(lado).where((s) => s.tipo == TipoUnidade.arqueiro).length;
-    final perto = m.soldadosDe(lado).length - arqueiros;
+    final arqueiros = m.exercitoDe(lado).where((s) => s.tipo == TipoUnidade.arqueiro).length;
+    final perto = m.exercitoDe(lado).length - arqueiros;
     if (arqueiros > perto) tipos.remove(TipoUnidade.arqueiro);
     if (m.objetivo == Objetivo.destruir &&
         m.unidadesLiberadas.contains(TipoUnidade.catapulta) &&
-        m.soldadosDe(lado).where((s) => s.tipo == TipoUnidade.catapulta).length < 2 &&
-        m.soldadosDe(lado).length >= 6) {
+        m.exercitoDe(lado).where((s) => s.tipo == TipoUnidade.catapulta).length < 2 &&
+        m.exercitoDe(lado).length >= 6) {
       tipos.insert(0, TipoUnidade.catapulta);
     }
     for (final t in tipos) {
@@ -398,6 +398,7 @@ class Conselheiro {
             .where((u) => m.hostis(u.lado, lado) && m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 6))
             .firstOrNull;
         if (invasor == null) return null;
+        m.soltarTodos(lado);
         m.moverPara(m.soldadosDe(lado).map((s) => s.id).toList(), invasor.x, invasor.y, atacando: true);
         return Point(invasor.x, invasor.y);
       case Conselho.obraParada:

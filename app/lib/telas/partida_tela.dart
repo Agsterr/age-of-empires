@@ -291,6 +291,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
           Novidade.centroBatalha => (t.novCentroBatalhaTitulo, t.novCentroBatalhaTexto),
           Novidade.armadilhas => (t.novArmadilhasTitulo, t.novArmadilhasTexto),
           Novidade.areia => (t.novAreiaTitulo, t.novAreiaTexto),
+          Novidade.quartelGeneral => (t.novQgTitulo, t.novQgTexto),
         };
         await mostrarDica(context, progresso: p, id: 'nov_${n.name}', titulo: titulo, texto: texto, humor: Humor.uau);
       }
@@ -500,7 +501,10 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
       if (inimigo != null || (predio != null && predio.lado != Lado.jogador)) {
         final alvo = inimigo?.id ?? predio!.id;
         var quem = selecionadas.toList();
-        if (quem.isEmpty) quem = m.soldadosDe(Lado.jogador).map((u) => u.id).toList();
+        if (quem.isEmpty) {
+          m.soltarTodos(Lado.jogador);
+          quem = m.soldadosDe(Lado.jogador).map((u) => u.id).toList();
+        }
         if (quem.isEmpty) {
           _aviso(t.semSoldados);
           return;
@@ -553,6 +557,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     var d = 0.7;
     for (final u in m.unidades.values) {
       if (lado == null ? u.lado == Lado.jogador : u.lado != lado) continue;
+      if (m.escondido(u)) continue;
       final dd = Mundo.distancia(u.x, u.y - 0.3, x, y);
       if (dd < d) {
         d = dd;
@@ -646,7 +651,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   }
 
   void atacar() {
-    if (m.soldadosDe(Lado.jogador).isEmpty) return _aviso(context.t.semSoldados);
+    if (m.exercitoDe(Lado.jogador).isEmpty) return _aviso(context.t.semSoldados);
     final ids = selecionadas.where((id) => m.unidades[id]?.soldado ?? false).toList();
     setState(() {
       if (ids.isEmpty) {
@@ -1261,7 +1266,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   Widget _painelReino(Textos t) {
     final ofi = m.oficios(Lado.jogador);
     final c = m.centroDe(Lado.jogador);
-    final soldados = m.soldadosDe(Lado.jogador).length;
+    final soldados = m.exercitoDe(Lado.jogador).length;
     final parados = ofi[null]!;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1350,6 +1355,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
       (fase.modoLivre && m.predios.values.any((p) => p.lado.inimigo && p.tipo == TipoPredio.centro));
 
   void _selecionarExercito() {
+    m.soltarTodos(Lado.jogador);
     final ids = m.soldadosDe(Lado.jogador).map((u) => u.id);
     if (ids.isEmpty) return _aviso(context.t.semSoldados);
     setState(() {
@@ -1421,6 +1427,10 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
         ),
         if (meu && p.pronto && p.tipo == TipoPredio.mercado) ...[const SizedBox(height: 8), _mercado(t)],
         if (meu && p.pronto && prediosDePesquisa.contains(p.tipo)) ...[const SizedBox(height: 8), _forja(t, p)],
+        if (meu && p.pronto && p.tipo == TipoPredio.quartelGeneral) ...[
+          const SizedBox(height: 8),
+          _quartelGeneral(t, p),
+        ],
         if (opcoes.isNotEmpty) ...[
           const SizedBox(height: 8),
           SizedBox(
@@ -1469,6 +1479,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
               cores: BotaoGrande.rosa,
               corTexto: Colors.white,
               onTap: () {
+                m.soltarTodos(Lado.jogador);
                 final ids = m.soldadosDe(Lado.jogador).map((u) => u.id).toList();
                 if (ids.isEmpty) return _aviso(t.semSoldados);
                 m.mandar(ids, p.id);
@@ -1478,6 +1489,96 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
           ),
         ],
       ],
+    );
+  }
+
+  /// Quartel General: quem está guardado e os botões de soltar e de guardar todo o exército.
+  Widget _quartelGeneral(Textos t, Predio p) {
+    final dentro = m.guardadosEm(p).toList();
+    final fora = m.soldadosDe(Lado.jogador).where((u) => u.entrar == null).length;
+    final porTipo = <TipoUnidade, int>{};
+    for (final u in dentro) {
+      porTipo[u.tipo] = (porTipo[u.tipo] ?? 0) + 1;
+    }
+    return SizedBox(
+      height: 92,
+      child: Row(
+        children: [
+          Expanded(
+            flex: 5,
+            child: Container(
+              key: const Key('guarnicao'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(16)),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    child: Text(
+                      t.qgGuardados(dentro.length, vagasDoQuartelGeneral),
+                      style: estilo(15, cor: Cores.ouro),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  if (dentro.isEmpty)
+                    Text(t.qgVazio, style: estilo(12, cor: Colors.white70), maxLines: 2)
+                  else
+                    FittedBox(
+                      child: Row(
+                        children: [
+                          for (final e in porTipo.entries) ...[
+                            Miniatura.unidade(e.key, tamanho: 24),
+                            Text('${e.value}', style: estilo(15)),
+                            const SizedBox(width: 6),
+                          ],
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            flex: 3,
+            child: _BotaoPainel(
+              chave: const Key('soltarQG'),
+              icone: Icons.logout_rounded,
+              texto: t.qgSoltar,
+              cores: BotaoGrande.rosa,
+              bloqueado: dentro.isEmpty,
+              onTap: () {
+                if (dentro.isEmpty) return;
+                final ids = m.soltar(p);
+                setState(() {
+                  selecionadas
+                    ..clear()
+                    ..addAll(ids);
+                  predioSelecionado = null;
+                });
+                _vibrar();
+              },
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            flex: 3,
+            child: _BotaoPainel(
+              chave: const Key('guardarQG'),
+              icone: Icons.login_rounded,
+              texto: t.qgGuardar,
+              bloqueado: fora == 0,
+              onTap: () {
+                final ids = m.soldadosDe(Lado.jogador).map((u) => u.id).toList();
+                if (m.guardarNoQuartelGeneral(ids) == 0) return _aviso(t.semSoldados);
+                setState(() => selecionadas.clear());
+                _vibrar();
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 

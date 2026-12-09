@@ -973,4 +973,32 @@ class TextosEn extends Textos {
     );
     return 'Loot! $_temp0 for you.';
   }
+
+  @override
+  String get quartelGeneral => 'Headquarters';
+
+  @override
+  String get descQuartelGeneral =>
+      'Keeps your army hidden: the town stays tidy and the enemy can\'t see how many you have.';
+
+  @override
+  String get qgVazio => 'New soldiers and idle ones in town go in by themselves.';
+
+  @override
+  String get qgSoltar => 'Release';
+
+  @override
+  String get qgGuardar => 'Store';
+
+  @override
+  String get novQgTitulo => 'Headquarters';
+
+  @override
+  String get novQgTexto =>
+      'Build the Headquarters: soldiers go inside and vanish from the map. The town stays tidy, the enemy can\'t tell your strength and, if it comes close, everyone rushes out to fight.';
+
+  @override
+  String qgGuardados(int n, int max) {
+    return '$n of $max inside';
+  }
 }

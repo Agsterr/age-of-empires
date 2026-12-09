@@ -643,6 +643,76 @@ void main() {
     });
   });
 
+  group('quartel general', () {
+    test('soldado novo entra no QG e some do mapa, mas conta na população', () {
+      final m = mundoSimples();
+      m.estoque[Lado.jogador]![Recurso.comida] = 500;
+      m.porPredio(Lado.jogador, TipoPredio.casa, 2, 19);
+      final qg = m.porPredio(Lado.jogador, TipoPredio.quartelGeneral, 12, 18);
+      final q = m.porPredio(Lado.jogador, TipoPredio.quartel, 4, 13);
+      expect(m.treinar(q.id, TipoUnidade.guerreiro), isTrue);
+      rodar(m, 40);
+      expect(m.soldadosDe(Lado.jogador), isEmpty);
+      expect(m.guardadosEm(qg), hasLength(1));
+      expect(m.exercitoDe(Lado.jogador), hasLength(1));
+      expect(m.populacao(Lado.jogador), 1);
+    });
+
+    test('soldado parado na cidade volta sozinho para o QG; longe da cidade fica', () {
+      final m = mundoSimples();
+      final qg = m.porPredio(Lado.jogador, TipoPredio.quartelGeneral, 12, 18);
+      final perto = m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, 6.5, 14.5);
+      final longe = m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, 2.5, 3.5);
+      rodar(m, recolherDepoisDe + 12);
+      expect(m.guardadosEm(qg).map((u) => u.id), [perto.id]);
+      expect(m.unidades.containsKey(longe.id), isTrue);
+    });
+
+    test('inimigo chegando: os guardados saem para lutar', () {
+      final m = mundoSimples();
+      final qg = m.porPredio(Lado.jogador, TipoPredio.quartelGeneral, 12, 18);
+      final g = m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, 12.5, 17.5);
+      m.guardarNoQuartelGeneral([g.id]);
+      rodar(m, 3);
+      expect(m.guarnicao.containsKey(g.id), isTrue);
+      m.porUnidade(Lado.vermelho, TipoUnidade.guerreiro, 13.5, 12.5);
+      rodar(m, 1);
+      expect(m.guarnicao, isEmpty);
+      expect(m.unidades[g.id]?.tarefa, anyOf(Tarefa.atacarMovendo, Tarefa.atacar));
+      expect(m.guardadosEm(qg), isEmpty);
+    });
+
+    test('atacar solta todo mundo; salvar guarda quem está dentro', () {
+      final m = mundoSimples();
+      final qg = m.porPredio(Lado.jogador, TipoPredio.quartelGeneral, 12, 18);
+      final ids = [for (var i = 0; i < 3; i++) m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, 12.5, 17.5).id];
+      m.guardarNoQuartelGeneral(ids);
+      rodar(m, 3);
+      expect(m.guardadosEm(qg), hasLength(3));
+
+      final copia = mundoSimples()..restaurar(jsonDecode(jsonEncode(m.salvar())) as Map<String, Object?>);
+      expect(copia.guarnicao.keys, unorderedEquals(ids));
+      expect(copia.soldadosDe(Lado.jogador), isEmpty);
+
+      m.atacarBase(Lado.jogador);
+      expect(m.guarnicao, isEmpty);
+      expect(m.soldadosDe(Lado.jogador).every((u) => u.tarefa == Tarefa.atacarMovendo), isTrue);
+    });
+  });
+
+  test('soldado inimigo parado na vila dele só aparece quando um dos seus chega perto', () {
+    final m = mundoSimples();
+    final guarda = m.porUnidade(Lado.vermelho, TipoUnidade.guerreiro, 9.5, 5.5);
+    final aldeao = m.porUnidade(Lado.vermelho, TipoUnidade.aldeao, 7.5, 4.5);
+    expect(m.escondido(guarda), isTrue);
+    expect(m.escondido(aldeao), isFalse, reason: 'só o exército fica escondido');
+    final batedor = m.porUnidade(Lado.jogador, TipoUnidade.cavaleiro, 9.5, 5.5 + distanciaParaVer - 1);
+    expect(m.escondido(guarda), isFalse);
+    m.unidades.remove(batedor.id);
+    guarda.tarefa = Tarefa.atacarMovendo;
+    expect(m.escondido(guarda), isFalse, reason: 'saiu para brigar: aparece');
+  });
+
   group('modo livre', () {
     test('mapa grande, tudo liberado e sem vitória', () {
       final f = const ModoLivre(vizinhos: 1, semente: 7).fase;

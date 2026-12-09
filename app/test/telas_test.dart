@@ -4,6 +4,7 @@ import 'package:reinos_max/jogo/fases.dart';
 import 'package:reinos_max/jogo/mundo.dart';
 import 'package:reinos_max/servicos/servicos.dart';
 import 'package:reinos_max/telas/ajuda_tela.dart';
+import 'package:reinos_max/telas/livre_tela.dart';
 import 'package:reinos_max/telas/loja_tela.dart';
 import 'package:reinos_max/telas/mapa_tela.dart';
 import 'package:reinos_max/telas/partida_tela.dart';
@@ -98,6 +99,37 @@ Jogo vilaCompleta() {
   }
   m.vender(Lado.jogador, Recurso.comida);
   m.vender(Lado.jogador, Recurso.comida);
+  return j;
+}
+
+/// Vila com centro de pesquisa, centro de batalha e as quatro armadilhas na frente, com inimigos caindo nelas.
+Jogo vilaComArmadilhas() {
+  final j = vilaCompleta();
+  final m = j.mundo;
+  Predio por(TipoPredio t) {
+    final l = m.lugarPara(Lado.jogador, t)!;
+    return m.porPredio(Lado.jogador, t, l.x, l.y);
+  }
+
+  final pesquisa = por(TipoPredio.centroPesquisa);
+  por(TipoPredio.centroBatalha);
+  final c = m.centroDe(Lado.jogador)!;
+  final armadilhas = {
+    for (final t in [TipoPredio.armadilha, TipoPredio.buraco, TipoPredio.fogo, TipoPredio.areia]) t: por(t),
+  };
+  for (final p in m.prediosDe(Lado.jogador)) {
+    p.vida = p.vidaMaxima;
+  }
+  m.pesquisar(pesquisa.id, Tecnologia.agricultura);
+  pesquisa.progressoPesquisa = 0.6;
+  final fogo = armadilhas[TipoPredio.fogo]!, estacas = armadilhas[TipoPredio.armadilha]!;
+  m.fogos.add(Fogo(fogo.cx, fogo.cy, Lado.jogador, m.tempo + 5));
+  m.disparos.add(Disparo(estacas.cx, estacas.cy, TipoPredio.armadilha, m.tempo));
+  final areia = armadilhas[TipoPredio.areia]!;
+  m.porUnidade(Lado.vermelho, TipoUnidade.guerreiro, areia.cx, areia.cy);
+  m.porUnidade(Lado.vermelho, TipoUnidade.guerreiro, fogo.cx + 0.3, fogo.cy);
+  m.porUnidade(Lado.vermelho, TipoUnidade.guerreiro, c.cx, c.cy - 10);
+  m.saques.add(Saque(c.cx - 5, c.cy - 9, {Recurso.ouro: 24, Recurso.madeira: 40}, m.tempo));
   return j;
 }
 
@@ -226,6 +258,46 @@ void main() {
       await esperar(tester, 500);
       expect(find.textContaining('Herói'), findsWidgets);
       await capturar(tester, '47-heroi');
+    });
+
+    testWidgets('armadilhas na frente da vila', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final j = vilaComArmadilhas();
+      final estado = await abrirPartida(tester, s, faseNumero(24), j, '', ms: 300);
+      final c = j.mundo.centroDe(Lado.jogador)!;
+      estado.olharPara(c.cx, c.cy - 6);
+      await esperar(tester, 400);
+      await capturar(tester, '52-armadilhas');
+    });
+
+    testWidgets('centro de pesquisa e centro de batalha', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final j = vilaComArmadilhas();
+      final estado = await abrirPartida(tester, s, faseNumero(24), j, '', ms: 300);
+      final p = meuPredio(j, TipoPredio.centroPesquisa);
+      estado.olharPara(p.cx, p.cy);
+      estado.tocarEm(p.cx, p.cy);
+      await esperar(tester, 500);
+      await capturar(tester, '53-centro-pesquisa');
+      final b = meuPredio(j, TipoPredio.centroBatalha);
+      estado.olharPara(b.cx, b.cy);
+      estado.tocarEm(b.cx, b.cy);
+      await esperar(tester, 500);
+      await capturar(tester, '54-centro-batalha');
+    });
+
+    testWidgets('construir: armadilhas no fim da lista', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final j = vilaComArmadilhas();
+      await abrirPartida(tester, s, faseNumero(24), j, '', ms: 300);
+      await tester.tap(find.text('Construir'));
+      await esperar(tester, 500);
+      await tester.drag(find.byKey(const Key('listaConstruir')), const Offset(-3000, 0));
+      await esperar(tester, 500);
+      await capturar(tester, '55-construir-armadilhas');
     });
 
     testWidgets('partida: exército atacando', (tester) async {
@@ -380,6 +452,26 @@ void main() {
       await capturar(tester, '20-pequena-inicio');
     });
 
+    testWidgets('modo livre: escolher o reino', (tester) async {
+      telaDeCelular(tester, tamanho: pequena, fonte: 1.3);
+      final s = await servicosDeTeste(valores: {...progressoDeExemplo, 'faseLiberada': 40});
+      await abrir(tester, s, LivreTela(servicos: s), '56-pequena-livre');
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -1500));
+      await esperar(tester, 400);
+      await capturar(tester, '56-pequena-livre-rolada');
+    });
+
+    testWidgets('centro de batalha', (tester) async {
+      telaDeCelular(tester, tamanho: pequena, fonte: 1.3);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final j = vilaComArmadilhas();
+      final estado = await abrirPartida(tester, s, faseNumero(24), j, '', ms: 300);
+      final b = meuPredio(j, TipoPredio.centroBatalha);
+      estado.tocarEm(b.cx, b.cy);
+      await esperar(tester, 500);
+      await capturar(tester, '57-pequena-centro-batalha');
+    });
+
     testWidgets('partida', (tester) async {
       telaDeCelular(tester, tamanho: pequena, fonte: 1.3);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
@@ -479,6 +571,15 @@ void main() {
       final s = await servicosDeTeste(valores: progressoDeExemplo);
       final f = faseNumero(58);
       await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 180), '32-tablet-lendaria');
+    });
+
+    testWidgets('modo livre: escolher e jogar', (tester) async {
+      telaDeCelular(tester, tamanho: const Size(800, 1280), dpr: 2);
+      final s = await servicosDeTeste(valores: {...progressoDeExemplo, 'faseLiberada': 40});
+      await abrir(tester, s, LivreTela(servicos: s), '58-tablet-livre');
+      const modo = ModoLivre(vizinhos: 3, guerra: true, era: Era.medieval, semente: 7);
+      final f = modo.fase;
+      await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 240), '59-tablet-livre-partida');
     });
 
     testWidgets('início', (tester) async {

@@ -1508,6 +1508,360 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'Pesquisando… {p}%'**
   String pesquisando(int p);
+
+  /// No description provided for @centroPesquisa.
+  ///
+  /// In pt, this message translates to:
+  /// **'Centro de pesquisa'**
+  String get centroPesquisa;
+
+  /// No description provided for @centroBatalha.
+  ///
+  /// In pt, this message translates to:
+  /// **'Centro de batalha'**
+  String get centroBatalha;
+
+  /// No description provided for @armadilha.
+  ///
+  /// In pt, this message translates to:
+  /// **'Estacas'**
+  String get armadilha;
+
+  /// No description provided for @buraco.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buraco'**
+  String get buraco;
+
+  /// No description provided for @fogoArmadilha.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fogo'**
+  String get fogoArmadilha;
+
+  /// No description provided for @areia.
+  ///
+  /// In pt, this message translates to:
+  /// **'Areia movediça'**
+  String get areia;
+
+  /// No description provided for @descCentroPesquisa.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tecnologias da economia: agricultura, mineração, comércio e engenharia.'**
+  String get descCentroPesquisa;
+
+  /// No description provided for @descCentroBatalha.
+  ///
+  /// In pt, this message translates to:
+  /// **'Evolua o exército: soldados já nascem veteranos, andam mais rápido e atiram mais longe.'**
+  String get descCentroBatalha;
+
+  /// No description provided for @descArmadilha.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escondidas no chão: machucam quem pisar e quem estiver em volta.'**
+  String get descArmadilha;
+
+  /// No description provided for @descBuraco.
+  ///
+  /// In pt, this message translates to:
+  /// **'Coberto de folhas: o inimigo cai e fica preso uns segundos.'**
+  String get descBuraco;
+
+  /// No description provided for @descFogo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pega fogo quando o inimigo pisa e queima quem estiver perto.'**
+  String get descFogo;
+
+  /// No description provided for @descAreia.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nunca acaba: o inimigo atravessa bem devagar e vai afundando.'**
+  String get descAreia;
+
+  /// No description provided for @tecAgricultura.
+  ///
+  /// In pt, this message translates to:
+  /// **'Agricultura'**
+  String get tecAgricultura;
+
+  /// No description provided for @tecMineracao.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mineração'**
+  String get tecMineracao;
+
+  /// No description provided for @tecComercio.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comércio'**
+  String get tecComercio;
+
+  /// No description provided for @tecEngenharia.
+  ///
+  /// In pt, this message translates to:
+  /// **'Engenharia'**
+  String get tecEngenharia;
+
+  /// No description provided for @tecTreinamento.
+  ///
+  /// In pt, this message translates to:
+  /// **'Treinamento'**
+  String get tecTreinamento;
+
+  /// No description provided for @tecDisciplina.
+  ///
+  /// In pt, this message translates to:
+  /// **'Disciplina'**
+  String get tecDisciplina;
+
+  /// No description provided for @tecMarcha.
+  ///
+  /// In pt, this message translates to:
+  /// **'Marcha'**
+  String get tecMarcha;
+
+  /// No description provided for @tecBalistica.
+  ///
+  /// In pt, this message translates to:
+  /// **'Balística'**
+  String get tecBalistica;
+
+  /// No description provided for @descTecAgricultura.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fazendas e viveiros rendem 25% mais.'**
+  String get descTecAgricultura;
+
+  /// No description provided for @descTecMineracao.
+  ///
+  /// In pt, this message translates to:
+  /// **'Minas tiram 50% mais ouro; aldeões cavam mais rápido.'**
+  String get descTecMineracao;
+
+  /// No description provided for @descTecComercio.
+  ///
+  /// In pt, this message translates to:
+  /// **'O mercado paga mais na venda e o comércio dá o dobro de ouro.'**
+  String get descTecComercio;
+
+  /// No description provided for @descTecEngenharia.
+  ///
+  /// In pt, this message translates to:
+  /// **'Obras ficam prontas 50% mais rápido.'**
+  String get descTecEngenharia;
+
+  /// No description provided for @descTecTreinamento.
+  ///
+  /// In pt, this message translates to:
+  /// **'Soldados já saem do quartel como Veteranos.'**
+  String get descTecTreinamento;
+
+  /// No description provided for @descTecDisciplina.
+  ///
+  /// In pt, this message translates to:
+  /// **'Soldados já saem como Elite.'**
+  String get descTecDisciplina;
+
+  /// No description provided for @descTecMarcha.
+  ///
+  /// In pt, this message translates to:
+  /// **'Soldados andam 15% mais rápido.'**
+  String get descTecMarcha;
+
+  /// No description provided for @descTecBalistica.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arqueiros e catapultas alcançam mais longe.'**
+  String get descTecBalistica;
+
+  /// No description provided for @novCentroPesquisaTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Centro de pesquisa'**
+  String get novCentroPesquisaTitulo;
+
+  /// No description provided for @novCentroPesquisaTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aqui seu reino evolui a tecnologia: fazendas que rendem mais, minas mais fundas, comércio melhor e obras mais rápidas.'**
+  String get novCentroPesquisaTexto;
+
+  /// No description provided for @novCentroBatalhaTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Centro de batalha'**
+  String get novCentroBatalhaTitulo;
+
+  /// No description provided for @novCentroBatalhaTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Evolua o exército: com Treinamento os soldados já nascem Veteranos, com Disciplina nascem Elite. Marcha e Balística deixam a tropa mais rápida e certeira.'**
+  String get novCentroBatalhaTexto;
+
+  /// No description provided for @novArmadilhasTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Armadilhas'**
+  String get novArmadilhasTitulo;
+
+  /// No description provided for @novArmadilhasTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ponha armadilhas no caminho do inimigo: estacas machucam, o buraco prende e o fogo queima. O inimigo não vê e passa por cima!'**
+  String get novArmadilhasTexto;
+
+  /// No description provided for @novAreiaTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Areia movediça'**
+  String get novAreiaTitulo;
+
+  /// No description provided for @novAreiaTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'A areia movediça nunca acaba: o inimigo atravessa bem devagar e vai afundando. Junte com torres e arqueiros!'**
+  String get novAreiaTexto;
+
+  /// No description provided for @modoLivre.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo livre'**
+  String get modoLivre;
+
+  /// No description provided for @modoLivreGrande.
+  ///
+  /// In pt, this message translates to:
+  /// **'MODO LIVRE'**
+  String get modoLivreGrande;
+
+  /// No description provided for @modoLivreSub.
+  ///
+  /// In pt, this message translates to:
+  /// **'Viva no seu reino, sem fim'**
+  String get modoLivreSub;
+
+  /// No description provided for @objLivreSozinho.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cresça o seu reino'**
+  String get objLivreSozinho;
+
+  /// No description provided for @livreTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Um mapa grande, tudo liberado e sem hora para acabar. Cresça, comercie, pesquise e defenda o seu reino.'**
+  String get livreTexto;
+
+  /// No description provided for @livreVizinhos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reinos vizinhos'**
+  String get livreVizinhos;
+
+  /// No description provided for @livreAtitude.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os vizinhos ficam'**
+  String get livreAtitude;
+
+  /// No description provided for @livrePaz.
+  ///
+  /// In pt, this message translates to:
+  /// **'Em paz'**
+  String get livrePaz;
+
+  /// No description provided for @livreGuerra.
+  ///
+  /// In pt, this message translates to:
+  /// **'Em guerra'**
+  String get livreGuerra;
+
+  /// No description provided for @livrePazTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Só brigam se você chegar perto da vila deles.'**
+  String get livrePazTexto;
+
+  /// No description provided for @livreGuerraTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atacam de tempos em tempos. Defenda-se!'**
+  String get livreGuerraTexto;
+
+  /// No description provided for @livreEra.
+  ///
+  /// In pt, this message translates to:
+  /// **'Era'**
+  String get livreEra;
+
+  /// No description provided for @livreComecar.
+  ///
+  /// In pt, this message translates to:
+  /// **'COMEÇAR'**
+  String get livreComecar;
+
+  /// No description provided for @livreNovo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo reino'**
+  String get livreNovo;
+
+  /// No description provided for @livreApagaAviso.
+  ///
+  /// In pt, this message translates to:
+  /// **'Começar um novo reino apaga o que está salvo.'**
+  String get livreApagaAviso;
+
+  /// No description provided for @livreDicaTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Seu reino, suas regras'**
+  String get livreDicaTitulo;
+
+  /// No description provided for @livreDicaTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aqui não tem vitória nem relógio: construa de tudo, venda no mercado, pesquise e, se quiser, conquiste os vizinhos e saqueie os recursos deles. A partida fica salva sozinha.'**
+  String get livreDicaTexto;
+
+  /// No description provided for @livreCaiuTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Seu reino caiu. Comece outro e proteja melhor o Centro da Vila.'**
+  String get livreCaiuTexto;
+
+  /// No description provided for @sair.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sair'**
+  String get sair;
+
+  /// No description provided for @precisaDe.
+  ///
+  /// In pt, this message translates to:
+  /// **'Precisa de {nome}'**
+  String precisaDe(String nome);
+
+  /// No description provided for @objLivrePaz.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 vizinho em paz} other{{n} vizinhos em paz}}'**
+  String objLivrePaz(int n);
+
+  /// No description provided for @objLivreGuerra.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 vizinho em guerra} other{{n} vizinhos em guerra}}'**
+  String objLivreGuerra(int n);
+
+  /// No description provided for @saqueAldeoes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Saque! {n, plural, =1{1 aldeão do reino derrotado agora trabalha} other{{n} aldeões do reino derrotado agora trabalham}} para você.'**
+  String saqueAldeoes(int n);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

@@ -452,6 +452,265 @@ void main() {
     });
   });
 
+  group('armadilhas', () {
+    /// Mapa comprido: inimigo em cima andando até o Centro do jogador embaixo, passando por (6, 8).
+    (Mundo, Unidade) corredor(TipoPredio armadilha) {
+      final m = Mundo(largura: 12, altura: 30, objetivo: Objetivo.destruir);
+      m.porPredio(Lado.jogador, TipoPredio.centro, 5, 26);
+      m.porPredio(Lado.vermelho, TipoPredio.centro, 5, 0);
+      m.lados.add(Lado.vermelho);
+      for (var x = 0; x < 12; x++) {
+        if (x != 6) m.porFonte(TipoFonte.arvore, x, 9);
+      }
+      m.porPredio(Lado.jogador, armadilha, 6, 9);
+      final g = m.porUnidade(Lado.vermelho, TipoUnidade.cavaleiro, 6.5, 5.5);
+      m.mandar([g.id], m.centroDe(Lado.jogador)!.id);
+      return (m, g);
+    }
+
+    test('estacas machucam quem pisa e somem; não bloqueiam o caminho', () {
+      final (m, g) = corredor(TipoPredio.armadilha);
+      expect(m.livre(6, 9), isTrue);
+      expect(m.lugarLivre(TipoPredio.casa, 6, 9), isFalse, reason: 'não se constrói em cima');
+      rodar(m, 6);
+      expect(g.vida, lessThanOrEqualTo(g.vidaMaxima - danoDaArmadilha + 0.01));
+      expect(m.predios.values.where((p) => p.tipo == TipoPredio.armadilha), isEmpty);
+    });
+
+    test('buraco: o inimigo cai e fica preso', () {
+      final (m, g) = corredor(TipoPredio.buraco);
+      for (var i = 0; i < 80 && g.presoAte == 0; i++) {
+        m.passo(0.1);
+      }
+      expect(g.presoAte, greaterThan(m.tempo));
+      final (x, y) = (g.x, g.y);
+      rodar(m, presoNoBuraco - 1);
+      expect(g.x, x);
+      expect(g.y, y);
+      rodar(m, 2);
+      expect(g.y, greaterThan(y), reason: 'saiu e seguiu');
+    });
+
+    test('fogo queima quem está perto por alguns segundos', () {
+      final (m, g) = corredor(TipoPredio.fogo);
+      final outro = m.porUnidade(Lado.vermelho, TipoUnidade.guerreiro, 6.5, 6.5);
+      m.mandar([outro.id], m.centroDe(Lado.jogador)!.id);
+      for (var i = 0; i < 80 && m.fogos.isEmpty; i++) {
+        m.passo(0.1);
+      }
+      expect(m.fogos, hasLength(1));
+      rodar(m, duracaoDoFogo + 0.5);
+      expect(m.fogos, isEmpty);
+      expect(g.vida + outro.vida, lessThan(g.vidaMaxima + outro.vidaMaxima - 20));
+    });
+
+    test('areia movediça deixa o inimigo lento e não se desfaz', () {
+      double andou(bool comAreia) {
+        final m = Mundo(largura: 12, altura: 30, objetivo: Objetivo.destruir);
+        m.porPredio(Lado.jogador, TipoPredio.centro, 5, 26);
+        m.porPredio(Lado.vermelho, TipoPredio.centro, 5, 0);
+        m.lados.add(Lado.vermelho);
+        if (comAreia) {
+          for (var y = 8; y < 20; y += 2) {
+            for (var x = 0; x < 12; x += 2) {
+              m.porPredio(Lado.jogador, TipoPredio.areia, x, y);
+            }
+          }
+        }
+        final g = m.porUnidade(Lado.vermelho, TipoUnidade.guerreiro, 6.5, 6.5);
+        m.moverPara([g.id], 6.5, 21.5);
+        rodar(m, 8);
+        if (comAreia) expect(m.predios.values.where((p) => p.tipo == TipoPredio.areia).length, 36);
+        return g.y - 6.5;
+      }
+
+      expect(andou(true), lessThan(andou(false) * 0.6));
+    });
+
+    test('o inimigo não escolhe armadilha como alvo', () {
+      final m = mundoSimples();
+      final a = m.porPredio(Lado.jogador, TipoPredio.armadilha, 3, 3);
+      final g = m.porUnidade(Lado.vermelho, TipoUnidade.guerreiro, 3.5, 4.5);
+      rodar(m, 3);
+      expect(g.alvo, isNot(a.id));
+    });
+  });
+
+  group('centros de pesquisa e de batalha', () {
+    Mundo rico() {
+      final m = mundoSimples();
+      for (final r in Recurso.values) {
+        m.estoque[Lado.jogador]![r] = 2000;
+      }
+      return m;
+    }
+
+    test('cada tecnologia só se pesquisa no seu prédio', () {
+      final m = rico();
+      final forja = m.porPredio(Lado.jogador, TipoPredio.ferraria, 3, 13);
+      final pesquisa = m.porPredio(Lado.jogador, TipoPredio.centroPesquisa, 14, 10);
+      expect(m.pesquisar(forja.id, Tecnologia.agricultura), isFalse);
+      expect(m.pesquisar(pesquisa.id, Tecnologia.agricultura), isTrue);
+    });
+
+    test('disciplina precisa do treinamento; com eles o soldado já sai Veterano e depois Elite', () {
+      final m = rico();
+      final batalha = m.porPredio(Lado.jogador, TipoPredio.centroBatalha, 3, 13);
+      final quartel = m.porPredio(Lado.jogador, TipoPredio.quartel, 14, 10);
+      m.porPredio(Lado.jogador, TipoPredio.casa, 3, 10);
+      expect(m.pesquisar(batalha.id, Tecnologia.disciplina), isFalse);
+      expect(m.pesquisar(batalha.id, Tecnologia.treinamento), isTrue);
+      rodar(m, Tecnologia.treinamento.tempo + 1);
+      m.treinar(quartel.id, TipoUnidade.guerreiro);
+      rodar(m, 20);
+      expect(m.soldadosDe(Lado.jogador).single.nivel, 1);
+      expect(m.pesquisar(batalha.id, Tecnologia.disciplina), isTrue);
+      rodar(m, Tecnologia.disciplina.tempo + 1);
+      m.treinar(quartel.id, TipoUnidade.guerreiro);
+      rodar(m, 20);
+      expect(m.soldadosDe(Lado.jogador).map((u) => u.nivel), containsAll([1, 2]));
+    });
+
+    test('balística aumenta o alcance do arqueiro; marcha deixa o soldado mais rápido', () {
+      final m = rico();
+      final a = m.porUnidade(Lado.jogador, TipoUnidade.arqueiro, 9, 14);
+      final antes = m.alcanceDe(a);
+      m.tecnologias[Lado.jogador]!.add(Tecnologia.balistica);
+      expect(m.alcanceDe(a), antes + 1);
+      final g = m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, 2.5, 12.5);
+      m.moverPara([g.id], 2.5, 3.5);
+      rodar(m, 2);
+      final semMarcha = 12.5 - g.y;
+      m.tecnologias[Lado.jogador]!.add(Tecnologia.marcha);
+      final y0 = g.y;
+      rodar(m, 2);
+      expect(y0 - g.y, greaterThan(semMarcha * 1.1));
+    });
+
+    test('comércio melhora o preço de venda', () {
+      final m = rico();
+      final antes = m.precoDeVenda(Recurso.comida);
+      m.tecnologias[Lado.jogador]!.add(Tecnologia.comercio);
+      expect(m.precoDeVenda(Recurso.comida), greaterThan(antes));
+    });
+  });
+
+  group('saque', () {
+    test('prédio inimigo derrubado dá parte do custo', () {
+      final m = mundoSimples();
+      final casa = m.porPredio(Lado.vermelho, TipoPredio.casa, 3, 3);
+      final madeira = m.recurso(Lado.jogador, Recurso.madeira);
+      final g = m.porUnidade(Lado.jogador, TipoUnidade.catapulta, 3.5, 6.5);
+      m.mandar([g.id], casa.id);
+      rodar(m, 40);
+      expect(m.predios.containsKey(casa.id), isFalse);
+      final ganho = (dadosDoPredio[TipoPredio.casa]!.custo.madeira * parteDoSaque).floor();
+      expect(m.recurso(Lado.jogador, Recurso.madeira), greaterThanOrEqualTo(madeira + ganho));
+      expect(m.saqueado[Recurso.madeira], ganho);
+    });
+
+    test('aldeão inimigo carregando: a carga fica com quem o derrubou', () {
+      final m = mundoSimples();
+      final a = m.porUnidade(Lado.vermelho, TipoUnidade.aldeao, 9.5, 13.5)
+        ..carga = Recurso.ouro
+        ..cargaQtd = 9;
+      final g = m.porUnidade(Lado.jogador, TipoUnidade.cavaleiro, 9.5, 14.5);
+      final ouro = m.recurso(Lado.jogador, Recurso.ouro);
+      m.mandar([g.id], a.id);
+      rodar(m, 10);
+      expect(m.unidades.containsKey(a.id), isFalse);
+      expect(m.recurso(Lado.jogador, Recurso.ouro), ouro + 9);
+    });
+
+    test('derrubar o Centro leva metade do estoque e os aldeões passam para o seu lado', () {
+      final m = mundoSimples(objetivo: Objetivo.livre);
+      m.porPredio(Lado.jogador, TipoPredio.casa, 3, 12);
+      m.estoque[Lado.vermelho]![Recurso.comida] = 400;
+      final aldeoes = [for (var i = 0; i < 3; i++) m.porUnidade(Lado.vermelho, TipoUnidade.aldeao, 2.5 + i, 4.5)];
+      final comida = m.recurso(Lado.jogador, Recurso.comida);
+      final centro = m.centroDe(Lado.vermelho)!;
+      m.predios.remove(centro.id);
+      m.porPredio(Lado.vermelho, TipoPredio.centro, centro.x, centro.y).vida = 1;
+      final g = m.porUnidade(Lado.jogador, TipoUnidade.catapulta, centro.cx, centro.cy + 4);
+      m.mandar([g.id], m.centroDe(Lado.vermelho)!.id);
+      rodar(m, 10);
+      expect(m.centroDe(Lado.vermelho), isNull);
+      expect(m.recurso(Lado.jogador, Recurso.comida), greaterThanOrEqualTo(comida + 200));
+      expect(m.recurso(Lado.vermelho, Recurso.comida), lessThanOrEqualTo(200));
+      expect(aldeoes.every((a) => !m.unidades.containsKey(a.id)), isTrue);
+      expect(m.aldeoesDe(Lado.jogador).length, 3);
+      expect(m.fim, Fim.emAndamento, reason: 'modo livre não acaba');
+    });
+  });
+
+  group('modo livre', () {
+    test('mapa grande, tudo liberado e sem vitória', () {
+      final f = const ModoLivre(vizinhos: 1, semente: 7).fase;
+      final j = f.nova();
+      expect(f.modoLivre, isTrue);
+      expect(f.chefe, isFalse);
+      expect(j.mundo.largura, larguraGrande);
+      expect(j.mundo.prediosLiberados, containsAll(TipoPredio.values));
+      expect(j.mundo.unidadesLiberadas, containsAll(TipoUnidade.values));
+      j.mundo.predios.remove(j.mundo.centroDe(Lado.vermelho)!.id);
+      j.passo(0.1);
+      expect(j.mundo.fim, Fim.emAndamento);
+    });
+
+    test('sozinho: só o reino do jogador', () {
+      final j = const ModoLivre(vizinhos: 0, semente: 3).fase.nova();
+      expect(j.inimigos, isEmpty);
+      expect(j.mundo.lados, {Lado.jogador});
+      for (var i = 0; i < 600; i++) {
+        j.passo(0.1);
+      }
+      expect(j.mundo.fim, Fim.emAndamento);
+    });
+
+    test('em paz os vizinhos não atacam; em guerra, atacam; e eles fazem a própria economia', () {
+      int ataques(bool guerra) {
+        final j = ModoLivre(vizinhos: 2, guerra: guerra, era: Era.medieval, semente: 11).fase.nova();
+        final piloto = PilotoAutomatico();
+        while (j.mundo.tempo < 700 && j.mundo.fim == Fim.emAndamento) {
+          piloto.passo(j.mundo, 0.1);
+          j.passo(0.1);
+        }
+        expect(j.mundo.prediosDe(Lado.vermelho).any((p) => p.tipo == TipoPredio.madeireira), isTrue);
+        return j.inimigos.fold(0, (n, c) => n + c.ataques);
+      }
+
+      expect(ataques(false), 0);
+      expect(ataques(true), greaterThan(0));
+    });
+
+    test('vizinho em paz entra em guerra se o exército chega perto da vila dele', () {
+      final j = const ModoLivre(vizinhos: 1, semente: 5).fase.nova();
+      final c = j.mundo.centroDe(Lado.vermelho)!;
+      final ids = [
+        for (var i = 0; i < 3; i++) j.mundo.porUnidade(Lado.jogador, TipoUnidade.guerreiro, c.cx + i, c.cy + 5).id,
+      ];
+      j.mundo.moverPara(ids, c.cx, c.cy + 4);
+      for (var i = 0; i < 30; i++) {
+        j.passo(0.1);
+      }
+      expect(j.inimigos.single.emGuerra, isTrue);
+    });
+
+    test('salva e continua com o mesmo mapa', () {
+      const modo = ModoLivre(vizinhos: 2, guerra: true, era: Era.ouro, semente: 99);
+      final j = modo.fase.nova();
+      for (var i = 0; i < 300; i++) {
+        j.passo(0.1);
+      }
+      final texto = jsonEncode({'modo': modo.salvar(), 'jogo': j.salvar()});
+      final volta = jsonDecode(texto) as Map<String, Object?>;
+      final modo2 = ModoLivre.restaurar(volta['modo'])!;
+      final j2 = Jogo.continuar(modo2.fase, volta['jogo']! as Map<String, Object?>)!;
+      expect(jsonEncode(j2.salvar()), jsonEncode(j.salvar()));
+      expect(ModoLivre.restaurar('lixo'), isNull);
+    });
+  });
+
   group('inteligência', () {
     test('o reino inimigo trabalha: mais aldeões e prédios com o tempo', () {
       final j = faseNumero(14).nova();

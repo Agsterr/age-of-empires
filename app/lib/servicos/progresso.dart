@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../jogo/fases.dart';
+
 /// Tudo que o jogo guarda no aparelho.
 class Progresso {
   Progresso._(this._prefs);
@@ -53,6 +55,25 @@ class Progresso {
       _prefs.setString('partida', jsonEncode({'fase': fase, 'tempo': tempo, 'jogo': jogo}));
 
   Future<void> apagarPartida() => _prefs.remove('partida');
+
+  /// Reino do modo livre em andamento (guardado à parte das fases).
+  ({ModoLivre modo, double tempo, Map<String, Object?> jogo})? get partidaLivre {
+    final texto = _prefs.getString('partidaLivre');
+    if (texto == null) return null;
+    try {
+      final j = jsonDecode(texto) as Map<String, Object?>;
+      final modo = ModoLivre.restaurar(j['modo']);
+      if (modo == null) return null;
+      return (modo: modo, tempo: (j['tempo']! as num).toDouble(), jogo: j['jogo']! as Map<String, Object?>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> salvarPartidaLivre(ModoLivre modo, double tempo, Map<String, Object?> jogo) =>
+      _prefs.setString('partidaLivre', jsonEncode({'modo': modo.salvar(), 'tempo': tempo, 'jogo': jogo}));
+
+  Future<void> apagarPartidaLivre() => _prefs.remove('partidaLivre');
 
   bool get vibrar => _prefs.getBool('vibrar') ?? true;
   Future<void> setVibrar(bool v) => _prefs.setBool('vibrar', v);

@@ -13,6 +13,7 @@ import '../widgets/fundo.dart';
 import '../widgets/mascote.dart';
 import '../widgets/predios.dart';
 import 'ajuda_tela.dart';
+import 'livre_tela.dart';
 import 'loja_tela.dart';
 import 'mapa_tela.dart';
 import 'partida_tela.dart';
@@ -105,7 +106,17 @@ class _InicioTelaState extends State<InicioTela> {
                                           : PartidaTela(servicos: s, fase: proxima),
                                     ),
                                   ),
-                                  const SizedBox(height: 16),
+                                  const SizedBox(height: 12),
+                                  BotaoGrande(
+                                    key: const ValueKey('modoLivre'),
+                                    texto: t.modoLivreGrande,
+                                    subtitulo: p.partidaLivre != null ? t.continuarGrande : t.modoLivreSub,
+                                    icone: Icons.park_rounded,
+                                    altura: 62 * k,
+                                    tamanhoTexto: 24 * k,
+                                    onTap: () => _abrir(LivreTela(servicos: s)),
+                                  ),
+                                  const SizedBox(height: 12),
                                   Row(
                                     children: [
                                       Expanded(

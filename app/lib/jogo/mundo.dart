@@ -92,6 +92,9 @@ class Unidade {
   /// Alvo que o soldado atacava antes de parar para derrubar um muro no caminho.
   int? retomar;
 
+  /// Caiu num buraco: não anda nem ataca até este tempo.
+  double presoAte = 0;
+
   double recarga = 0;
   List<Point<int>> caminho = [];
   double _refazerCaminho = 0;
@@ -118,6 +121,33 @@ class Unidade {
 }
 
 /// Flecha ou pedra voando (só para desenhar).
+/// Armadilha de fogo acesa: queima quem não é do [lado] em volta até [ate].
+class Fogo {
+  Fogo(this.x, this.y, this.lado, this.ate);
+  final double x, y;
+  final Lado lado;
+  final double ate;
+}
+
+/// Armadilha que disparou (para o desenho: estacas saindo do chão, poeira do buraco).
+class Disparo {
+  Disparo(this.x, this.y, this.tipo, this.tempo);
+  final double x, y;
+  final TipoPredio tipo;
+  final double tempo;
+}
+
+/// Recursos tomados do inimigo (aparecem subindo no mapa por um instante).
+class Saque {
+  Saque(this.x, this.y, this.ganho, this.tempo, {this.aldeoes = 0});
+  final double x, y;
+  final Map<Recurso, int> ganho;
+  final double tempo;
+
+  /// Aldeões do reino derrotado que passaram a trabalhar para você.
+  final int aldeoes;
+}
+
 class Projetil {
   Projetil(this.x0, this.y0, this.x1, this.y1, this.duracao, {this.pedra = false});
   final double x0, y0, x1, y1, duracao;
@@ -132,7 +162,8 @@ class Onda {
   final Map<TipoUnidade, int> unidades;
 }
 
-enum Objetivo { destruir, sobreviver, juntar }
+/// [livre]: modo livre, sem vitória (só acaba se o Centro do jogador cair).
+enum Objetivo { destruir, sobreviver, juntar, livre }
 
 enum Fim { emAndamento, vitoria, derrota }
 
@@ -191,6 +222,31 @@ class Mundo {
   /// Quantos de cada tipo o jogador perdeu / derrubou (para o resultado).
   int baixasJogador = 0, baixasInimigo = 0;
 
+  /// Vizinhos em paz com o jogador (modo livre): ninguém ataca sozinho até a paz acabar.
+  final emPaz = <Lado>{};
+
+  /// Modo livre: os vizinhos são aliados entre si (nas fases eles também se estranham).
+  bool vizinhosAliados = false;
+
+  /// Quem briga com quem: com o jogador, só se não estiverem em paz; os reinos entre si, só fora do modo livre.
+  bool hostis(Lado a, Lado b) {
+    if (a == b) return false;
+    if (a != Lado.jogador && b != Lado.jogador) return !vizinhosAliados;
+    return !emPaz.contains(a == Lado.jogador ? b : a);
+  }
+
+  /// A paz com [l] acaba (o jogador atacou ou chegou com o exército perto).
+  void declararGuerra(Lado l) => emPaz.remove(l);
+
+  /// Armadilhas no chão (casa -> prédio): não bloqueiam a passagem.
+  final _armadilhaEm = <int, int>{};
+  final fogos = <Fogo>[];
+  final disparos = <Disparo>[];
+
+  /// Saques recentes do jogador (para o desenho) e o total saqueado na partida.
+  final saques = <Saque>[];
+  final saqueado = {for (final r in Recurso.values) r: 0};
+
   late final List<bool> _bloqueado = List.filled(largura * altura, false);
 
   /// Tecnologias já pesquisadas por cada lado.
@@ -225,9 +281,13 @@ class Mundo {
   Predio porPredio(Lado lado, TipoPredio tipo, int x, int y, {bool pronto = true}) {
     final p = Predio(_proximoId++, lado, tipo, x, y, pronto: pronto);
     predios[p.id] = p;
-    for (var i = x; i < x + p.tamanho; i++) {
-      for (var j = y; j < y + p.tamanho; j++) {
-        _bloqueado[j * largura + i] = true;
+    if (armadilhas.contains(tipo)) {
+      _marcarArmadilha(p, p.id);
+    } else {
+      for (var i = x; i < x + p.tamanho; i++) {
+        for (var j = y; j < y + p.tamanho; j++) {
+          _bloqueado[j * largura + i] = true;
+        }
       }
     }
     lados.add(lado);
@@ -273,6 +333,11 @@ class Mundo {
       'ondasEnviadas': ondasEnviadas,
       'proximoId': _proximoId,
       'baixas': [baixasJogador, baixasInimigo],
+      'saqueado': {for (final e in saqueado.entries) e.key.name: e.value},
+      'emPaz': [for (final l in emPaz) l.name],
+      'fogos': [
+        for (final f in fogos) [f.x, f.y, f.lado.index, f.ate],
+      ],
       'estoque': lados(estoque),
       'coletado': lados(coletado),
       'pesos': lados(pesos),
@@ -327,6 +392,7 @@ class Mundo {
             'alvoDoCaminho': u._alvoDoCaminho,
             'direcao': u.direcao,
             'xp': u.xp,
+            if (u.presoAte > 0) 'preso': u.presoAte,
           },
       ],
     };
@@ -350,6 +416,17 @@ class Mundo {
     final baixas = j['baixas'] as List;
     baixasJogador = baixas[0] as int;
     baixasInimigo = baixas[1] as int;
+    emPaz
+      ..clear()
+      ..addAll([for (final l in (j['emPaz'] as List?) ?? const []) Lado.values.byName(l as String)]);
+    for (final f in (j['fogos'] as List?) ?? const []) {
+      final l = f as List;
+      fogos.add(Fogo(d(l[0]), d(l[1]), Lado.values[l[2] as int], d(l[3])));
+    }
+    final sq = (j['saqueado'] as Map?) ?? const {};
+    for (final r in Recurso.values) {
+      saqueado[r] = (sq[r.name] as num?)?.toInt() ?? 0;
+    }
     recursos(estoque, j['estoque']);
     recursos(coletado, j['coletado']);
     recursos(pesos, j['pesos']);
@@ -405,6 +482,10 @@ class Mundo {
       final vida = p.vida;
       _bonusDoPredio(p);
       p.vida = vida;
+      if (armadilhas.contains(p.tipo)) {
+        _marcarArmadilha(p, p.id);
+        continue;
+      }
       for (var i = p.x; i < p.x + p.tamanho; i++) {
         for (var k = p.y; k < p.y + p.tamanho; k++) {
           _bloqueado[k * largura + i] = true;
@@ -439,6 +520,7 @@ class Mundo {
             .._alvoDoCaminho = m['alvoDoCaminho'] as int?;
       u.caminho = [for (var i = 0; i + 1 < caminho.length; i += 2) Point(caminho[i] as int, caminho[i + 1] as int)];
       u.xp = d(m['xp'] ?? 0);
+      u.presoAte = d(m['preso'] ?? 0);
       final vida = u.vida;
       _bonusDaUnidade(u);
       u.vida = vida;
@@ -528,7 +610,7 @@ class Mundo {
     for (var i = x; i < x + t; i++) {
       for (var j = y; j < y + t; j++) {
         // Ponte não se bloqueia: é o único caminho para o outro lado do rio.
-        if (!livre(i, j) || pontes.contains(Point(i, j))) return false;
+        if (!livre(i, j) || pontes.contains(Point(i, j)) || _armadilhaEm.containsKey(j * largura + i)) return false;
       }
     }
     return true;
@@ -547,6 +629,7 @@ class Mundo {
     if (tipo == TipoPredio.madeireira) {
       return c.distancia(x + t / 2, y + t / 2) <= alcanceDeObra + 6 && _arvoresPerto(x + t / 2, y + t / 2) >= 2;
     }
+    if (armadilhas.contains(tipo)) return c.distancia(x + t / 2, y + t / 2) <= alcanceDeObra + 7;
     return c.distancia(x + t / 2, y + t / 2) <= (tipo == TipoPredio.muro ? alcanceDeObra + 4 : alcanceDeObra);
   }
 
@@ -574,7 +657,11 @@ class Mundo {
     for (var x = 0; x <= largura - t; x++) {
       for (var y = 0; y <= altura - t; y++) {
         if (!podeConstruirEm(l, tipo, x, y)) continue;
-        if (tipo != TipoPredio.mina && tipo != TipoPredio.muro && tipo != TipoPredio.madeireira && !_folga(x, y, t)) {
+        if (tipo != TipoPredio.mina &&
+            tipo != TipoPredio.muro &&
+            tipo != TipoPredio.madeireira &&
+            !armadilhas.contains(tipo) &&
+            !_folga(x, y, t)) {
           continue;
         }
         final mx = x + t / 2, my = y + t / 2;
@@ -589,6 +676,10 @@ class Mundo {
         if (tipo == TipoPredio.madeireira) n = d * 0.4 - _arvoresPerto(mx, my) * 1.2 + (perigoso(l, mx, my) ? 40 : 0);
         // Muro: uma fila na frente da vila, a umas 6 casas do Centro.
         if (tipo == TipoPredio.muro) n = (d - 6).abs() * 2 - adiante;
+        // Armadilha: no caminho de quem vem atacar (na frente da vila, perto do meio), sem colar em outra.
+        if (armadilhas.contains(tipo)) {
+          n = (d - 8).abs() * 1.5 - adiante + (mx - c.cx).abs() * 0.5 + (_armadilhaPerto(x, y) ? 30 : 0);
+        }
         if (n < nota) {
           nota = n;
           melhor = Point(x, y);
@@ -596,6 +687,15 @@ class Mundo {
       }
     }
     return melhor;
+  }
+
+  bool _armadilhaPerto(int x, int y) {
+    for (var i = x - 1; i <= x + 1; i++) {
+      for (var j = y - 1; j <= y + 1; j++) {
+        if (dentro(i, j) && _armadilhaEm.containsKey(j * largura + i)) return true;
+      }
+    }
+    return false;
   }
 
   /// Nenhum prédio encostado (deixa corredor).
@@ -716,22 +816,25 @@ class Mundo {
     moverPara(ids, c.cx, c.cy + paraCima * (c.tamanho / 2 + 2.2), atacando: true);
   }
 
+  /// O jogador manda atacar quem quiser (até um vizinho em paz, e aí começa a guerra); os reinos só atacam inimigos.
+  bool _alvoDe(Lado l, Lado outro) => l == Lado.jogador ? outro != l : hostis(outro, l);
+
   Point<double>? _alvoDeAtaque(Lado l) {
     final c = centroDe(l);
     final ox = c?.cx ?? largura / 2, oy = c?.cy ?? altura / 2;
     Predio? melhor;
     var d = double.infinity;
     for (final p in predios.values) {
-      if (p.lado == l || p.tipo != TipoPredio.centro) continue;
+      if (p.tipo != TipoPredio.centro || !_alvoDe(l, p.lado)) continue;
       final dd = _dist(ox, oy, p.cx, p.cy);
       if (dd < d) {
         d = dd;
         melhor = p;
       }
     }
-    melhor ??= predios.values.where((p) => p.lado != l).firstOrNull;
+    melhor ??= predios.values.where((p) => _alvoDe(l, p.lado) && !armadilhas.contains(p.tipo)).firstOrNull;
     if (melhor != null) return Point(melhor.cx, melhor.cy);
-    final inimigo = unidades.values.where((u) => u.lado != l).firstOrNull;
+    final inimigo = unidades.values.where((u) => _alvoDe(l, u.lado)).firstOrNull;
     return inimigo == null ? null : Point(inimigo.x, inimigo.y);
   }
 
@@ -798,7 +901,7 @@ class Mundo {
   }
 
   /// Perto de prédio inimigo (o Centro e as torres atiram): aldeão não vai lá sozinho.
-  bool perigoso(Lado l, double x, double y) => predios.values.any((p) => p.lado != l && p.distancia(x, y) < 7);
+  bool perigoso(Lado l, double x, double y) => predios.values.any((p) => hostis(p.lado, l) && p.distancia(x, y) < 7);
 
   int _trabalhadores(int alvo) => unidades.values.where((u) => u.alvo == alvo && u.tarefa == Tarefa.coletar).length;
 
@@ -888,7 +991,8 @@ class Mundo {
   bool temPronto(Lado l, TipoPredio t) => prediosDe(l).any((p) => p.tipo == t && p.pronto);
 
   /// Ouro que se recebe vendendo 100 de [r] agora.
-  int precoDeVenda(Recurso r) => (precos[r]! * parteDaVenda).round();
+  int precoDeVenda(Recurso r, [Lado l = Lado.jogador]) =>
+      (precos[r]! * (tem(l, Tecnologia.comercio) ? parteDaVendaComComercio : parteDaVenda)).round();
 
   /// Ouro que custa comprar 100 de [r] agora.
   int precoDeCompra(Recurso r) => precos[r]!.round();
@@ -897,7 +1001,7 @@ class Mundo {
   bool vender(Lado l, Recurso r) {
     if (r == Recurso.ouro || !temPronto(l, TipoPredio.mercado) || recurso(l, r) < 100) return false;
     estoque[l]![r] = recurso(l, r) - 100;
-    estoque[l]![Recurso.ouro] = recurso(l, Recurso.ouro) + precoDeVenda(r);
+    estoque[l]![Recurso.ouro] = recurso(l, Recurso.ouro) + precoDeVenda(r, l);
     precos[r] = max(precoMinimo, precos[r]! - passoDoPreco);
     return true;
   }
@@ -916,7 +1020,8 @@ class Mundo {
   /// Começa a pesquisar [t] na ferraria [predioId]. Devolve se começou.
   bool pesquisar(int predioId, Tecnologia t) {
     final p = predios[predioId];
-    if (p == null || p.tipo != TipoPredio.ferraria || !p.pronto || p.pesquisa != null) return false;
+    if (p == null || p.tipo != t.onde || !p.pronto || p.pesquisa != null) return false;
+    if (t.requer != null && !tem(p.lado, t.requer!)) return false;
     if (tem(p.lado, t) || _pesquisando(p.lado, t) || !podePagar(p.lado, t.custo)) return false;
     pagar(p.lado, t.custo);
     p
@@ -924,6 +1029,9 @@ class Mundo {
       ..progressoPesquisa = 0;
     return true;
   }
+
+  /// Alcance do ataque (balística: arqueiros e catapultas mais longe).
+  double alcanceDe(Unidade u) => u.dados.alcance + (u.dados.distancia && tem(u.lado, Tecnologia.balistica) ? 1 : 0);
 
   bool _pesquisando(Lado l, Tecnologia t) => prediosDe(l).any((p) => p.pesquisa == t);
 
@@ -956,6 +1064,8 @@ class Mundo {
   void passo(double dt) {
     if (fim != Fim.emAndamento) return;
     tempo += dt;
+    saques.removeWhere((s) => tempo - s.tempo > 2.5);
+    disparos.removeWhere((x) => tempo - x.tempo > 1.2);
     for (final p in predios.values.toList()) {
       if (predios.containsKey(p.id)) _passoPredio(p, dt);
     }
@@ -963,6 +1073,7 @@ class Mundo {
       if (unidades.containsKey(u.id)) _passoUnidade(u, dt);
     }
     _afastar(dt);
+    _passoArmadilhas(dt);
     for (final pr in projeteis) {
       pr.t += dt;
     }
@@ -986,7 +1097,7 @@ class Mundo {
     if (p.tipo == TipoPredio.mina) {
       final veio = veioDeOuro(p.x, p.y);
       if (veio != null) {
-        final q = min(ouroDaMina * dt, veio.quantidade);
+        final q = min(ouroDaMina * (tem(p.lado, Tecnologia.mineracao) ? 1.5 : 1) * dt, veio.quantidade);
         veio.quantidade -= q;
         _render(p.lado, Recurso.ouro, q);
         if (veio.acabou) {
@@ -995,7 +1106,9 @@ class Mundo {
         }
       }
     }
-    if (p.tipo == TipoPredio.mercado) _render(p.lado, Recurso.ouro, ouroDoMercado * dt);
+    if (p.tipo == TipoPredio.mercado) {
+      _render(p.lado, Recurso.ouro, ouroDoMercado * (tem(p.lado, Tecnologia.comercio) ? 2 : 1) * dt);
+    }
     if (p.fila.isNotEmpty) {
       p.progressoFila += dt / dadosDaUnidade[p.fila.first]!.tempo;
       if (p.progressoFila >= 1) {
@@ -1003,6 +1116,13 @@ class Mundo {
         p.progressoFila = 0;
         final c = _casaPerto(p);
         final u = porUnidade(p.lado, tipo, c.x + 0.5, c.y + 0.5);
+        // Centro de batalha: soldados já saem veteranos (ou elite).
+        if (u.soldado) {
+          u.xp = tem(p.lado, Tecnologia.disciplina)
+              ? experienciaDoNivel[2]
+              : (tem(p.lado, Tecnologia.treinamento) ? experienciaDoNivel[1] : 0);
+          if (u.xp > 0) _bonusDaUnidade(u);
+        }
         if (u.aldeao) {
           _trabalhoNovo(u);
         } else {
@@ -1078,6 +1198,10 @@ class Mundo {
 
   void _passoUnidade(Unidade u, double dt) {
     u.recarga = max(0, u.recarga - dt);
+    if (u.presoAte > tempo) {
+      u.trabalhando = false;
+      return;
+    }
     // Herói se cura devagar.
     if (u.nivel >= 3 && u.vida < u.vidaMaxima) u.vida = min(u.vidaMaxima, u.vida + dt);
     switch (u.tarefa) {
@@ -1114,7 +1238,7 @@ class Mundo {
       u.lado,
       u.x,
       u.y,
-      max(visao, u.dados.alcance + 1),
+      max(visao, alcanceDe(u) + 1),
       soUnidades: !longe,
       prefere: u.nivel >= 2 ? u.dados.contra.keys : const [],
     );
@@ -1175,7 +1299,7 @@ class Mundo {
         return;
       }
     }
-    if (d <= u.dados.alcance + 0.35) {
+    if (d <= alcanceDe(u) + 0.35) {
       u
         ..caminho = []
         ..trabalhando = true;
@@ -1325,7 +1449,10 @@ class Mundo {
     u.trabalhando = true;
     if (alvo is Fonte) u.direcao = alvo.cx > u.x ? 1 : -1;
     final r = alvo is Fonte ? alvo.recurso : producaoDoPredio[(alvo as Predio).tipo]!;
-    final ferramentas = tem(u.lado, Tecnologia.ferramentas) ? 1.2 : 1.0;
+    final ferramentas =
+        (tem(u.lado, Tecnologia.ferramentas) ? 1.2 : 1.0) *
+        (alvo is Predio && tem(u.lado, Tecnologia.agricultura) ? 1.25 : 1.0) *
+        (r == Recurso.ouro && tem(u.lado, Tecnologia.mineracao) ? 1.15 : 1.0);
     final q = min(taxaDeColeta(r, fazenda: fazenda) * ferramentas * dt, alvo is Fonte ? alvo.quantidade : 999);
     u
       ..carga = r
@@ -1364,7 +1491,7 @@ class Mundo {
     u.trabalhando = true;
     u.direcao = p.cx > u.x ? 1 : -1;
     final antes = p.obra;
-    p.obra = min(1, p.obra + dt / p.dados.tempo);
+    p.obra = min(1, p.obra + dt / p.dados.tempo * (tem(p.lado, Tecnologia.engenharia) ? 1.5 : 1));
     p.vida = min(p.vidaMaxima, p.vida + (p.obra - antes) * p.vidaMaxima * 0.9);
     if (p.pronto) _depoisDaObra(u, p);
   }
@@ -1392,10 +1519,20 @@ class Mundo {
   }
 
   void _ferir(Unidade alvo, double dano, Lado de, {Unidade? quem}) {
+    if (emPaz.isNotEmpty) {
+      emPaz
+        ..remove(alvo.lado)
+        ..remove(de);
+    }
     alvo.vida -= dano;
     if (quem != null) _ganharXp(quem, alvo.vida <= 0 ? 1.15 : 0.15);
     if (alvo.vida <= 0) {
       unidades.remove(alvo.id);
+      // Aldeão inimigo derrubado: a carga dele é sua.
+      final carga = alvo.carga;
+      if (de == Lado.jogador && carga != null && alvo.cargaQtd >= 1) {
+        _saquear(alvo.x, alvo.y, {carga: alvo.cargaQtd.floor()});
+      }
       if (alvo.lado == Lado.jogador) {
         baixasJogador++;
       } else {
@@ -1411,11 +1548,20 @@ class Mundo {
   }
 
   void _ferirPredio(Predio p, double dano, Lado de, {Unidade? quem}) {
+    if (emPaz.isNotEmpty) {
+      emPaz
+        ..remove(p.lado)
+        ..remove(de);
+    }
     p.vida -= dano;
     if (p.vida > 0) return;
     if (quem != null) _ganharXp(quem, 2);
     predios.remove(p.id);
     if (p.tipo == TipoPredio.muro) _muroEm.remove(p.y * largura + p.x);
+    if (armadilhas.contains(p.tipo)) {
+      _marcarArmadilha(p, null);
+      return;
+    }
     for (var i = p.x; i < p.x + p.tamanho; i++) {
       for (var j = p.y; j < p.y + p.tamanho; j++) {
         _bloqueado[j * largura + i] = false;
@@ -1426,7 +1572,113 @@ class Mundo {
       pagar(p.lado, dadosDaUnidade[t]!.custo, sinal: 1);
     }
     if (p.lado != Lado.jogador) baixasInimigo++;
+    if (de == Lado.jogador && p.lado != Lado.jogador) _saquearPredio(p);
     _refazerTodosOsCaminhos();
+  }
+
+  /// Inimigo que pisa numa armadilha pronta a dispara; o fogo aceso queima quem está perto.
+  double _dtAtual = 0;
+
+  void _passoArmadilhas(double dt) {
+    _dtAtual = dt;
+    if (_armadilhaEm.isNotEmpty) {
+      for (final u in unidades.values.toList()) {
+        if (!unidades.containsKey(u.id)) continue;
+        final x = u.x.floor(), y = u.y.floor();
+        if (!dentro(x, y)) continue;
+        final p = predios[_armadilhaEm[y * largura + x] ?? -1];
+        if (p == null || !p.pronto || !hostis(p.lado, u.lado)) continue;
+        _disparar(p, u);
+      }
+    }
+    fogos.removeWhere((f) => tempo >= f.ate);
+    for (final f in fogos) {
+      for (final u in unidades.values.toList()) {
+        if (hostis(u.lado, f.lado) && unidades.containsKey(u.id) && _dist(u.x, u.y, f.x, f.y) <= raioDoFogo) {
+          _ferir(u, danoDoFogo * dt, f.lado);
+        }
+      }
+    }
+  }
+
+  void _marcarArmadilha(Predio p, int? id) {
+    for (var i = p.x; i < p.x + p.tamanho; i++) {
+      for (var j = p.y; j < p.y + p.tamanho; j++) {
+        if (id == null) {
+          _armadilhaEm.remove(j * largura + i);
+        } else {
+          _armadilhaEm[j * largura + i] = id;
+        }
+      }
+    }
+  }
+
+  /// Areia movediça do inimigo na casa onde a unidade está.
+  bool naAreia(Unidade u) {
+    final x = u.x.floor(), y = u.y.floor();
+    if (!dentro(x, y)) return false;
+    final p = predios[_armadilhaEm[y * largura + x] ?? -1];
+    return p != null && p.tipo == TipoPredio.areia && p.pronto && hostis(p.lado, u.lado);
+  }
+
+  void _disparar(Predio p, Unidade quem) {
+    if (p.tipo == TipoPredio.areia) {
+      _ferir(quem, danoDaAreia * _dtAtual, p.lado);
+      return;
+    }
+    predios.remove(p.id);
+    _marcarArmadilha(p, null);
+    disparos.add(Disparo(p.cx, p.cy, p.tipo, tempo));
+    switch (p.tipo) {
+      case TipoPredio.armadilha:
+        for (final u in unidades.values.toList()) {
+          if (hostis(u.lado, p.lado) && _dist(u.x, u.y, p.cx, p.cy) <= 1.2) _ferir(u, danoDaArmadilha, p.lado);
+        }
+      case TipoPredio.buraco:
+        quem
+          ..presoAte = tempo + presoNoBuraco
+          ..caminho = []
+          ..x = p.cx
+          ..y = p.cy;
+        _ferir(quem, danoDoBuraco, p.lado);
+      case TipoPredio.fogo:
+        fogos.add(Fogo(p.cx, p.cy, p.lado, tempo + duracaoDoFogo));
+      default:
+        break;
+    }
+  }
+
+  /// Saque: prédio inimigo derrubado dá parte do que custou. O Centro da Vila entrega metade do estoque do reino,
+  /// e os aldeões dele que sobraram passam a trabalhar para você (se couber na população).
+  void _saquearPredio(Predio p) {
+    final ganho = <Recurso, int>{
+      for (final r in Recurso.values) r: (p.dados.custo.de(r) * parteDoSaque * (p.pronto ? 1 : p.obra)).floor(),
+    };
+    var convertidos = 0;
+    if (p.tipo == TipoPredio.centro && !prediosDe(p.lado).any((o) => o.tipo == TipoPredio.centro)) {
+      for (final r in Recurso.values) {
+        final metade = recurso(p.lado, r) ~/ 2;
+        estoque[p.lado]![r] = recurso(p.lado, r) - metade;
+        ganho[r] = ganho[r]! + metade;
+      }
+      for (final a in aldeoesDe(p.lado).toList()) {
+        if (populacao(Lado.jogador) >= limitePopulacao(Lado.jogador)) break;
+        unidades.remove(a.id);
+        porUnidade(Lado.jogador, TipoUnidade.aldeao, a.x, a.y).vida = a.vida;
+        convertidos++;
+      }
+    }
+    _saquear(p.cx, p.cy, ganho, aldeoes: convertidos);
+  }
+
+  void _saquear(double x, double y, Map<Recurso, int> ganho, {int aldeoes = 0}) {
+    ganho.removeWhere((_, q) => q <= 0);
+    if (ganho.isEmpty && aldeoes == 0) return;
+    ganho.forEach((r, q) {
+      estoque[Lado.jogador]![r] = recurso(Lado.jogador, r) + q;
+      saqueado[r] = saqueado[r]! + q;
+    });
+    saques.add(Saque(x, y, ganho, tempo, aldeoes: aldeoes));
   }
 
   /// Inimigo mais perto num raio: unidades primeiro (soldados antes de aldeões quando perto), depois prédios.
@@ -1442,7 +1694,7 @@ class Mundo {
     Unidade? melhor;
     var nota = double.infinity;
     for (final u in unidades.values) {
-      if (u.lado == l) continue;
+      if (!hostis(u.lado, l)) continue;
       if (soSoldados && u.aldeao) continue;
       final d = _dist(x, y, u.x, u.y);
       if (d > raio) continue;
@@ -1456,7 +1708,7 @@ class Mundo {
     Predio? pr;
     var dp = double.infinity;
     for (final p in predios.values) {
-      if (p.lado == l) continue;
+      if (!hostis(p.lado, l) || armadilhas.contains(p.tipo)) continue;
       final d = p.distancia(x, y);
       if (d <= raio && d < dp) {
         dp = d;
@@ -1503,6 +1755,8 @@ class Mundo {
         if (ondasEnviadas >= ondas.length && !unidades.values.any((u) => u.lado.inimigo)) fim = Fim.vitoria;
       case Objetivo.juntar:
         if (meta.entries.every((e) => coletado[Lado.jogador]![e.key]! >= e.value)) fim = Fim.vitoria;
+      case Objetivo.livre:
+        break;
     }
   }
 
@@ -1527,7 +1781,7 @@ class Mundo {
   Predio? _muroInimigo(int x, int y, Lado l) {
     if (!dentro(x, y)) return null;
     final p = predios[_muroEm[y * largura + x] ?? -1];
-    return p != null && p.lado != l ? p : null;
+    return p != null && hostis(p.lado, l) ? p : null;
   }
 
   void _seguir(Unidade u, double dt) {
@@ -1560,7 +1814,13 @@ class Mundo {
     final dx = tx - u.x, dy = ty - u.y;
     final d = sqrt(dx * dx + dy * dy);
     if (d < 1e-6) return;
-    final s = min(d, u.dados.velocidade * dt);
+    final s = min(
+      d,
+      u.dados.velocidade *
+          (u.soldado && tem(u.lado, Tecnologia.marcha) ? 1.15 : 1) *
+          (_armadilhaEm.isNotEmpty && naAreia(u) ? lentidaoDaAreia : 1) *
+          dt,
+    );
     u
       ..x += dx / d * s
       ..y += dy / d * s;

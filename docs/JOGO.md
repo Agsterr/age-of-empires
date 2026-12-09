@@ -31,6 +31,12 @@ Regras em `app/lib/jogo/` (Dart puro): `regras.dart` (números), `mundo.dart` (s
 | Forja (fase 9) | 110 madeira | 16 s | Pesquisa tecnologias (uma por vez em cada forja) |
 | Mina de ouro (fase 12) | 80 madeira | 12 s | Encostada num veio de ouro, **em qualquer lugar do mapa**: tira 0,45 ouro/s sozinha e guarda o ouro dos aldeões |
 | Viveiro (fase 13) | 40 comida + 20 madeira | 8 s | Plantação de árvores: madeira sem fim com 1 aldeão (como a fazenda) |
+| Centro de pesquisa (fase 15) | 150 madeira + 50 ouro | 20 s | Pesquisa as tecnologias da economia |
+| Centro de batalha (fase 16) | 150 madeira + 80 ouro | 22 s | Pesquisa as tecnologias do exército |
+| Estacas (fase 17) | 30 madeira | 3 s | Armadilha: 45 de dano em quem pisa, depois some |
+| Buraco (fase 17) | 15 madeira + 20 comida | 4 s | Armadilha: 20 de dano e o inimigo fica preso 6 s |
+| Fogo (fase 17) | 40 madeira + 20 ouro | 3 s | Armadilha: acende por 6 s e queima (9/s) quem estiver a 1,5 casa |
+| Areia movediça (fase 19) | 20 madeira + 40 ouro | 6 s | 2×2, fica para sempre: inimigo anda a 35% e perde 2 de vida/s |
 
 **Mercado:** o preço começa em 100 ouro por 100 (vender paga 80%). Cada venda baixa 6 e cada compra sobe 6
 (entre 25 e 300) — vender muito da mesma coisa rende cada vez menos.
@@ -43,6 +49,26 @@ Regras em `app/lib/jogo/` (Dart puro): `regras.dart` (números), `mundo.dart` (s
 | Torres fortes | 120 madeira + 80 ouro | 35 s | Torre e Centro: +50% de vida, ×1,5 de dano, +1 de alcance (bandeira dourada) |
 | Muros de pedra | 100 madeira + 40 ouro | 25 s | Muros com o dobro de vida (desenho de pedra) |
 | Ferramentas | 80 comida + 80 madeira | 25 s | Aldeões coletam ×1,2 |
+
+**Tecnologias do Centro de pesquisa e do Centro de batalha** (uma por vez em cada prédio):
+| Tecnologia | Onde | Custo | Tempo | Efeito |
+|---|---|---|---|---|
+| Agricultura | pesquisa | 60 comida + 100 madeira | 25 s | Fazendas e viveiros rendem ×1,25 |
+| Mineração | pesquisa | 80 comida + 120 madeira | 30 s | Minas de ouro ×1,5; aldeões cavam ×1,15 |
+| Comércio | pesquisa | 100 comida + 100 madeira | 30 s | Mercado paga 90% na venda e o comércio dá o dobro |
+| Engenharia | pesquisa | 150 madeira + 50 ouro | 35 s | Obras ×1,5 mais rápidas |
+| Treinamento | batalha | 150 comida + 80 ouro | 35 s | Soldados nascem Veteranos (1★) |
+| Disciplina | batalha | 250 comida + 150 ouro | 45 s | Soldados nascem Elite (2★); precisa do Treinamento |
+| Marcha | batalha | 120 comida + 60 madeira | 30 s | Soldados andam ×1,15 |
+| Balística | batalha | 150 madeira + 100 ouro | 40 s | Arqueiros e catapultas: +1 de alcance |
+
+**Armadilhas** (`_passoArmadilhas` em `mundo.dart`): não bloqueiam o caminho, só disparam com inimigos (os seus passam
+por cima). Podem ser postas mais longe do Centro (até 16 casas), uma atrás da outra; o "lugar que brilha" escolhe a
+frente da vila. Estacas, buraco e fogo somem depois de disparar; a areia fica.
+
+**Saque:** derrubar um prédio inimigo dá 40% do custo dele; matar um aldeão inimigo dá a carga que ele levava;
+derrubar o último Centro de um reino toma metade do estoque dele e os aldeões que sobraram passam a trabalhar para
+você (até o limite de população).
 
 Construir: **Construir → prédio → toque no mapa** (ou "Pôr no lugar que brilha"). Só perto do seu Centro (9 casas),
 nunca em cima de árvore, mina ou outro prédio. Os aldeões escolhidos (ou o mais perto) vão erguer o prédio.
@@ -91,6 +117,16 @@ com mercado e muita comida/madeira mas pouco ouro, **vender**; com 8+ soldados e
 (armas, armaduras, ferramentas, e torres/muros se você tiver). Os reinos inimigos das fases não usam mercado, forja nem
 mina (o equilíbrio das fases continua o mesmo); no modo livre eles constroem madeireira e mina.
 
+## Modo livre (`ModoLivre` em `fases.dart`, tela `livre_tela.dart`)
+Botão **MODO LIVRE** na tela inicial. Sem vitória nem relógio: viver no reino. O jogador escolhe 0 a 3 reinos
+vizinhos, **em paz** ou **em guerra**, e a era (só as já liberadas nas fases). Mapa grande, tudo liberado, poderes
+valem. Partida salva à parte (`Progresso.partidaLivre`); "Novo reino" sorteia outro mapa.
+- **Em paz:** os vizinhos não atacam; se os seus soldados chegarem perto do Centro deles (9 casas) ou se alguém ferir
+  alguém, entram em guerra (`Mundo.emPaz`, `hostis`). Torres não atiram em quem está em paz.
+- **Em guerra:** ataques a partir de 6 min, a cada ~2 min, ondas que crescem até um teto pela era.
+- Os vizinhos não brigam entre si (`vizinhosAliados`, só no modo livre) e têm economia completa.
+- Perder o Centro acaba com aquele reino (apaga o salvo).
+
 ## Objetivos
 - **Derrubar o Centro**: destrua o Centro da Vila de todos os reinos inimigos.
 - **Sobreviver**: ondas chegam pela borda de cima; vença quando todas acabarem.
@@ -135,7 +171,8 @@ das pontes nem logo na saída delas.
 fases alternadas, até 3 reinos na fase 48) e **Era Lendária** (51–60, terra mágica roxa, rio em quase todas, 3 reinos
 a partir da 56). Nas duas últimas as ondas param de crescer como antes (o rio já atrasa a defesa).
 Libera: fazenda na fase 2, torre na 3, madeireira na 4, arqueiro na 6, muro (e veteranos) na 7, mercado na 8,
-forja na 9, cavaleiro na 11, mina de ouro na 12, viveiro na 13, catapulta na 21. Fase 10 de cada era é o chefe
+forja na 9, cavaleiro na 11, mina de ouro na 12, viveiro na 13, centro de pesquisa na 15, centro de batalha na 16,
+estacas, buraco e fogo na 17, areia movediça na 19, catapulta na 21. Fase 10 de cada era é o chefe
 (inimigo com quartel, guardas e torre).
 
 | Fase | Era | Objetivo | Inimigos (nível) | Mapa | Meta 3★ | Novidade |
@@ -154,11 +191,11 @@ forja na 9, cavaleiro na 11, mina de ouro na 12, viveiro na 13, catapulta na 21.
 | 12 | bronze | Juntar 500 comida + 380 madeira | n1 | 20×28 | 3:00 | mina de ouro |
 | 13 | bronze | Sobreviver a 4 ondas | — | 20×28 | 6:30 | viveiro |
 | 14 | bronze | Derrubar o Centro | n1 | 20×28 | 5:10 |  |
-| 15 | bronze | Juntar 280 ouro + 280 madeira | n1 | 20×28 | 3:00 |  |
-| 16 | bronze | Derrubar o Centro | n2 | 20×28 | 11:20 |  |
-| 17 | bronze | Sobreviver a 4 ondas | — | 20×28 | 6:30 |  |
+| 15 | bronze | Juntar 280 ouro + 280 madeira | n1 | 20×28 | 3:00 | centro de pesquisa |
+| 16 | bronze | Derrubar o Centro | n2 | 20×28 | 11:20 | centro de batalha |
+| 17 | bronze | Sobreviver a 4 ondas | — | 20×28 | 6:30 | armadilhas |
 | 18 | bronze | Derrubar o Centro | n2 | 20×28 | 6:00 |  |
-| 19 | bronze | Sobreviver a 4 ondas | — | 20×28 | 6:30 |  |
+| 19 | bronze | Sobreviver a 4 ondas | — | 20×28 | 6:30 | areia movediça |
 | 20 | bronze | Derrubar o Centro | n2 | 20×28 | 12:00 | chefe |
 | 21 | medieval | Derrubar o Centro | n2 | 20×28 | 9:10 | catapulta |
 | 22 | medieval | Juntar 600 comida + 460 madeira | n1 | 20×28 | 3:30 |  |

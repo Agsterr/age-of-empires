@@ -166,6 +166,13 @@ void pintarPredio(
   bool melhorado = false,
 }) {
   final t = area.width;
+  // Armadilhas ficam no chão, sem lote (e mais apagadas enquanto montam).
+  if (armadilhas.contains(tipo)) {
+    canvas.saveLayer(area.inflate(t), Paint()..color = Color.fromRGBO(0, 0, 0, obra < 1 ? 0.5 : 1));
+    _armadilha(canvas, area, tipo, dono);
+    canvas.restore();
+    return;
+  }
   // Chão do lote.
   final lote = RRect.fromRectAndRadius(area.deflate(t * 0.04), Radius.circular(t * 0.12));
   canvas.drawRRect(lote.shift(Offset(0, t * 0.03)), Paint()..color = const Color(0x33000000));
@@ -208,6 +215,12 @@ void pintarPredio(
       _ferraria(canvas, area, dono, era);
     case TipoPredio.madeireira:
       _madeireira(canvas, area, dono);
+    case TipoPredio.centroPesquisa:
+      _centroPesquisa(canvas, area, dono, era);
+    case TipoPredio.centroBatalha:
+      _centroBatalha(canvas, area, dono);
+    case TipoPredio.armadilha || TipoPredio.buraco || TipoPredio.fogo || TipoPredio.areia:
+      break;
   }
   if (obra < 1) {
     canvas.restore();
@@ -584,4 +597,189 @@ void _andaime(Canvas canvas, Rect area) {
   canvas.drawLine(r.bottomRight, r.topRight.translate(0, t * 0.1), madeira);
   canvas.drawLine(r.centerLeft, r.centerRight, madeira);
   canvas.drawLine(r.bottomLeft, r.centerRight, madeira);
+}
+
+/// Centro de pesquisa: prédio de pedra com cúpula de observatório, luneta e livro aberto na frente.
+void _centroPesquisa(Canvas canvas, Rect area, Lado dono, Era era) {
+  final t = area.width;
+  _contorno.strokeWidth = max(1, t * 0.025);
+  final corpo = Rect.fromLTWH(area.left + t * 0.14, area.top + t * 0.42, t * 0.72, t * 0.44);
+  canvas.drawRect(corpo, Paint()..color = _pedraCastelo(era));
+  canvas.drawRect(corpo, _contorno);
+  // Colunas.
+  for (var i = 0; i < 4; i++) {
+    final x = corpo.left + t * (0.08 + i * 0.18);
+    canvas.drawRect(
+      Rect.fromLTWH(x, corpo.top + t * 0.06, t * 0.06, t * 0.3),
+      Paint()..color = const Color(0x33000000),
+    );
+  }
+  // Cúpula na cor do dono com a fenda da luneta.
+  final cupula = Rect.fromCenter(center: Offset(corpo.center.dx, corpo.top), width: t * 0.56, height: t * 0.56);
+  canvas.drawArc(cupula, pi, pi, true, Paint()..color = dono.cor);
+  canvas.drawArc(cupula, pi, pi, true, _contorno);
+  canvas.drawRect(
+    Rect.fromLTWH(corpo.center.dx - t * 0.04, cupula.top + t * 0.04, t * 0.08, t * 0.22),
+    Paint()..color = const Color(0xFF2A2350),
+  );
+  final luneta = Paint()
+    ..color = const Color(0xFFFFC233)
+    ..strokeWidth = max(1.5, t * 0.06)
+    ..strokeCap = StrokeCap.round;
+  canvas.drawLine(
+    Offset(corpo.center.dx, cupula.top + t * 0.12),
+    Offset(corpo.center.dx + t * 0.2, cupula.top - t * 0.06),
+    luneta,
+  );
+  // Livro aberto na porta.
+  final livro = Offset(corpo.center.dx, corpo.bottom - t * 0.1);
+  for (final lado in [-1.0, 1.0]) {
+    final pagina = Path()
+      ..moveTo(livro.dx, livro.dy)
+      ..lineTo(livro.dx + lado * t * 0.14, livro.dy - t * 0.04)
+      ..lineTo(livro.dx + lado * t * 0.14, livro.dy - t * 0.16)
+      ..lineTo(livro.dx, livro.dy - t * 0.12)
+      ..close();
+    canvas.drawPath(pagina, Paint()..color = Colors.white);
+    canvas.drawPath(pagina, _contorno);
+  }
+}
+
+/// Centro de batalha: arena cercada com boneco de treino, alvo de flechas e bandeira com espadas cruzadas.
+void _centroBatalha(Canvas canvas, Rect area, Lado dono) {
+  final t = area.width;
+  _contorno.strokeWidth = max(1, t * 0.025);
+  final arena = Rect.fromLTWH(area.left + t * 0.08, area.top + t * 0.3, t * 0.84, t * 0.6);
+  canvas.drawOval(arena, Paint()..color = const Color(0xFFE2C084));
+  canvas.drawOval(
+    arena,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = max(2, t * 0.06)
+      ..color = const Color(0xFF9C6B3E),
+  );
+  // Alvo de flechas.
+  final alvo = Offset(arena.left + t * 0.22, arena.center.dy - t * 0.02);
+  for (final (r, cor) in [(0.13, Colors.white), (0.09, const Color(0xFFE53950)), (0.04, Colors.white)]) {
+    canvas.drawCircle(alvo, t * r, Paint()..color = cor);
+  }
+  canvas.drawCircle(alvo, t * 0.13, _contorno);
+  // Boneco de palha.
+  final b = Offset(arena.right - t * 0.24, arena.center.dy + t * 0.1);
+  final palha = Paint()
+    ..color = const Color(0xFFD9A441)
+    ..strokeWidth = max(1.5, t * 0.05)
+    ..strokeCap = StrokeCap.round;
+  canvas.drawLine(b, b.translate(0, -t * 0.3), palha);
+  canvas.drawLine(b.translate(-t * 0.12, -t * 0.2), b.translate(t * 0.12, -t * 0.2), palha);
+  canvas.drawCircle(b.translate(0, -t * 0.36), t * 0.07, Paint()..color = const Color(0xFFD9A441));
+  // Mastro com bandeira e espadas cruzadas.
+  final m = Offset(area.center.dx, area.top + t * 0.04);
+  canvas.drawLine(
+    m,
+    m.translate(0, t * 0.5),
+    Paint()
+      ..color = const Color(0xFF5A3418)
+      ..strokeWidth = max(1.2, t * 0.04),
+  );
+  final bandeira = Rect.fromLTWH(m.dx, m.dy, t * 0.3, t * 0.2);
+  canvas.drawRect(bandeira, Paint()..color = dono.cor);
+  canvas.drawRect(bandeira, _contorno);
+  final espada = Paint()
+    ..color = Colors.white
+    ..strokeWidth = max(1, t * 0.025)
+    ..strokeCap = StrokeCap.round;
+  canvas.drawLine(
+    bandeira.topLeft.translate(t * 0.06, t * 0.04),
+    bandeira.bottomRight.translate(-t * 0.06, -t * 0.04),
+    espada,
+  );
+  canvas.drawLine(
+    bandeira.bottomLeft.translate(t * 0.06, -t * 0.04),
+    bandeira.topRight.translate(-t * 0.06, t * 0.04),
+    espada,
+  );
+}
+
+/// Armadilhas no chão: estacas, buraco coberto de folhas, barril de fogo e areia movediça.
+void _armadilha(Canvas canvas, Rect area, TipoPredio tipo, Lado dono) {
+  final t = area.width;
+  final c = area.center;
+  final marca = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = max(1, t * 0.04)
+    ..color = dono.cor.withValues(alpha: 0.7);
+  switch (tipo) {
+    case TipoPredio.armadilha:
+      canvas.drawOval(
+        Rect.fromCenter(center: c, width: t * 0.86, height: t * 0.6),
+        Paint()..color = const Color(0xFF6B4A2B),
+      );
+      final estaca = Paint()..color = const Color(0xFFE8D2A6);
+      for (final (dx, dy) in [(-0.22, 0.05), (0.0, -0.06), (0.22, 0.05), (-0.1, 0.14), (0.12, 0.14)]) {
+        final base = c.translate(t * dx, t * dy);
+        final ponta = Path()
+          ..moveTo(base.dx - t * 0.06, base.dy)
+          ..lineTo(base.dx, base.dy - t * 0.22)
+          ..lineTo(base.dx + t * 0.06, base.dy)
+          ..close();
+        canvas.drawPath(ponta, estaca);
+      }
+      canvas.drawOval(Rect.fromCenter(center: c, width: t * 0.86, height: t * 0.6), marca);
+    case TipoPredio.buraco:
+      canvas.drawOval(
+        Rect.fromCenter(center: c, width: t * 0.84, height: t * 0.62),
+        Paint()..color = const Color(0xFF2A1A10),
+      );
+      for (final (dx, dy, cor) in [
+        (-0.18, -0.08, const Color(0xFF6FBF4A)),
+        (0.16, -0.04, const Color(0xFF8BD45A)),
+        (-0.02, 0.1, const Color(0xFF4E9A3A)),
+        (0.2, 0.12, const Color(0xFFB7D96A)),
+      ]) {
+        canvas.drawOval(
+          Rect.fromCenter(center: c.translate(t * dx, t * dy), width: t * 0.34, height: t * 0.18),
+          Paint()..color = cor,
+        );
+      }
+      canvas.drawOval(Rect.fromCenter(center: c, width: t * 0.84, height: t * 0.62), marca);
+    case TipoPredio.fogo:
+      final barril = Rect.fromCenter(center: c.translate(0, t * 0.05), width: t * 0.46, height: t * 0.56);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(barril, Radius.circular(t * 0.12)),
+        Paint()..color = const Color(0xFF8A4B22),
+      );
+      for (final y in [barril.top + t * 0.12, barril.bottom - t * 0.12]) {
+        canvas.drawLine(
+          Offset(barril.left, y),
+          Offset(barril.right, y),
+          Paint()
+            ..color = const Color(0xFF3A2414)
+            ..strokeWidth = max(1, t * 0.04),
+        );
+      }
+      // Gota de óleo e a chama de aviso.
+      canvas.drawCircle(barril.center, t * 0.08, Paint()..color = const Color(0xFFFF7A1C));
+      canvas.drawCircle(barril.center, t * 0.04, Paint()..color = const Color(0xFFFFE066));
+      canvas.drawRRect(RRect.fromRectAndRadius(barril, Radius.circular(t * 0.12)), marca);
+    case TipoPredio.areia:
+      final poca = Rect.fromCenter(center: c, width: t * 0.94, height: t * 0.8);
+      canvas.drawOval(poca, Paint()..color = const Color(0xFFC9A15E));
+      final giro = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = max(1, t * 0.025)
+        ..color = const Color(0xFF8A6A35);
+      for (var i = 1; i <= 3; i++) {
+        canvas.drawArc(
+          Rect.fromCenter(center: c, width: poca.width * i / 3.4, height: poca.height * i / 3.4),
+          i * 1.3,
+          pi * 1.3,
+          false,
+          giro,
+        );
+      }
+      canvas.drawOval(poca, marca);
+    default:
+      break;
+  }
 }

@@ -58,6 +58,12 @@ String nomeDoPredio(Textos t, TipoPredio p) => switch (p) {
   TipoPredio.muro => t.muro,
   TipoPredio.ferraria => t.ferraria,
   TipoPredio.madeireira => t.madeireira,
+  TipoPredio.centroPesquisa => t.centroPesquisa,
+  TipoPredio.centroBatalha => t.centroBatalha,
+  TipoPredio.armadilha => t.armadilha,
+  TipoPredio.buraco => t.buraco,
+  TipoPredio.fogo => t.fogoArmadilha,
+  TipoPredio.areia => t.areia,
 };
 
 String descricaoDoPredio(Textos t, TipoPredio p) => switch (p) {
@@ -72,6 +78,12 @@ String descricaoDoPredio(Textos t, TipoPredio p) => switch (p) {
   TipoPredio.muro => t.descMuro,
   TipoPredio.ferraria => t.descFerraria,
   TipoPredio.madeireira => t.descMadeireira,
+  TipoPredio.centroPesquisa => t.descCentroPesquisa,
+  TipoPredio.centroBatalha => t.descCentroBatalha,
+  TipoPredio.armadilha => t.descArmadilha,
+  TipoPredio.buraco => t.descBuraco,
+  TipoPredio.fogo => t.descFogo,
+  TipoPredio.areia => t.descAreia,
 };
 
 String nomeDaTecnologia(Textos t, Tecnologia x) => switch (x) {
@@ -80,6 +92,14 @@ String nomeDaTecnologia(Textos t, Tecnologia x) => switch (x) {
   Tecnologia.torres => t.tecTorres,
   Tecnologia.muros => t.tecMuros,
   Tecnologia.ferramentas => t.tecFerramentas,
+  Tecnologia.agricultura => t.tecAgricultura,
+  Tecnologia.mineracao => t.tecMineracao,
+  Tecnologia.comercio => t.tecComercio,
+  Tecnologia.engenharia => t.tecEngenharia,
+  Tecnologia.treinamento => t.tecTreinamento,
+  Tecnologia.disciplina => t.tecDisciplina,
+  Tecnologia.marcha => t.tecMarcha,
+  Tecnologia.balistica => t.tecBalistica,
 };
 
 String descricaoDaTecnologia(Textos t, Tecnologia x) => switch (x) {
@@ -88,6 +108,14 @@ String descricaoDaTecnologia(Textos t, Tecnologia x) => switch (x) {
   Tecnologia.torres => t.descTecTorres,
   Tecnologia.muros => t.descTecMuros,
   Tecnologia.ferramentas => t.descTecFerramentas,
+  Tecnologia.agricultura => t.descTecAgricultura,
+  Tecnologia.mineracao => t.descTecMineracao,
+  Tecnologia.comercio => t.descTecComercio,
+  Tecnologia.engenharia => t.descTecEngenharia,
+  Tecnologia.treinamento => t.descTecTreinamento,
+  Tecnologia.disciplina => t.descTecDisciplina,
+  Tecnologia.marcha => t.descTecMarcha,
+  Tecnologia.balistica => t.descTecBalistica,
 };
 
 IconData iconeDaTecnologia(Tecnologia x) => switch (x) {
@@ -96,6 +124,14 @@ IconData iconeDaTecnologia(Tecnologia x) => switch (x) {
   Tecnologia.torres => Icons.fort_rounded,
   Tecnologia.muros => Icons.fence_rounded,
   Tecnologia.ferramentas => Icons.handyman_rounded,
+  Tecnologia.agricultura => Icons.agriculture_rounded,
+  Tecnologia.mineracao => Icons.diamond_rounded,
+  Tecnologia.comercio => Icons.storefront_rounded,
+  Tecnologia.engenharia => Icons.architecture_rounded,
+  Tecnologia.treinamento => Icons.military_tech_rounded,
+  Tecnologia.disciplina => Icons.workspace_premium_rounded,
+  Tecnologia.marcha => Icons.directions_run_rounded,
+  Tecnologia.balistica => Icons.gps_fixed_rounded,
 };
 
 /// Posto da tropa pela experiência (0 a 3 estrelas).

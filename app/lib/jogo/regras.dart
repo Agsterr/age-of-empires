@@ -49,9 +49,31 @@ enum TipoPredio {
 
   /// Madeireira: perto do bosque; os aldeões deixam a madeira aqui em vez de andar até o Centro.
   madeireira,
+
+  /// Centro de pesquisa: tecnologias da economia (fazendas, minas, comércio, obras).
+  centroPesquisa,
+
+  /// Centro de batalha: evolução do exército (soldados já nascem veteranos, marcha, balística).
+  centroBatalha,
+
+  /// Armadilha de estacas escondida no chão: machuca o inimigo que pisar e se desfaz (não bloqueia a passagem).
+  armadilha,
+
+  /// Buraco coberto de folhas: quem cai fica preso uns segundos e se machuca.
+  buraco,
+
+  /// Armadilha de fogo: pega fogo quando o inimigo pisa e queima quem estiver perto por alguns segundos.
+  fogo,
+
+  /// Areia movediça (2x2, não se desfaz): o inimigo atravessa bem devagar e vai afundando.
+  areia,
 }
 
-/// Melhorias pesquisadas na ferraria (valem para o lado todo, até o fim da partida).
+/// Armadilhas: ficam no chão sem bloquear a passagem e o inimigo não as vê para atacar.
+const armadilhas = {TipoPredio.armadilha, TipoPredio.buraco, TipoPredio.fogo, TipoPredio.areia};
+
+/// Melhorias pesquisadas (valem para o lado todo, até o fim da partida). [onde]: prédio que pesquisa;
+/// [requer]: tecnologia que precisa vir antes.
 enum Tecnologia {
   /// Soldados batem 20% mais forte.
   armas(Custo(comida: 100, ouro: 60), 30),
@@ -66,12 +88,55 @@ enum Tecnologia {
   muros(Custo(madeira: 100, ouro: 40), 25),
 
   /// Aldeões coletam 20% mais rápido.
-  ferramentas(Custo(comida: 80, madeira: 80), 25);
+  ferramentas(Custo(comida: 80, madeira: 80), 25),
 
-  const Tecnologia(this.custo, this.tempo);
+  // ---- Centro de pesquisa ----
+  /// Fazendas e viveiros rendem 25% mais.
+  agricultura(Custo(comida: 60, madeira: 100), 25, onde: TipoPredio.centroPesquisa),
+
+  /// Minas de ouro tiram 50% mais; aldeões cavam ouro 15% mais rápido.
+  mineracao(Custo(madeira: 120, comida: 80), 30, onde: TipoPredio.centroPesquisa),
+
+  /// Mercado paga 90% na venda e o comércio dá o dobro de ouro.
+  comercio(Custo(comida: 100, madeira: 100), 30, onde: TipoPredio.centroPesquisa),
+
+  /// Obras ficam prontas 50% mais rápido.
+  engenharia(Custo(madeira: 150, ouro: 50), 35, onde: TipoPredio.centroPesquisa),
+
+  // ---- Centro de batalha ----
+  /// Soldados já saem do quartel como Veteranos (1 estrela).
+  treinamento(Custo(comida: 150, ouro: 80), 35, onde: TipoPredio.centroBatalha),
+
+  /// Soldados já saem como Elite (2 estrelas). Precisa do treinamento.
+  disciplina(Custo(comida: 250, ouro: 150), 45, onde: TipoPredio.centroBatalha, requer: Tecnologia.treinamento),
+
+  /// Soldados andam 15% mais rápido.
+  marcha(Custo(comida: 120, madeira: 60), 30, onde: TipoPredio.centroBatalha),
+
+  /// Arqueiros e catapultas alcançam 1 casa mais longe.
+  balistica(Custo(madeira: 150, ouro: 100), 40, onde: TipoPredio.centroBatalha);
+
+  const Tecnologia(this.custo, this.tempo, {this.onde = TipoPredio.ferraria, this.requer});
   final Custo custo;
   final double tempo;
+  final TipoPredio onde;
+  final Tecnologia? requer;
 }
+
+/// Prédios que pesquisam tecnologias.
+const prediosDePesquisa = {TipoPredio.ferraria, TipoPredio.centroPesquisa, TipoPredio.centroBatalha};
+
+/// Estacas: dano em quem estiver em cima (e em volta, 1 casa).
+const danoDaArmadilha = 45.0;
+
+/// Buraco: dano da queda e segundos preso.
+const danoDoBuraco = 20.0, presoNoBuraco = 6.0;
+
+/// Fogo: dano por segundo em volta (1,5 casa) durante alguns segundos.
+const danoDoFogo = 9.0, duracaoDoFogo = 6.0, raioDoFogo = 1.5;
+
+/// Areia movediça: velocidade de quem atravessa e dano por segundo.
+const lentidaoDaAreia = 0.35, danoDaAreia = 2.0;
 
 class Custo {
   const Custo({this.comida = 0, this.madeira = 0, this.ouro = 0});
@@ -208,6 +273,12 @@ const Map<TipoPredio, DadosPredio> dadosDoPredio = {
   TipoPredio.mercado: DadosPredio(tamanho: 2, vida: 350, custo: Custo(madeira: 120), tempo: 18),
   TipoPredio.muro: DadosPredio(tamanho: 1, vida: 260, custo: Custo(madeira: 6), tempo: 3),
   TipoPredio.ferraria: DadosPredio(tamanho: 2, vida: 350, custo: Custo(madeira: 110), tempo: 16),
+  TipoPredio.centroPesquisa: DadosPredio(tamanho: 2, vida: 400, custo: Custo(madeira: 150, ouro: 50), tempo: 20),
+  TipoPredio.centroBatalha: DadosPredio(tamanho: 2, vida: 450, custo: Custo(madeira: 150, ouro: 80), tempo: 22),
+  TipoPredio.armadilha: DadosPredio(tamanho: 1, vida: 30, custo: Custo(madeira: 30), tempo: 3),
+  TipoPredio.buraco: DadosPredio(tamanho: 1, vida: 30, custo: Custo(madeira: 15, comida: 20), tempo: 4),
+  TipoPredio.fogo: DadosPredio(tamanho: 1, vida: 30, custo: Custo(madeira: 40, ouro: 20), tempo: 3),
+  TipoPredio.areia: DadosPredio(tamanho: 2, vida: 30, custo: Custo(madeira: 20, ouro: 40), tempo: 6),
   TipoPredio.madeireira: DadosPredio(tamanho: 2, vida: 200, custo: Custo(madeira: 60), tempo: 10),
 };
 
@@ -224,6 +295,12 @@ const Map<TipoPredio, Recurso> producaoDoPredio = {
 const ouroDaMina = 0.45, ouroDoMercado = 0.12;
 
 /// Mercado: quanto ouro valem 100 de comida ou madeira no começo, e quanto o preço anda a cada venda ou compra.
+/// Parte do custo de um prédio inimigo que se leva ao derrubá-lo.
+const parteDoSaque = 0.4;
+
+/// Parte do preço paga na venda com a tecnologia comércio.
+const parteDaVendaComComercio = 0.9;
+
 const precoInicial = 100.0, passoDoPreco = 6.0, precoMinimo = 25.0, precoMaximo = 300.0;
 
 /// Quem vende recebe esta parte do preço (a diferença é o lucro do mercador).

@@ -764,4 +764,209 @@ class TextosEs extends Textos {
   String pesquisando(int p) {
     return 'Investigando… $p%';
   }
+
+  @override
+  String get centroPesquisa => 'Centro de investigación';
+
+  @override
+  String get centroBatalha => 'Centro de batalla';
+
+  @override
+  String get armadilha => 'Estacas';
+
+  @override
+  String get buraco => 'Pozo';
+
+  @override
+  String get fogoArmadilha => 'Fuego';
+
+  @override
+  String get areia => 'Arenas movedizas';
+
+  @override
+  String get descCentroPesquisa => 'Tecnologías de la economía: agricultura, minería, comercio e ingeniería.';
+
+  @override
+  String get descCentroBatalha =>
+      'Evoluciona el ejército: los soldados nacen veteranos, marchan más rápido y disparan más lejos.';
+
+  @override
+  String get descArmadilha => 'Escondidas en el suelo: hieren a quien las pise y a los de alrededor.';
+
+  @override
+  String get descBuraco => 'Cubierto de hojas: el enemigo cae y queda atrapado unos segundos.';
+
+  @override
+  String get descFogo => 'Se prende fuego cuando el enemigo la pisa y quema a quien esté cerca.';
+
+  @override
+  String get descAreia => 'Nunca se acaba: el enemigo cruza muy despacio y se va hundiendo.';
+
+  @override
+  String get tecAgricultura => 'Agricultura';
+
+  @override
+  String get tecMineracao => 'Minería';
+
+  @override
+  String get tecComercio => 'Comercio';
+
+  @override
+  String get tecEngenharia => 'Ingeniería';
+
+  @override
+  String get tecTreinamento => 'Entrenamiento';
+
+  @override
+  String get tecDisciplina => 'Disciplina';
+
+  @override
+  String get tecMarcha => 'Marcha';
+
+  @override
+  String get tecBalistica => 'Balística';
+
+  @override
+  String get descTecAgricultura => 'Granjas y viveros rinden un 25% más.';
+
+  @override
+  String get descTecMineracao => 'Las minas sacan un 50% más de oro; los aldeanos cavan más rápido.';
+
+  @override
+  String get descTecComercio => 'El mercado paga más al vender y el comercio da el doble de oro.';
+
+  @override
+  String get descTecEngenharia => 'Las obras terminan un 50% más rápido.';
+
+  @override
+  String get descTecTreinamento => 'Los soldados salen del cuartel como Veteranos.';
+
+  @override
+  String get descTecDisciplina => 'Los soldados salen como Élite.';
+
+  @override
+  String get descTecMarcha => 'Los soldados se mueven un 15% más rápido.';
+
+  @override
+  String get descTecBalistica => 'Arqueros y catapultas llegan más lejos.';
+
+  @override
+  String get novCentroPesquisaTitulo => 'Centro de investigación';
+
+  @override
+  String get novCentroPesquisaTexto =>
+      'Aquí tu reino avanza su tecnología: granjas más ricas, minas más hondas, mejor comercio y obras más rápidas.';
+
+  @override
+  String get novCentroBatalhaTitulo => 'Centro de batalla';
+
+  @override
+  String get novCentroBatalhaTexto =>
+      'Evoluciona el ejército: con Entrenamiento los soldados nacen Veteranos, con Disciplina nacen Élite. Marcha y Balística hacen la tropa más rápida y certera.';
+
+  @override
+  String get novArmadilhasTitulo => 'Trampas';
+
+  @override
+  String get novArmadilhasTexto =>
+      'Pon trampas en el camino del enemigo: las estacas hieren, el pozo atrapa y el fuego quema. ¡El enemigo no las ve y pasa por encima!';
+
+  @override
+  String get novAreiaTitulo => 'Arenas movedizas';
+
+  @override
+  String get novAreiaTexto =>
+      'Las arenas movedizas nunca se acaban: el enemigo cruza muy despacio y se va hundiendo. ¡Combínalas con torres y arqueros!';
+
+  @override
+  String get modoLivre => 'Modo libre';
+
+  @override
+  String get modoLivreGrande => 'MODO LIBRE';
+
+  @override
+  String get modoLivreSub => 'Vive en tu reino, sin fin';
+
+  @override
+  String get objLivreSozinho => 'Haz crecer tu reino';
+
+  @override
+  String get livreTexto =>
+      'Un mapa grande, todo desbloqueado y sin límite de tiempo. Crece, comercia, investiga y defiende tu reino.';
+
+  @override
+  String get livreVizinhos => 'Reinos vecinos';
+
+  @override
+  String get livreAtitude => 'Los vecinos están';
+
+  @override
+  String get livrePaz => 'En paz';
+
+  @override
+  String get livreGuerra => 'En guerra';
+
+  @override
+  String get livrePazTexto => 'Solo pelean si te acercas a su aldea.';
+
+  @override
+  String get livreGuerraTexto => 'Atacan de vez en cuando. ¡Defiéndete!';
+
+  @override
+  String get livreEra => 'Era';
+
+  @override
+  String get livreComecar => 'EMPEZAR';
+
+  @override
+  String get livreNovo => 'Nuevo reino';
+
+  @override
+  String get livreApagaAviso => 'Empezar un nuevo reino borra el guardado.';
+
+  @override
+  String get livreDicaTitulo => 'Tu reino, tus reglas';
+
+  @override
+  String get livreDicaTexto =>
+      'Aquí no hay victoria ni reloj: construye de todo, vende en el mercado, investiga y, si quieres, conquista a los vecinos y saquea sus recursos. La partida se guarda sola.';
+
+  @override
+  String get livreCaiuTexto => 'Tu reino cayó. Empieza otro y protege mejor el Centro del pueblo.';
+
+  @override
+  String get sair => 'Salir';
+
+  @override
+  String precisaDe(String nome) {
+    return 'Necesita $nome';
+  }
+
+  @override
+  String objLivrePaz(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n vecinos en paz', one: '1 vecino en paz');
+    return '$_temp0';
+  }
+
+  @override
+  String objLivreGuerra(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n vecinos en guerra',
+      one: '1 vecino en guerra',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String saqueAldeoes(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n aldeanos del reino derrotado ahora trabajan',
+      one: '1 aldeano del reino derrotado ahora trabaja',
+    );
+    return '¡Saqueo! $_temp0 para ti.';
+  }
 }

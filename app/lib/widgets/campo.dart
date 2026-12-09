@@ -124,7 +124,8 @@ class _Pintor extends CustomPainter {
     _rio(canvas, d, m, agora);
 
     // Fazendas e marcas no chão primeiro (ficam por baixo de tudo).
-    for (final p in m.predios.values.where((p) => p.tipo == TipoPredio.fazenda)) {
+    bool noChao(Predio p) => p.tipo == TipoPredio.fazenda || armadilhas.contains(p.tipo);
+    for (final p in m.predios.values.where(noChao)) {
       pintarPredio(
         canvas,
         d.retangulo(p.x, p.y, p.tamanho),
@@ -183,7 +184,7 @@ class _Pintor extends CustomPainter {
     for (final f in m.fontes.values) {
       coisas.add((f.y + 0.9, () => _fonte(canvas, d, f, agora)));
     }
-    for (final p in m.predios.values.where((p) => p.tipo != TipoPredio.fazenda)) {
+    for (final p in m.predios.values.where((p) => !noChao(p))) {
       coisas.add((
         p.y + p.tamanho - 0.05,
         () {
@@ -268,6 +269,19 @@ class _Pintor extends CustomPainter {
             ..strokeWidth = max(1.2, t * 0.06),
         );
       }
+    }
+
+    // Fogo das armadilhas e o estalo das que dispararam.
+    for (final f in m.fogos) {
+      _chamas(canvas, d.tela(f.x, f.y), t, agora, (f.ate - m.tempo) / duracaoDoFogo);
+    }
+    for (final x in m.disparos) {
+      _estalo(canvas, d.tela(x.x, x.y), t, x.tipo, (m.tempo - x.tempo) / 1.2);
+    }
+
+    // Saques: o que foi tomado do inimigo sobe do lugar e some.
+    for (final sq in m.saques) {
+      _saque(canvas, d.tela(sq.x, sq.y), t, sq, m.tempo - sq.tempo);
     }
 
     // Prédio sendo posicionado.
@@ -831,4 +845,98 @@ void _estrela(Canvas canvas, Offset c, double r, bool heroi) {
       ..strokeWidth = max(0.8, r * 0.25)
       ..color = const Color(0xFF3A2414),
   );
+}
+
+void _saque(Canvas canvas, Offset onde, double t, Saque sq, double idade) {
+  final k = (idade / 2.5).clamp(0.0, 1.0);
+  final alfa = k < 0.7 ? 1.0 : (1 - k) / 0.3;
+  final tamanho = max(12.0, t * 0.55);
+  final itens = <(IconData, Color, String)>[
+    for (final e in sq.ganho.entries) (e.key.icone, e.key.cor, '+${e.value}'),
+    if (sq.aldeoes > 0) (Icons.person_add_alt_1_rounded, Colors.white, '+${sq.aldeoes}'),
+  ];
+  final sombra = [
+    Shadow(
+      color: Colors.black.withValues(alpha: 0.8 * alfa),
+      blurRadius: 4,
+      offset: const Offset(0, 1),
+    ),
+  ];
+  var y = onde.dy - t * 0.6 - k * t * 1.6 - (itens.length - 1) * tamanho * 1.1;
+  for (final (icone, cor, texto) in itens) {
+    final pintor = TextPainter(
+      text: TextSpan(
+        children: [
+          TextSpan(
+            text: String.fromCharCode(icone.codePoint),
+            style: TextStyle(
+              fontFamily: icone.fontFamily,
+              package: icone.fontPackage,
+              fontSize: tamanho,
+              color: cor.withValues(alpha: alfa),
+              shadows: sombra,
+            ),
+          ),
+          TextSpan(
+            text: ' $texto',
+            style: estilo(tamanho, cor: Colors.white.withValues(alpha: alfa)).copyWith(shadows: sombra),
+          ),
+        ],
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    pintor.paint(canvas, Offset(onde.dx - pintor.width / 2, y));
+    y += tamanho * 1.15;
+  }
+}
+
+/// Chamas da armadilha de fogo (somem quando o fogo vai acabando).
+void _chamas(Canvas canvas, Offset c, double t, double agora, double resta) {
+  final forca = resta.clamp(0.2, 1.0);
+  canvas.drawCircle(c, t * raioDoFogo * 0.9, Paint()..color = const Color(0x33FF7A1C));
+  for (var i = 0; i < 7; i++) {
+    final a = i * 0.9 + agora * 3;
+    final p = c + Offset(cos(i * 2.4) * t * 0.7, sin(i * 2.4) * t * 0.45);
+    final h = t * (0.45 + 0.25 * sin(a).abs()) * forca;
+    final chama = Path()
+      ..moveTo(p.dx - t * 0.16, p.dy)
+      ..quadraticBezierTo(p.dx - t * 0.14, p.dy - h * 0.6, p.dx, p.dy - h)
+      ..quadraticBezierTo(p.dx + t * 0.14, p.dy - h * 0.6, p.dx + t * 0.16, p.dy)
+      ..close();
+    canvas.drawPath(chama, Paint()..color = const Color(0xFFFF7A1C));
+    canvas.drawCircle(p.translate(0, -h * 0.25), t * 0.07, Paint()..color = const Color(0xFFFFE066));
+  }
+}
+
+/// Armadilha disparando: estacas saltando ou poeira do buraco.
+void _estalo(Canvas canvas, Offset c, double t, TipoPredio tipo, double k) {
+  if (k < 0 || k > 1) return;
+  final alfa = 1 - k;
+  if (tipo == TipoPredio.armadilha) {
+    final estaca = Paint()..color = const Color(0xFFE8D2A6).withValues(alpha: alfa);
+    for (var i = 0; i < 6; i++) {
+      final a = -pi / 2 + (i - 2.5) * 0.35;
+      final base = c + Offset(cos(a + pi / 2) * t * 0.2, 0);
+      final ponta = base + Offset(cos(a), sin(a)) * t * (0.4 + k * 0.5);
+      final n = Offset(-(ponta - base).dy, (ponta - base).dx) / (ponta - base).distance * t * 0.06;
+      canvas.drawPath(
+        Path()
+          ..moveTo(base.dx + n.dx, base.dy + n.dy)
+          ..lineTo(ponta.dx, ponta.dy)
+          ..lineTo(base.dx - n.dx, base.dy - n.dy)
+          ..close(),
+        estaca,
+      );
+    }
+  } else {
+    final cor = tipo == TipoPredio.fogo ? const Color(0xFFFFB347) : const Color(0xFFB89470);
+    for (var i = 0; i < 6; i++) {
+      final a = i * pi / 3;
+      canvas.drawCircle(
+        c + Offset(cos(a), sin(a) * 0.6) * t * (0.2 + k * 0.6),
+        t * (0.12 + k * 0.1),
+        Paint()..color = cor.withValues(alpha: alfa * 0.8),
+      );
+    }
+  }
 }

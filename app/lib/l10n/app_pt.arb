@@ -338,5 +338,92 @@
         "type": "int"
       }
     }
+  },
+  "centroPesquisa": "Centro de pesquisa",
+  "centroBatalha": "Centro de batalha",
+  "armadilha": "Estacas",
+  "buraco": "Buraco",
+  "fogoArmadilha": "Fogo",
+  "areia": "Areia movediça",
+  "descCentroPesquisa": "Tecnologias da economia: agricultura, mineração, comércio e engenharia.",
+  "descCentroBatalha": "Evolua o exército: soldados já nascem veteranos, andam mais rápido e atiram mais longe.",
+  "descArmadilha": "Escondidas no chão: machucam quem pisar e quem estiver em volta.",
+  "descBuraco": "Coberto de folhas: o inimigo cai e fica preso uns segundos.",
+  "descFogo": "Pega fogo quando o inimigo pisa e queima quem estiver perto.",
+  "descAreia": "Nunca acaba: o inimigo atravessa bem devagar e vai afundando.",
+  "tecAgricultura": "Agricultura",
+  "tecMineracao": "Mineração",
+  "tecComercio": "Comércio",
+  "tecEngenharia": "Engenharia",
+  "tecTreinamento": "Treinamento",
+  "tecDisciplina": "Disciplina",
+  "tecMarcha": "Marcha",
+  "tecBalistica": "Balística",
+  "descTecAgricultura": "Fazendas e viveiros rendem 25% mais.",
+  "descTecMineracao": "Minas tiram 50% mais ouro; aldeões cavam mais rápido.",
+  "descTecComercio": "O mercado paga mais na venda e o comércio dá o dobro de ouro.",
+  "descTecEngenharia": "Obras ficam prontas 50% mais rápido.",
+  "descTecTreinamento": "Soldados já saem do quartel como Veteranos.",
+  "descTecDisciplina": "Soldados já saem como Elite.",
+  "descTecMarcha": "Soldados andam 15% mais rápido.",
+  "descTecBalistica": "Arqueiros e catapultas alcançam mais longe.",
+  "novCentroPesquisaTitulo": "Centro de pesquisa",
+  "novCentroPesquisaTexto": "Aqui seu reino evolui a tecnologia: fazendas que rendem mais, minas mais fundas, comércio melhor e obras mais rápidas.",
+  "novCentroBatalhaTitulo": "Centro de batalha",
+  "novCentroBatalhaTexto": "Evolua o exército: com Treinamento os soldados já nascem Veteranos, com Disciplina nascem Elite. Marcha e Balística deixam a tropa mais rápida e certeira.",
+  "novArmadilhasTitulo": "Armadilhas",
+  "novArmadilhasTexto": "Ponha armadilhas no caminho do inimigo: estacas machucam, o buraco prende e o fogo queima. O inimigo não vê e passa por cima!",
+  "novAreiaTitulo": "Areia movediça",
+  "novAreiaTexto": "A areia movediça nunca acaba: o inimigo atravessa bem devagar e vai afundando. Junte com torres e arqueiros!",
+  "modoLivre": "Modo livre",
+  "modoLivreGrande": "MODO LIVRE",
+  "modoLivreSub": "Viva no seu reino, sem fim",
+  "objLivreSozinho": "Cresça o seu reino",
+  "livreTexto": "Um mapa grande, tudo liberado e sem hora para acabar. Cresça, comercie, pesquise e defenda o seu reino.",
+  "livreVizinhos": "Reinos vizinhos",
+  "livreAtitude": "Os vizinhos ficam",
+  "livrePaz": "Em paz",
+  "livreGuerra": "Em guerra",
+  "livrePazTexto": "Só brigam se você chegar perto da vila deles.",
+  "livreGuerraTexto": "Atacam de tempos em tempos. Defenda-se!",
+  "livreEra": "Era",
+  "livreComecar": "COMEÇAR",
+  "livreNovo": "Novo reino",
+  "livreApagaAviso": "Começar um novo reino apaga o que está salvo.",
+  "livreDicaTitulo": "Seu reino, suas regras",
+  "livreDicaTexto": "Aqui não tem vitória nem relógio: construa de tudo, venda no mercado, pesquise e, se quiser, conquiste os vizinhos e saqueie os recursos deles. A partida fica salva sozinha.",
+  "livreCaiuTexto": "Seu reino caiu. Comece outro e proteja melhor o Centro da Vila.",
+  "sair": "Sair",
+  "precisaDe": "Precisa de {nome}",
+  "@precisaDe": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "objLivrePaz": "{n, plural, =1{1 vizinho em paz} other{{n} vizinhos em paz}}",
+  "@objLivrePaz": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "objLivreGuerra": "{n, plural, =1{1 vizinho em guerra} other{{n} vizinhos em guerra}}",
+  "@objLivreGuerra": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saqueAldeoes": "Saque! {n, plural, =1{1 aldeão do reino derrotado agora trabalha} other{{n} aldeões do reino derrotado agora trabalham}} para você.",
+  "@saqueAldeoes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   }
 }

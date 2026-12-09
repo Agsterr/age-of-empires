@@ -4,6 +4,7 @@ import 'package:reinos_max/jogo/fases.dart';
 import 'package:reinos_max/jogo/mundo.dart';
 import 'package:reinos_max/servicos/anuncios.dart';
 import 'package:reinos_max/telas/inicio_tela.dart';
+import 'package:reinos_max/telas/livre_tela.dart';
 import 'package:reinos_max/telas/loja_tela.dart';
 import 'package:reinos_max/telas/partida_tela.dart';
 
@@ -12,6 +13,68 @@ import 'telas_test.dart' show abrir, abrirPartida, jogoPerdido, jogoVencido, pro
 
 void main() {
   setUpAll(carregarFontes);
+
+  group('modo livre', () {
+    testWidgets('do início: escolher vizinhos, paz e era; jogar; sair; continuar', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo, dicas: true);
+      await tester.pumpWidget(appDeTeste(s));
+      await esperar(tester);
+      expect(find.text('MODO LIVRE'), findsOneWidget);
+      await tester.tap(find.text('MODO LIVRE'));
+      await esperar(tester, 600);
+      expect(find.byType(LivreTela), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('vizinhos3')));
+      await tester.tap(find.byKey(const ValueKey('guerra')));
+      await esperar(tester, 300);
+      await capturar(tester, '50-livre-escolha');
+      await tester.tap(find.byKey(const ValueKey('paz')));
+      await tester.tap(find.byKey(const ValueKey('vizinhos1')));
+      await esperar(tester, 300);
+      await tester.ensureVisible(find.byKey(const ValueKey('comecarLivre')));
+      await tester.tap(find.byKey(const ValueKey('comecarLivre')));
+      await esperar(tester, 900);
+      final estado = tester.state<PartidaTelaState>(find.byType(PartidaTela));
+      expect(estado.fase.modoLivre, isTrue);
+      expect(estado.fase.livre!.vizinhos, 1);
+      expect(estado.fase.livre!.guerra, isFalse);
+      expect(estado.m.emPaz, {Lado.vermelho});
+      // Dica de boas-vindas do modo livre.
+      expect(find.text('Seu reino, suas regras'), findsOneWidget);
+      await capturar(tester, '51-livre-dica');
+      await tester.tap(find.text('Entendi!'));
+      await esperar(tester, 500);
+      expect(find.text('Modo livre'), findsOneWidget);
+      for (var i = 0; i < 100; i++) {
+        estado.avancar(0.1);
+      }
+      estado.salvarAgora();
+      expect(s.progresso.partidaLivre?.modo.vizinhos, 1);
+      expect(s.progresso.partidaSalva, isNull, reason: 'o salvo das fases não muda');
+      await tester.pumpWidget(const SizedBox());
+      await abrir(tester, s, LivreTela(servicos: s), '50-livre-continuar');
+      expect(find.text('CONTINUAR'), findsOneWidget);
+      await tester.tap(find.text('CONTINUAR'));
+      await esperar(tester, 900);
+      final volta = tester.state<PartidaTelaState>(find.byType(PartidaTela));
+      expect(volta.retomada, isTrue);
+      expect(volta.m.tempo, greaterThanOrEqualTo(10));
+    });
+
+    testWidgets('reino caiu: apaga o salvo e oferece outro reino', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      const modo = ModoLivre(vizinhos: 1, guerra: true, semente: 4);
+      final j = modo.fase.nova();
+      await s.progresso.salvarPartidaLivre(modo, 30, j.salvar());
+      j.mundo.predios.remove(j.mundo.centroDe(Lado.jogador)!.id);
+      j.passo(0.1);
+      await abrirPartida(tester, s, modo.fase, j, '', ms: 1200);
+      expect(s.progresso.partidaLivre, isNull);
+      expect(find.text('Seu reino caiu. Comece outro e proteja melhor o Centro da Vila.'), findsOneWidget);
+      expect(find.text('Sair'), findsOneWidget);
+    });
+  });
 
   group('anúncio grande entre fases (intersticial)', () {
     test('nunca nas 3 primeiras fases, depois de 3 em 3', () {

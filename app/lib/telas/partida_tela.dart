@@ -51,6 +51,18 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   double _ultimoSalvo = 0;
 
   Jogo _salvaOuNova() {
+    if (fase.modoLivre) {
+      final livre = s.progresso.partidaLivre;
+      if (livre != null && livre.modo.semente == fase.livre!.semente) {
+        final j = Jogo.continuar(fase, livre.jogo);
+        if (j != null) {
+          retomada = true;
+          _segundaChance = livre.jogo['segundaChance'] == true;
+          return j;
+        }
+      }
+      return fase.nova();
+    }
     final salva = fase.tutorial ? null : s.progresso.partidaSalva;
     if (salva != null && salva.fase == fase.numero) {
       final j = Jogo.continuar(fase, salva.jogo);
@@ -67,7 +79,12 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   void salvarAgora() {
     if (_naoSalvar || fase.tutorial || m.fim != Fim.emAndamento || m.tempo < 1) return;
     _ultimoSalvo = relogio.value;
-    s.progresso.salvarPartida(fase.numero, m.tempo, {...jogo.salvar(), 'segundaChance': _segundaChance});
+    final dados = {...jogo.salvar(), 'segundaChance': _segundaChance};
+    if (fase.modoLivre) {
+      s.progresso.salvarPartidaLivre(fase.livre!, m.tempo, dados);
+    } else {
+      s.progresso.salvarPartida(fase.numero, m.tempo, dados);
+    }
   }
 
   @override
@@ -108,6 +125,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
 
   bool _registrado = false;
   bool _segundaChance = false;
+  double _saqueVisto = 0;
   int _moedasGanhas = 0;
   int _estrelas = 0;
   bool _dobrou = false;
@@ -184,6 +202,11 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     selecionadas.removeWhere((id) => !m.unidades.containsKey(id));
     if (predioSelecionado != null && !m.predios.containsKey(predioSelecionado)) predioSelecionado = null;
     _marcas.removeWhere((mk) => relogio.value - mk.nasceu > 1);
+    for (final sq in m.saques) {
+      if (sq.tempo <= _saqueVisto) continue;
+      _saqueVisto = sq.tempo;
+      if (sq.aldeoes > 0 && mounted) _aviso(context.t.saqueAldeoes(sq.aldeoes));
+    }
     if (passo != null) _conferirTutorial();
     if (m.fim != Fim.emAndamento) {
       _verificarFim();
@@ -213,6 +236,19 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     }
     if (!s.mostrarDicas) return;
     final p = s.progresso;
+    if (fase.modoLivre) {
+      await _pausado(
+        () => mostrarDica(
+          context,
+          progresso: p,
+          id: 'livre',
+          titulo: t.livreDicaTitulo,
+          texto: t.livreDicaTexto,
+          humor: Humor.uau,
+        ),
+      );
+      return;
+    }
     if (fase.tutorial && !p.viuDica('tutorial_fim') && widget.jogo == null) {
       await _pausado(() => mostrarBalao(context, titulo: t.tutOlaTitulo, texto: t.tutOlaTexto, humor: Humor.piscando));
       if (!mounted) return;
@@ -251,6 +287,10 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
           Novidade.ferraria => (t.novFerrariaTitulo, t.novFerrariaTexto),
           Novidade.mina => (t.novMinaTitulo, t.novMinaTexto),
           Novidade.viveiro => (t.novViveiroTitulo, t.novViveiroTexto),
+          Novidade.centroPesquisa => (t.novCentroPesquisaTitulo, t.novCentroPesquisaTexto),
+          Novidade.centroBatalha => (t.novCentroBatalhaTitulo, t.novCentroBatalhaTexto),
+          Novidade.armadilhas => (t.novArmadilhasTitulo, t.novArmadilhasTexto),
+          Novidade.areia => (t.novAreiaTitulo, t.novAreiaTexto),
         };
         await mostrarDica(context, progresso: p, id: 'nov_${n.name}', titulo: titulo, texto: texto, humor: Humor.uau);
       }
@@ -586,7 +626,8 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     }
     _vibrar();
     // Muro: continua colocando, um pedaço depois do outro, enquanto houver madeira.
-    if (tipo == TipoPredio.muro && m.podePagar(Lado.jogador, dadosDoPredio[tipo]!.custo)) {
+    if ((tipo == TipoPredio.muro || armadilhas.contains(tipo)) &&
+        m.podePagar(Lado.jogador, dadosDoPredio[tipo]!.custo)) {
       setState(() => _fantasma = null);
       return;
     }
@@ -703,6 +744,18 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   void _verificarFim() {
     if (m.fim == Fim.emAndamento || _registrado) return;
     _registrado = true;
+    if (fase.modoLivre) {
+      s.progresso.apagarPartidaLivre();
+      if (s.progresso.vibrar) HapticFeedback.heavyImpact();
+      if (mounted) {
+        setState(() {
+          selecionadas.clear();
+          predioSelecionado = null;
+          _menu = _Menu.reino;
+        });
+      }
+      return;
+    }
     s.progresso.apagarPartida();
     final venceu = m.fim == Fim.vitoria;
     _estrelas = venceu ? fase.estrelas(m.tempo) : 0;
@@ -771,7 +824,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
               ),
               const SizedBox(height: 10),
               BotaoGrande(
-                texto: t.recomecar,
+                texto: fase.modoLivre ? t.livreNovo : t.recomecar,
                 icone: Icons.refresh_rounded,
                 altura: 48,
                 tamanhoTexto: 18,
@@ -781,7 +834,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
               ),
               const SizedBox(height: 10),
               BotaoGrande(
-                texto: t.sairDaFase,
+                texto: fase.modoLivre ? t.sair : t.sairDaFase,
                 icone: Icons.map_rounded,
                 altura: 48,
                 tamanhoTexto: 18,
@@ -810,7 +863,11 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
       ),
     );
     if (!mounted) return;
-    if (escolha == 1) {
+    if (escolha == 1 && fase.modoLivre) {
+      _naoSalvar = true;
+      await s.progresso.apagarPartidaLivre();
+      if (mounted) Navigator.of(context).pushReplacement(rota<void>(PartidaTela(servicos: s, fase: _outroReino())));
+    } else if (escolha == 1) {
       _naoSalvar = true;
       await s.progresso.apagarPartida();
       await s.progresso.terminarFase(fase.numero, estrelas: 0, moedas: 0);
@@ -819,6 +876,9 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
       Navigator.of(context).pop();
     }
   }
+
+  /// Modo livre: o mesmo jeito de reino num mapa novo.
+  Fase _outroReino() => fase.livre!.outroMapa(DateTime.now().millisecondsSinceEpoch % 1000000).fase;
 
   // ------------------------------------------------------------------ tela
 
@@ -1008,7 +1068,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
           ),
         ],
         const Spacer(),
-        if (fase.numero >= 5) ...[
+        if (fase.numero >= 5 || fase.modoLivre) ...[
           _Ferramenta(
             icone: Icons.add_moderator_rounded,
             texto: '${s.progresso.reforcos}',
@@ -1272,10 +1332,10 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
               child: _BotaoPainel(
                 chave: _chaveAtacar,
                 figura: const Miniatura.unidade(TipoUnidade.guerreiro, tamanho: 34),
-                texto: fase.objetivo == Objetivo.destruir ? t.atacar : t.exercito,
+                texto: _podeAtacar ? t.atacar : t.exercito,
                 contador: soldados,
                 cores: BotaoGrande.rosa,
-                onTap: fase.objetivo == Objetivo.destruir ? atacar : _selecionarExercito,
+                onTap: _podeAtacar ? atacar : _selecionarExercito,
               ),
             ),
           ],
@@ -1283,6 +1343,11 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
       ],
     );
   }
+
+  /// "Atacar!" manda o exército ao Centro inimigo; sem inimigo para atacar, o botão só escolhe o exército.
+  bool get _podeAtacar =>
+      fase.objetivo == Objetivo.destruir ||
+      (fase.modoLivre && m.predios.values.any((p) => p.lado.inimigo && p.tipo == TipoPredio.centro));
 
   void _selecionarExercito() {
     final ids = m.soldadosDe(Lado.jogador).map((u) => u.id);
@@ -1355,7 +1420,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
           cor: p.pronto ? p.lado.cor : Cores.ouro,
         ),
         if (meu && p.pronto && p.tipo == TipoPredio.mercado) ...[const SizedBox(height: 8), _mercado(t)],
-        if (meu && p.pronto && p.tipo == TipoPredio.ferraria) ...[const SizedBox(height: 8), _forja(t, p)],
+        if (meu && p.pronto && prediosDePesquisa.contains(p.tipo)) ...[const SizedBox(height: 8), _forja(t, p)],
         if (opcoes.isNotEmpty) ...[
           const SizedBox(height: 8),
           SizedBox(
@@ -1462,7 +1527,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.only(top: 6),
       children: [
-        for (final x in Tecnologia.values)
+        for (final x in Tecnologia.values.where((x) => x.onde == p.tipo))
           Padding(
             padding: const EdgeInsets.only(right: 5),
             child: SizedBox(
@@ -1471,6 +1536,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
                 builder: (_) {
                   final pronta = m.tem(Lado.jogador, x);
                   final aqui = p.pesquisa == x;
+                  final falta = x.requer != null && !m.tem(Lado.jogador, x.requer!) ? x.requer : null;
                   final ocupada = p.pesquisa != null || m.prediosDe(Lado.jogador).any((o) => o.pesquisa == x);
                   return _BotaoPainel(
                     chave: Key('tec_${x.name}'),
@@ -1480,7 +1546,10 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
                     custo: pronta || aqui ? null : x.custo,
                     progresso: aqui ? p.progressoPesquisa : null,
                     cores: pronta ? BotaoGrande.verde : BotaoGrande.azul,
-                    onTap: pronta
+                    bloqueado: falta != null,
+                    onTap: falta != null
+                        ? () => _aviso(t.precisaDe(nomeDaTecnologia(t, falta)))
+                        : pronta
                         ? () => _aviso('${t.pesquisada}: ${descricaoDaTecnologia(t, x)}')
                         : ocupada
                         ? (aqui ? () => _aviso(t.pesquisando((p.progressoPesquisa * 100).round())) : null)
@@ -1741,7 +1810,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
                       ),
                   ] else ...[
                     Text(
-                      t.derrotaTexto,
+                      fase.modoLivre ? t.livreCaiuTexto : t.derrotaTexto,
                       textAlign: TextAlign.center,
                       style: estilo(16, cor: Cores.textoSuave, peso: FontWeight.w500),
                     ),
@@ -1767,12 +1836,12 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
                       tamanhoTexto: 22,
                       cores: BotaoGrande.verde,
                       corTexto: const Color(0xFF053B22),
-                      onTap: () => _sair(PartidaTela(servicos: s, fase: fase)),
+                      onTap: () => _sair(PartidaTela(servicos: s, fase: fase.modoLivre ? _outroReino() : fase)),
                     ),
                   ],
                   const SizedBox(height: 10),
                   BotaoGrande(
-                    texto: t.mapaDeFases,
+                    texto: fase.modoLivre ? t.sair : t.mapaDeFases,
                     icone: Icons.map_rounded,
                     altura: 46,
                     tamanhoTexto: 18,
@@ -1853,15 +1922,21 @@ class _Objetivo extends StatelessWidget {
             )
             .join(' · '),
       ),
+      Objetivo.livre => () {
+        final vizinhos = mundo.lados.where((l) => l != Lado.jogador && mundo.centroDe(l) != null).length;
+        if (vizinhos == 0) return t.objLivreSozinho;
+        return fase.livre!.guerra ? t.objLivreGuerra(vizinhos) : t.objLivrePaz(vizinhos);
+      }(),
     };
     final icone = switch (fase.objetivo) {
       Objetivo.destruir => Icons.flag_rounded,
       Objetivo.sobreviver => Icons.shield_rounded,
       Objetivo.juntar => Icons.inventory_2_rounded,
+      Objetivo.livre => Icons.park_rounded,
     };
     return Row(
       children: [
-        Text(t.faseN(fase.numero), style: estilo(14, cor: Cores.ouro)),
+        Text(fase.modoLivre ? t.modoLivre : t.faseN(fase.numero), style: estilo(14, cor: Cores.ouro)),
         const SizedBox(width: 8),
         Icon(icone, size: 16, color: Colors.white70),
         const SizedBox(width: 4),
@@ -1873,7 +1948,11 @@ class _Objetivo extends StatelessWidget {
             style: estilo(13, cor: Colors.white, peso: FontWeight.w600),
           ),
         ),
-        Icon(Icons.timer_rounded, size: 15, color: mundo.tempo <= fase.metaSegundos ? Cores.ouro : Colors.white54),
+        Icon(
+          Icons.timer_rounded,
+          size: 15,
+          color: !fase.modoLivre && mundo.tempo <= fase.metaSegundos ? Cores.ouro : Colors.white54,
+        ),
         Text(' ${tempoEmTexto(mundo.tempo)}', style: estilo(13, cor: Colors.white70)),
       ],
     );

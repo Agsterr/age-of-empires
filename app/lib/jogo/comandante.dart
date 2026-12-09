@@ -38,7 +38,18 @@ class Comandante {
     this.aldeoesAlvo,
     this.torres = 0,
     this.economiaCompleta = false,
+    this.ondaMaxima = 999,
+    this.revida = false,
   }) : _proximoAtaque = primeiroAtaque;
+
+  /// Maior grupo que manda de uma vez (no modo livre os ataques não crescem para sempre).
+  final int ondaMaxima;
+
+  /// Vizinho em paz que entra em guerra se os seus soldados chegarem perto da vila dele (modo livre).
+  final bool revida;
+
+  /// Já está em guerra com o jogador (atacou ou vai atacar).
+  bool get emGuerra => _proximoAtaque != null;
 
   /// Faz madeireira e disputa as minas de ouro (modo livre).
   final bool economiaCompleta;
@@ -96,6 +107,10 @@ class Comandante {
     if (centro == null) {
       m.atacarBase(lado);
       return;
+    }
+    if (revida && _proximoAtaque == null) {
+      if (m.soldadosDe(Lado.jogador).any((u) => centro.distancia(u.x, u.y) < 9)) m.declararGuerra(lado);
+      if (!m.emPaz.contains(lado)) _proximoAtaque = m.tempo + 45;
     }
     _defender(m, centro);
     _economia(m, centro);
@@ -195,7 +210,7 @@ class Comandante {
 
   void _defender(Mundo m, Predio centro) {
     final invasor = m.unidades.values
-        .where((u) => u.lado != lado && m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 6))
+        .where((u) => m.hostis(u.lado, lado) && m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 6))
         .firstOrNull;
     if (invasor == null) return;
     final perto = m.soldadosDe(lado).where((s) => s.tarefa == Tarefa.parado || s.tarefa == Tarefa.mover);
@@ -215,7 +230,7 @@ class Comandante {
     if (alvo == null) return;
     m.moverPara(grupo, alvo.cx, alvo.cy, atacando: true);
     ataques++;
-    onda += crescimento;
+    onda = min(ondaMaxima, onda + crescimento);
     _proximoAtaque = m.tempo + intervalo;
   }
 }
@@ -227,8 +242,8 @@ class Conselheiro {
 
   /// Ataca quando tem mais soldados que o inimigo (com folga).
   int exercitoParaAtacar(Mundo m) {
-    final deles = m.unidades.values.where((u) => u.lado != lado && u.soldado).length;
-    final torres = m.predios.values.where((p) => p.lado != lado && p.tipo == TipoPredio.torre).length;
+    final deles = m.unidades.values.where((u) => m.hostis(u.lado, lado) && u.soldado).length;
+    final torres = m.predios.values.where((p) => m.hostis(p.lado, lado) && p.tipo == TipoPredio.torre).length;
     return max(4, (deles * 1.3).ceil() + 2 + torres * 2);
   }
 
@@ -243,7 +258,7 @@ class Conselheiro {
     final centro = m.centroDe(lado);
     if (centro == null) return;
     final invasores = m.unidades.values.where(
-      (u) => u.lado != lado && m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 6),
+      (u) => m.hostis(u.lado, lado) && m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 6),
     );
     final soldados = m.soldadosDe(lado).toList();
     if (invasores.isNotEmpty && soldados.any((s) => s.tarefa == Tarefa.parado || s.tarefa == Tarefa.mover)) {
@@ -321,21 +336,31 @@ class Conselheiro {
     if (m.objetivo == Objetivo.juntar) yield Conselho.juntar;
   }
 
-  /// Melhoria que vale a pena pesquisar agora (ferraria parada e dinheiro para ela).
+  /// Prédio parado que pesquisa [t] (forja, centro de pesquisa ou de batalha).
+  Predio? ondePesquisar(Mundo m, Tecnologia t) =>
+      m.prediosDe(lado).where((p) => p.tipo == t.onde && p.pronto && p.pesquisa == null).firstOrNull;
+
+  /// Melhoria que vale a pena pesquisar agora (prédio parado e dinheiro para ela).
   Tecnologia? tecnologiaParaPesquisar(Mundo m) {
-    final f = m
-        .prediosDe(lado)
-        .where((p) => p.tipo == TipoPredio.ferraria && p.pronto && p.pesquisa == null)
-        .firstOrNull;
-    if (f == null) return null;
+    final tem = m.prediosDe(lado).map((p) => p.tipo).toSet();
     final ordem = [
       Tecnologia.armas,
       Tecnologia.armaduras,
       Tecnologia.ferramentas,
-      if (m.prediosDe(lado).any((p) => p.tipo == TipoPredio.torre)) Tecnologia.torres,
-      if (m.prediosDe(lado).any((p) => p.tipo == TipoPredio.muro)) Tecnologia.muros,
+      Tecnologia.agricultura,
+      Tecnologia.treinamento,
+      if (tem.contains(TipoPredio.mina)) Tecnologia.mineracao,
+      if (tem.contains(TipoPredio.mercado)) Tecnologia.comercio,
+      Tecnologia.marcha,
+      if (m.soldadosDe(lado).any((u) => u.dados.distancia)) Tecnologia.balistica,
+      Tecnologia.disciplina,
+      Tecnologia.engenharia,
+      if (tem.contains(TipoPredio.torre)) Tecnologia.torres,
+      if (tem.contains(TipoPredio.muro)) Tecnologia.muros,
     ];
     for (final t in ordem) {
+      if (ondePesquisar(m, t) == null) continue;
+      if (t.requer != null && !m.tem(lado, t.requer!)) continue;
       if (m.tem(lado, t) || m.prediosDe(lado).any((p) => p.pesquisa == t)) continue;
       // Guarda um pouco para os soldados: só pesquisa com folga.
       if (Recurso.values.every((r) => m.recurso(lado, r) >= t.custo.de(r) + (r == Recurso.comida ? 50 : 0))) return t;
@@ -370,7 +395,7 @@ class Conselheiro {
     switch (c) {
       case Conselho.defender:
         final invasor = m.unidades.values
-            .where((u) => u.lado != lado && m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 6))
+            .where((u) => m.hostis(u.lado, lado) && m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 6))
             .firstOrNull;
         if (invasor == null) return null;
         m.moverPara(m.soldadosDe(lado).map((s) => s.id).toList(), invasor.x, invasor.y, atacando: true);
@@ -396,11 +421,10 @@ class Conselheiro {
         return parados.isEmpty ? null : Point(parados.first.x, parados.first.y);
       case Conselho.pesquisar:
         final t = tecnologiaParaPesquisar(m);
-        final f = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.ferraria && p.pronto && p.pesquisa == null);
-        final ferraria = f.firstOrNull;
-        if (t == null || ferraria == null) return null;
-        m.pesquisar(ferraria.id, t);
-        return Point(ferraria.cx, ferraria.cy);
+        final onde = t == null ? null : ondePesquisar(m, t);
+        if (t == null || onde == null) return null;
+        m.pesquisar(onde.id, t);
+        return Point(onde.cx, onde.cy);
       case Conselho.vender:
         final r = m.recurso(lado, Recurso.comida) >= m.recurso(lado, Recurso.madeira)
             ? Recurso.comida

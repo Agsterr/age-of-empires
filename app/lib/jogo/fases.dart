@@ -26,6 +26,10 @@ enum Novidade {
   ferraria,
   mina,
   viveiro,
+  centroPesquisa,
+  centroBatalha,
+  armadilhas,
+  areia,
 }
 
 /// Partida pronta para jogar: o mundo e os cérebros dos inimigos.
@@ -81,7 +85,12 @@ class Fase {
     this.rio = false,
     this.largura = larguraDoMapa,
     this.altura = alturaDoMapa,
+    this.livre,
   });
+
+  /// Configuração do modo livre (null nas fases da campanha).
+  final ModoLivre? livre;
+  bool get modoLivre => livre != null;
 
   final int numero;
   final Era era;
@@ -105,7 +114,7 @@ class Fase {
   final int metaSegundos;
 
   int get numeroNaEra => (numero - 1) % fasesPorEra + 1;
-  bool get chefe => numeroNaEra == fasesPorEra;
+  bool get chefe => numero > 0 && numeroNaEra == fasesPorEra;
   bool get tutorial => numero == 1;
 
   int estrelas(double segundos) {
@@ -118,6 +127,52 @@ class Fase {
 
   /// Monta o mapa e os inimigos (sempre igual para a mesma fase).
   Jogo nova({int ajuste = 0}) => _montar(this, ajuste);
+}
+
+/// Modo livre: um reino para viver sem fim, num mapa grande com tudo liberado. Vizinhos de 0 a 3, em paz
+/// (só brigam se você chegar perto) ou em guerra (atacam de tempos em tempos).
+class ModoLivre {
+  const ModoLivre({this.vizinhos = 2, this.guerra = false, this.era = Era.pedra, this.semente = 1});
+  final int vizinhos;
+  final bool guerra;
+  final Era era;
+
+  /// Sorteia o mapa (fica guardada para continuar a mesma partida).
+  final int semente;
+
+  /// O mesmo jeito de reino, num mapa novo.
+  ModoLivre outroMapa(int novaSemente) => ModoLivre(vizinhos: vizinhos, guerra: guerra, era: era, semente: novaSemente);
+
+  Map<String, Object?> salvar() => {'vizinhos': vizinhos, 'guerra': guerra, 'era': era.name, 'semente': semente};
+
+  static ModoLivre? restaurar(Object? j) {
+    try {
+      final m = j! as Map;
+      return ModoLivre(
+        vizinhos: (m['vizinhos']! as int).clamp(0, 3),
+        guerra: m['guerra']! as bool,
+        era: Era.values.byName(m['era']! as String),
+        semente: m['semente']! as int,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Fase get fase => Fase(
+    numero: 0,
+    era: era,
+    objetivo: Objetivo.livre,
+    nivelIa: min(3, 1 + era.index ~/ 2),
+    metaSegundos: 0,
+    inimigos: vizinhos,
+    unidades: TipoUnidade.values.toSet(),
+    predios: TipoPredio.values.toSet(),
+    rio: vizinhos > 0 && era.index >= Era.ouro.index,
+    largura: larguraGrande,
+    altura: alturaGrande,
+    livre: this,
+  );
 }
 
 const fasesPorEra = 10;
@@ -230,6 +285,10 @@ Fase _fase(int n) {
   if (n >= 9) predios.add(TipoPredio.ferraria);
   if (n >= 12) predios.add(TipoPredio.mina);
   if (n >= 13) predios.add(TipoPredio.viveiro);
+  if (n >= 15) predios.add(TipoPredio.centroPesquisa);
+  if (n >= 16) predios.add(TipoPredio.centroBatalha);
+  if (n >= 17) predios.addAll([TipoPredio.armadilha, TipoPredio.buraco, TipoPredio.fogo]);
+  if (n >= 19) predios.add(TipoPredio.areia);
 
   final novidades = <Novidade>{
     if (n == 1) Novidade.tutorial,
@@ -242,6 +301,10 @@ Fase _fase(int n) {
     if (n == 9) Novidade.ferraria,
     if (n == 12) Novidade.mina,
     if (n == 13) Novidade.viveiro,
+    if (n == 15) Novidade.centroPesquisa,
+    if (n == 16) Novidade.centroBatalha,
+    if (n == 17) Novidade.armadilhas,
+    if (n == 19) Novidade.areia,
     if (n == 11) Novidade.cavaleiro,
     if (n == 21) Novidade.catapulta,
     if (n == 26) Novidade.doisInimigos,
@@ -322,6 +385,28 @@ Fase _fase(int n) {
 Comandante _comandante(Fase f, Lado lado, int indice) {
   final e = f.era.index;
   final nivel = f.nivelIa;
+  final livre = f.livre;
+  if (livre != null) {
+    // Modo livre: o vizinho vive a vida dele (economia completa); na guerra ataca sem parar de crescer demais.
+    return Comandante(
+      lado,
+      nivel: nivel,
+      primeiroAtaque: livre.guerra ? 360.0 + indice * 60 : null,
+      intervalo: 110,
+      onda: 2 + e ~/ 2,
+      crescimento: 1,
+      ondaMaxima: 6 + e,
+      tipos: [
+        TipoUnidade.guerreiro,
+        TipoUnidade.arqueiro,
+        if (e >= 1) TipoUnidade.cavaleiro,
+        if (e >= 3) TipoUnidade.catapulta,
+      ],
+      torres: nivel >= 2 ? 1 : 0,
+      economiaCompleta: true,
+      revida: !livre.guerra,
+    );
+  }
   final tipos = <TipoUnidade>[
     TipoUnidade.guerreiro,
     if (f.unidades.contains(TipoUnidade.arqueiro)) TipoUnidade.arqueiro,
@@ -349,12 +434,13 @@ Comandante _comandante(Fase f, Lado lado, int indice) {
 }
 
 Jogo _montar(Fase f, int ajuste) {
-  final semente = f.numero * 7919 + ajuste;
+  final semente = (f.livre?.semente ?? f.numero * 7919) + ajuste;
   final sorte = Random(semente);
   final m =
       Mundo(largura: f.largura, altura: f.altura, objetivo: f.objetivo, ondas: f.ondas, meta: f.meta, semente: semente)
         ..unidadesLiberadas = f.unidades
-        ..prediosLiberados = f.predios;
+        ..prediosLiberados = f.predios
+        ..vizinhosAliados = f.modoLivre;
 
   final w = f.largura, h = f.altura;
   // Bases: jogador embaixo no meio; inimigos em cima (com 3, o do meio fica no alto e os outros dois nos lados).
@@ -532,6 +618,7 @@ Jogo _montar(Fase f, int ajuste) {
       if (t != null) m.porPredio(lado, TipoPredio.torre, t.x, t.y);
     }
     comandantes.add(_comandante(f, lado, i));
+    if (f.livre != null && !f.livre!.guerra) m.emPaz.add(lado);
   }
 
   // Quem chega pelas ondas não tem base: o vermelho existe só como "lado".

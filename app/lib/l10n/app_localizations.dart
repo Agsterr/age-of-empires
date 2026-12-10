@@ -2288,6 +2288,36 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'Atira de longe em barcos, na margem e nas armas da costa.'**
   String get descNavio;
+
+  /// No description provided for @reinoCavaleiros.
+  ///
+  /// In pt, this message translates to:
+  /// **'Chegou o Reino dos Cavaleiros: ataca cedo e a cavalo. Procure no mapinha.'**
+  String get reinoCavaleiros;
+
+  /// No description provided for @reinoArqueiros.
+  ///
+  /// In pt, this message translates to:
+  /// **'Chegou o Reino dos Arqueiros: flechas e torres. Procure no mapinha.'**
+  String get reinoArqueiros;
+
+  /// No description provided for @reinoFortaleza.
+  ///
+  /// In pt, this message translates to:
+  /// **'Chegou o Reino Fortaleza: torres e catapultas, demora mas vem forte.'**
+  String get reinoFortaleza;
+
+  /// No description provided for @reinoMercador.
+  ///
+  /// In pt, this message translates to:
+  /// **'Chegou o Reino Mercador: rico em ouro, faz exércitos grandes.'**
+  String get reinoMercador;
+
+  /// No description provided for @reinoHorda.
+  ///
+  /// In pt, this message translates to:
+  /// **'Uma Horda Bárbara chegou ao mapa e já vem atacando!'**
+  String get reinoHorda;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

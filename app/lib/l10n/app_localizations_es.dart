@@ -1189,4 +1189,19 @@ class TextosEs extends Textos {
 
   @override
   String get descNavio => 'Dispara de lejos a barcos, la orilla y las armas de la costa.';
+
+  @override
+  String get reinoCavaleiros => 'Llegó el Reino de los Caballeros: ataca pronto y a caballo. Búscalo en el minimapa.';
+
+  @override
+  String get reinoArqueiros => 'Llegó el Reino de los Arqueros: flechas y torres. Búscalo en el minimapa.';
+
+  @override
+  String get reinoFortaleza => 'Llegó el Reino Fortaleza: torres y catapultas, tarda pero llega fuerte.';
+
+  @override
+  String get reinoMercador => 'Llegó el Reino Mercader: rico en oro, forma ejércitos grandes.';
+
+  @override
+  String get reinoHorda => '¡Una Horda Bárbara llegó al mapa y ya viene atacando!';
 }

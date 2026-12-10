@@ -15,6 +15,24 @@ enum Lado {
 
 enum Recurso { comida, madeira, ouro }
 
+/// Jeito de um reino novo do modo livre (cada um briga de um modo).
+enum Jeito {
+  /// Cavalaria: ataca cedo e muitas vezes.
+  cavaleiros,
+
+  /// Flechas e torres.
+  arqueiros,
+
+  /// Muitas torres e catapultas: demora, mas vem forte.
+  fortaleza,
+
+  /// Rico em ouro: exército grande e variado.
+  mercador,
+
+  /// Chega com um exército e ataca logo (só na guerra).
+  horda,
+}
+
 /// Cenário do mapa (modo livre): muda o chão, as árvores e onde ficam os recursos.
 /// Deserto: pouca madeira, mais ouro e oásis com frutas. Gelo: lagos gelados, pinheiros e pouca comida.
 enum Cenario { campo, deserto, gelo }

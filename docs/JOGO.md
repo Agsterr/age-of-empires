@@ -225,9 +225,23 @@ valem. Partida salva à parte (`Progresso.partidaLivre`); "Novo reino" sorteia o
   Quando um lobo chega a 14 casas da vila e dá para domesticar, o **Leo sugere** ("Lobo perto da vila!") e o botão
   **Fazer** manda o aldeão mais perto (`Conselho.domar`). Com só lobos chegando, essa dica vem antes de "defender".
 - **Florestas cheias:** bosques grandes (26–39 árvores) e pequenos pelo mapa todo (metade no deserto).
-- **O mapa não fica vazio:** sem nenhum Centro inimigo, 90 s depois (`Jogo.esperaPorReinoNovo`) cada vizinho volta
-  como **reino novo** no lugar livre mais longe do jogador (`Mundo.novoReino`: Centro, aldeões, guardas e recursos
-  da era), em paz ou em guerra como no começo. Aviso na tela.
+- **O mapa não fica vazio:** cada vizinho que perde o Centro volta 90 s depois (`Jogo.esperaPorReinoNovo`), sem
+  esperar os outros caírem, como **reino novo** no lugar livre mais longe do jogador (`Mundo.novoReino`: Centro,
+  aldeões, guardas e recursos; se o mato tomou o mapa, derruba as árvores do lugar), em paz ou em guerra como no começo.
+- **Cada reino novo tem um jeito** (`Jeito`, sorteado, nunca igual ao anterior; cérebro em `comandanteDoLivre`, guardas
+  em `exercitoDoJeito`). O aviso diz qual chegou:
+
+  | Jeito | Exército | Ataca |
+  |---|---|---|
+  | Cavaleiros | cavalaria e guerreiros | cedo (2,5 min) e a cada 80 s |
+  | Arqueiros | arqueiros (catapulta da era imperial) e 2+ torres | 4 min, a cada 100 s |
+  | Fortaleza | 3+ torres, catapultas; grupos grandes | 6 min, a cada 160 s |
+  | Mercador | +300 de ouro e renda; exército variado e grande | 5 min, a cada 120 s |
+  | Horda bárbara (só na guerra) | chega com 5+ guardas | 90 s depois de chegar |
+
+- **Cada geração vem mais forte** (`Mundo.geracao`, salva): a era sobe uma a cada dois reinos novos, os guardas e os
+  grupos de ataque crescem (até a 8ª geração). A cada dois reinos novos chega **um vizinho a mais** (até 3: vermelho,
+  laranja, roxo), que também é salvo e volta ao continuar.
 - Depois de tomar um Centro, os soldados que o atacavam se espalham em volta dele (`_lugarDeGuarda`) em vez de ficar
   embolados, e ninguém continua atacando o que já é seu.
 - **Recursos no começo** (`ModoLivre.riqueza`): Poucos (metade), Normal ou Muitos (5 vezes). Salvos antigos ficam Normal.

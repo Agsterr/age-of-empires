@@ -1194,4 +1194,19 @@ class TextosEn extends Textos {
 
   @override
   String get descNavio => 'Shoots boats, the shore and coastal weapons from afar.';
+
+  @override
+  String get reinoCavaleiros => 'The Kingdom of Knights arrived: it attacks early, on horseback. Look on the minimap.';
+
+  @override
+  String get reinoArqueiros => 'The Kingdom of Archers arrived: arrows and towers. Look on the minimap.';
+
+  @override
+  String get reinoFortaleza => 'The Fortress Kingdom arrived: towers and catapults, slow but strong.';
+
+  @override
+  String get reinoMercador => 'The Merchant Kingdom arrived: rich in gold, it builds big armies.';
+
+  @override
+  String get reinoHorda => 'A Barbarian Horde reached the map and is already attacking!';
 }

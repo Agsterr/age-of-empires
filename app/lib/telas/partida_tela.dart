@@ -209,7 +209,17 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     final chegou = m.chegouReino;
     if (chegou != null && chegou > _reinoVisto) {
       _reinoVisto = chegou;
-      if (mounted) _aviso(context.t.reinoNovo);
+      if (mounted) {
+        final t = context.t;
+        _aviso(switch (m.jeitoQueChegou) {
+          null => t.reinoNovo,
+          Jeito.cavaleiros => t.reinoCavaleiros,
+          Jeito.arqueiros => t.reinoArqueiros,
+          Jeito.fortaleza => t.reinoFortaleza,
+          Jeito.mercador => t.reinoMercador,
+          Jeito.horda => t.reinoHorda,
+        });
+      }
     }
     for (final (quando, texto) in [
       (m.domouEm, context.t.loboDomesticado),

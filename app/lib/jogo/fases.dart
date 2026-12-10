@@ -61,7 +61,24 @@ class Jogo {
     try {
       final j = fase.nova();
       j.mundo.restaurar(salvo['mundo']! as Map<String, Object?>);
-      final inimigos = salvo['inimigos']! as Map;
+      final inimigos = (salvo['inimigos']! as Map).cast<String, Object?>();
+      final l = fase.livre;
+      if (l != null) {
+        // Reinos novos têm cada um o seu jeito; vizinhos que chegaram depois também voltam.
+        for (final e in inimigos.entries) {
+          final s = (e.value! as Map).cast<String, Object?>();
+          final lado = Lado.values.byName(e.key);
+          final jeito = s['jeito'] == null ? null : Jeito.values[s['jeito']! as int];
+          var i = j.inimigos.indexWhere((c) => c.lado == lado);
+          if (i < 0) {
+            i = j.inimigos.length;
+            j.inimigos.add(comandanteDoLivre(l, lado, i));
+          }
+          if (jeito != null || s['geracao'] != null) {
+            j.inimigos[i] = comandanteDoLivre(l, lado, i, jeito: jeito, geracao: (s['geracao'] as int?) ?? 0);
+          }
+        }
+      }
       for (final c in j.inimigos) {
         final s = inimigos[c.lado.name];
         if (s != null) c.restaurar((s as Map).cast<String, Object?>());
@@ -92,19 +109,50 @@ class Jogo {
     if (bichos < m.largura * m.altura ~/ 250) m.soltarBando();
   }
 
+  /// Cada reino que cai dá lugar, [esperaPorReinoNovo] s depois, a um reino novo de outro jeito ([Jeito]) e mais forte
+  /// que o anterior. A cada dois reinos novos chega também um vizinho a mais (até três).
   void _reinosNovos() {
     final l = livre, m = mundo;
     if (l == null || l.vizinhos == 0 || inimigos.isEmpty) return;
-    if (m.predios.values.any((p) => p.lado.inimigo && p.tipo == TipoPredio.centro)) {
-      m.reinoNovoEm = null;
-      return;
+    for (var i = 0; i < inimigos.length; i++) {
+      final lado = inimigos[i].lado;
+      if (m.centroDe(lado) != null) {
+        m.reinoNovoEm.remove(lado);
+        continue;
+      }
+      final quando = m.reinoNovoEm[lado] ??= m.tempo + esperaPorReinoNovo;
+      if (m.tempo < quando) continue;
+      final geracao = m.geracao + 1;
+      final jeito = _sortearJeito(l, m);
+      final era = eraDoReinoNovo(l, geracao).index;
+      final (exercito, guardas) = exercitoDoJeito(jeito, era, geracao);
+      if (!m.novoReino(lado, era: era, emGuerra: l.guerra, guardas: guardas, exercito: exercito)) {
+        m.reinoNovoEm[lado] = m.tempo + 30; // sem lugar agora: tenta de novo daqui a pouco
+        continue;
+      }
+      m.reinoNovoEm.remove(lado);
+      if (jeito == Jeito.mercador) m.estoque[lado]![Recurso.ouro] = m.recurso(lado, Recurso.ouro) + 300;
+      m
+        ..geracao = geracao
+        ..jeitoQueChegou = jeito;
+      inimigos[i] = comandanteDoLivre(l, lado, i, jeito: jeito, geracao: geracao, agora: m.tempo);
+      // Um vizinho a mais a cada dois reinos novos (o mapa fica mais cheio).
+      final livres = [Lado.vermelho, Lado.laranja, Lado.roxo].where((x) => inimigos.every((c) => c.lado != x)).toList();
+      if (geracao.isEven && livres.isNotEmpty) {
+        final novo = livres.first;
+        inimigos.add(comandanteDoLivre(l, novo, inimigos.length, geracao: geracao, agora: m.tempo));
+        if (!l.guerra) m.emPaz.add(novo);
+      }
     }
-    final quando = m.reinoNovoEm ??= m.tempo + esperaPorReinoNovo;
-    if (m.tempo < quando) return;
-    m.reinoNovoEm = null;
-    for (final c in inimigos) {
-      m.novoReino(c.lado, era: l.era.index, emGuerra: l.guerra);
-    }
+  }
+
+  /// Jeito sorteado para o reino novo, diferente do último (a horda só vem na guerra).
+  static Jeito _sortearJeito(ModoLivre l, Mundo m) {
+    final jeitos = [
+      for (final j in Jeito.values)
+        if (j != m.jeitoQueChegou && (l.guerra || j != Jeito.horda)) j,
+    ];
+    return jeitos[m.sorte.nextInt(jeitos.length)];
   }
 }
 
@@ -477,28 +525,7 @@ Comandante _comandante(Fase f, Lado lado, int indice) {
   final e = f.era.index;
   final nivel = f.nivelIa;
   final livre = f.livre;
-  if (livre != null) {
-    // Modo livre: o vizinho vive a vida dele (economia completa); na guerra ataca sem parar de crescer demais.
-    return Comandante(
-      lado,
-      nivel: nivel,
-      primeiroAtaque: livre.guerra ? 360.0 + indice * 60 : null,
-      intervalo: 110,
-      onda: 2 + e ~/ 2,
-      crescimento: 1,
-      ondaMaxima: 6 + e,
-      tipos: [
-        TipoUnidade.guerreiro,
-        TipoUnidade.arqueiro,
-        if (e >= 1) TipoUnidade.cavaleiro,
-        if (e >= 3) TipoUnidade.catapulta,
-      ],
-      torres: nivel >= 2 ? 1 : 0,
-      economiaCompleta: true,
-      revida: !livre.guerra,
-      incendeia: e >= 1,
-    );
-  }
+  if (livre != null) return comandanteDoLivre(livre, lado, indice);
   final tipos = <TipoUnidade>[
     TipoUnidade.guerreiro,
     if (f.unidades.contains(TipoUnidade.arqueiro)) TipoUnidade.arqueiro,
@@ -523,6 +550,134 @@ Comandante _comandante(Fase f, Lado lado, int indice) {
     aldeoesAlvo: f.tutorial ? 2 : null,
     torres: f.chefe ? 1 + e ~/ 2 : (nivel >= 2 ? 1 : 0),
   );
+}
+
+/// Era do reino novo da geração [g] no modo livre: sobe uma a cada dois reinos novos.
+Era eraDoReinoNovo(ModoLivre l, int g) => Era.values[min(Era.values.length - 1, l.era.index + g ~/ 2)];
+
+/// Guardas que chegam com o reino novo: tipos (revezando) e quantos. Cresce a cada geração.
+(List<TipoUnidade>, int) exercitoDoJeito(Jeito j, int era, int geracao) {
+  final g = min(geracao, 8);
+  return switch (j) {
+    Jeito.cavaleiros => (const [TipoUnidade.cavaleiro, TipoUnidade.guerreiro], 2 + era + g),
+    Jeito.arqueiros => (const [TipoUnidade.arqueiro, TipoUnidade.arqueiro, TipoUnidade.guerreiro], 2 + era + g),
+    Jeito.fortaleza => (const [TipoUnidade.guerreiro, TipoUnidade.arqueiro], 2 + era + g),
+    Jeito.mercador => (const [TipoUnidade.guerreiro, TipoUnidade.arqueiro, TipoUnidade.cavaleiro], 2 + era + g),
+    Jeito.horda => (
+      const [TipoUnidade.guerreiro, TipoUnidade.cavaleiro, TipoUnidade.arqueiro],
+      min(18, 5 + era + 2 * g),
+    ),
+  };
+}
+
+/// Cérebro de um vizinho do modo livre: vive a vida dele (economia completa); na guerra ataca sem crescer demais.
+/// Reinos novos ([jeito]) brigam cada um do seu modo e ficam mais fortes a cada [geracao]; [agora] é quando chegaram.
+Comandante comandanteDoLivre(
+  ModoLivre livre,
+  Lado lado,
+  int indice, {
+  Jeito? jeito,
+  int geracao = 0,
+  double agora = 0,
+}) {
+  final e = eraDoReinoNovo(livre, geracao).index;
+  final g = min(geracao, 8);
+  final nivel = min(3, 1 + e ~/ 2 + (g >= 4 ? 1 : 0));
+  final guerra = livre.guerra;
+  double? ataque(double depois) => guerra ? agora + depois : null;
+  final catapulta = e >= 3 ? TipoUnidade.catapulta : TipoUnidade.guerreiro;
+  return switch (jeito) {
+    null => Comandante(
+      lado,
+      nivel: nivel,
+      primeiroAtaque: ataque(360.0 + indice * 60),
+      intervalo: 110,
+      onda: 2 + e ~/ 2 + g ~/ 2,
+      crescimento: 1,
+      ondaMaxima: 6 + e + g,
+      tipos: [
+        TipoUnidade.guerreiro,
+        TipoUnidade.arqueiro,
+        if (e >= 1) TipoUnidade.cavaleiro,
+        if (e >= 3) TipoUnidade.catapulta,
+      ],
+      torres: nivel >= 2 ? 1 : 0,
+      economiaCompleta: true,
+      revida: !guerra,
+      incendeia: e >= 1,
+    ),
+    Jeito.cavaleiros => Comandante(
+      lado,
+      nivel: nivel,
+      primeiroAtaque: ataque(150),
+      intervalo: 80,
+      onda: 3 + e ~/ 2 + g ~/ 2,
+      crescimento: 1,
+      ondaMaxima: 8 + e + g,
+      tipos: const [TipoUnidade.cavaleiro, TipoUnidade.cavaleiro, TipoUnidade.guerreiro],
+      economiaCompleta: true,
+      revida: !guerra,
+      incendeia: true,
+    ),
+    Jeito.arqueiros => Comandante(
+      lado,
+      nivel: nivel,
+      primeiroAtaque: ataque(240),
+      intervalo: 100,
+      onda: 3 + e ~/ 2 + g ~/ 2,
+      crescimento: 1,
+      ondaMaxima: 8 + e + g,
+      tipos: [TipoUnidade.arqueiro, TipoUnidade.arqueiro, TipoUnidade.guerreiro, catapulta],
+      torres: 2 + g ~/ 3,
+      economiaCompleta: true,
+      revida: !guerra,
+      incendeia: e >= 1,
+    ),
+    Jeito.fortaleza => Comandante(
+      lado,
+      nivel: nivel,
+      primeiroAtaque: ataque(360),
+      intervalo: 160,
+      onda: 5 + e ~/ 2 + g,
+      crescimento: 2,
+      ondaMaxima: 12 + e + g,
+      tipos: [TipoUnidade.guerreiro, catapulta, TipoUnidade.arqueiro, TipoUnidade.cavaleiro],
+      torres: 3 + g ~/ 2,
+      renda: 0.2,
+      economiaCompleta: true,
+      revida: !guerra,
+      incendeia: e >= 1,
+    ),
+    Jeito.mercador => Comandante(
+      lado,
+      nivel: nivel,
+      primeiroAtaque: ataque(300),
+      intervalo: 120,
+      onda: 4 + e ~/ 2 + g,
+      crescimento: 2,
+      ondaMaxima: 10 + e + g,
+      tipos: [TipoUnidade.guerreiro, TipoUnidade.arqueiro, TipoUnidade.cavaleiro, catapulta],
+      torres: 1,
+      renda: 0.5,
+      economiaCompleta: true,
+      revida: !guerra,
+      incendeia: e >= 1,
+    ),
+    Jeito.horda => Comandante(
+      lado,
+      nivel: nivel,
+      primeiroAtaque: ataque(90),
+      intervalo: 90,
+      onda: 4 + e ~/ 2 + g,
+      crescimento: 1,
+      ondaMaxima: 10 + e + g,
+      tipos: const [TipoUnidade.guerreiro, TipoUnidade.cavaleiro, TipoUnidade.arqueiro],
+      renda: 0.2,
+      economiaCompleta: true,
+      revida: !guerra,
+      incendeia: true,
+    ),
+  }..origem = (jeito, geracao);
 }
 
 /// Modo livre: recursos espalhados pelo mapa todo (bosques, minas, frutas) e o que é de cada cenário:

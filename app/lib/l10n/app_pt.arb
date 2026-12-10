@@ -508,5 +508,10 @@
   "@caesDemais": {"placeholders": {"n": {"type": "int"}}},
   "cDomar": "Lobo perto da vila! Toque em Fazer para domesticar (30 de comida).",
   "navio": "Navio de guerra",
-  "descNavio": "Atira de longe em barcos, na margem e nas armas da costa."
+  "descNavio": "Atira de longe em barcos, na margem e nas armas da costa.",
+  "reinoCavaleiros": "Chegou o Reino dos Cavaleiros: ataca cedo e a cavalo. Procure no mapinha.",
+  "reinoArqueiros": "Chegou o Reino dos Arqueiros: flechas e torres. Procure no mapinha.",
+  "reinoFortaleza": "Chegou o Reino Fortaleza: torres e catapultas, demora mas vem forte.",
+  "reinoMercador": "Chegou o Reino Mercador: rico em ouro, faz exércitos grandes.",
+  "reinoHorda": "Uma Horda Bárbara chegou ao mapa e já vem atacando!"
 }

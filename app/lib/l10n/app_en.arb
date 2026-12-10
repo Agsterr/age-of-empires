@@ -365,5 +365,10 @@
   "caesDemais": "You already have {n} dogs.",
   "cDomar": "Wolf near the village! Tap Do it to tame it (30 food).",
   "navio": "Warship",
-  "descNavio": "Shoots boats, the shore and coastal weapons from afar."
+  "descNavio": "Shoots boats, the shore and coastal weapons from afar.",
+  "reinoCavaleiros": "The Kingdom of Knights arrived: it attacks early, on horseback. Look on the minimap.",
+  "reinoArqueiros": "The Kingdom of Archers arrived: arrows and towers. Look on the minimap.",
+  "reinoFortaleza": "The Fortress Kingdom arrived: towers and catapults, slow but strong.",
+  "reinoMercador": "The Merchant Kingdom arrived: rich in gold, it builds big armies.",
+  "reinoHorda": "A Barbarian Horde reached the map and is already attacking!"
 }

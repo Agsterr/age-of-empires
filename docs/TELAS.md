@@ -53,6 +53,7 @@ O banner aparece como uma faixa cinza "Anúncio (banner)" nas capturas, para mos
 | `78-domesticar-lobo` | Aldeão indo domesticar um lobo; dois cães do reino com lenço azul perto da vila |
 | `79-leo-domar` | Lobo perto da vila: o Leo sugere domesticar com o botão Fazer |
 | `80-navios` | Dois navios de guerra azuis e um vermelho no mar; Porto escolhido com Barco e Navio de guerra |
+| `81-reino-novo` | Modo livre: reino novo chegou depois que o vermelho caiu; aviso com o jeito dele (ex.: Reino Fortaleza) |
 | `56-pequena-livre-cenario` | Escolha de cenário, mar e tamanho do mapa na tela pequena |
 | `58-tablet-livre`, `59-tablet-livre-partida` | Modo livre no tablet: escolha e partida com 3 vizinhos em guerra |
 

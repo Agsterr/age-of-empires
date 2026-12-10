@@ -571,6 +571,29 @@ void main() {
       await capturar(tester, '80-navios');
     });
 
+    testWidgets('reino novo chega com o seu jeito (aviso)', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = const ModoLivre(vizinhos: 1, guerra: true, era: Era.medieval, semente: 12, tamanho: 1).fase;
+      final j = jogoDeExemplo(f, segundos: 60);
+      final m = j.mundo;
+      m.predios.remove(m.centroDe(Lado.vermelho)!.id);
+      for (var t = 0.0; t < Jogo.esperaPorReinoNovo + 1 && m.geracao == 0; t += 0.1) {
+        j.passo(0.1);
+      }
+      expect(m.geracao, 1);
+      final novo = m.centroDe(Lado.vermelho)!;
+      m
+        ..semComidaParaDomar =
+            null // só o aviso do reino novo
+        ..domouEm = null
+        ..caesDemais = null;
+      final estado = await abrirPartida(tester, s, f, j, '', ms: 300);
+      estado.olharPara(novo.cx, novo.cy + 1);
+      await esperar(tester, 600);
+      await capturar(tester, '81-reino-novo');
+    });
+
     testWidgets('partida: exército atacando', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);

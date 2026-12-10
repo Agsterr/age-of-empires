@@ -365,5 +365,10 @@
   "caesDemais": "Ya tienes {n} perros.",
   "cDomar": "¡Lobo cerca de la aldea! Toca Hacer para domesticarlo (30 de comida).",
   "navio": "Barco de guerra",
-  "descNavio": "Dispara de lejos a barcos, la orilla y las armas de la costa."
+  "descNavio": "Dispara de lejos a barcos, la orilla y las armas de la costa.",
+  "reinoCavaleiros": "Llegó el Reino de los Caballeros: ataca pronto y a caballo. Búscalo en el minimapa.",
+  "reinoArqueiros": "Llegó el Reino de los Arqueros: flechas y torres. Búscalo en el minimapa.",
+  "reinoFortaleza": "Llegó el Reino Fortaleza: torres y catapultas, tarda pero llega fuerte.",
+  "reinoMercador": "Llegó el Reino Mercader: rico en oro, forma ejércitos grandes.",
+  "reinoHorda": "¡Una Horda Bárbara llegó al mapa y ya viene atacando!"
 }

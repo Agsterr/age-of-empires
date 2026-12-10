@@ -760,7 +760,8 @@ class Mundo {
       'saqueado': {for (final e in saqueado.entries) e.key.name: e.value},
       'emPaz': [for (final l in emPaz) l.name],
       'formacao': ?formacao?.name,
-      'reinoNovo': ?reinoNovoEm,
+      'reinosNovos': {for (final e in reinoNovoEm.entries) e.key.name: e.value},
+      'geracao': geracao,
       'fogos': [
         for (final f in fogos) [f.x, f.y, f.lado.index, f.ate],
       ],
@@ -853,7 +854,13 @@ class Mundo {
     baixasInimigo = baixas[1] as int;
     final f = j['formacao'] as String?;
     formacao = f == null ? null : Formacao.values.byName(f);
-    reinoNovoEm = (j['reinoNovo'] as num?)?.toDouble();
+    reinoNovoEm
+      ..clear()
+      ..addAll({
+        for (final e in ((j['reinosNovos'] as Map?) ?? const {}).entries)
+          Lado.values.byName(e.key as String): (e.value as num).toDouble(),
+      });
+    geracao = (j['geracao'] as int?) ?? 0;
     emPaz
       ..clear()
       ..addAll([for (final l in (j['emPaz'] as List?) ?? const []) Lado.values.byName(l as String)]);
@@ -2237,15 +2244,49 @@ class Mundo {
 
   // ---------- reinos novos (modo livre) ----------
 
-  /// Quando chega um reino novo (modo livre, depois que todos os vizinhos caíram).
-  double? reinoNovoEm;
+  /// Quando chega o reino novo de cada lado que caiu (modo livre).
+  final Map<Lado, double> reinoNovoEm = {};
 
-  /// Quando o último reino novo chegou (para o aviso).
+  /// Quantos reinos novos já chegaram: cada um vem mais forte que o anterior.
+  int geracao = 0;
+
+  /// Quando o último reino novo chegou e o jeito dele (para o aviso).
   double? chegouReino;
+  Jeito? jeitoQueChegou;
 
   /// Um reino novo se instala no lugar livre mais longe do jogador: Centro, aldeões, alguns guardas e recursos.
   /// Devolve false se não houver lugar.
-  bool novoReino(Lado l, {required int era, required bool emGuerra}) {
+  /// [exercito] são os tipos dos guardas que vêm junto (revezando), [guardas] quantos.
+  bool novoReino(
+    Lado l, {
+    required int era,
+    required bool emGuerra,
+    int? guardas,
+    List<TipoUnidade> exercito = const [TipoUnidade.guerreiro, TipoUnidade.arqueiro],
+  }) {
+    // Longe do jogador; se a vila dele já tomou o mapa, aceita um pouco mais perto; se o mato tomou tudo, derruba
+    // as árvores do lugar.
+    for (final (distancia, derruba) in const [(12.0, false), (8.0, false), (10.0, true)]) {
+      if (_novoReino(l, era, emGuerra, guardas ?? 1 + era, exercito, distancia, derruba)) return true;
+    }
+    return false;
+  }
+
+  bool _novoReino(
+    Lado l,
+    int era,
+    bool emGuerra,
+    int guardas,
+    List<TipoUnidade> exercito,
+    double distancia,
+    bool derruba,
+  ) {
+    final arvores = <int, int>{
+      if (derruba)
+        for (final f in fontes.values)
+          if (f.tipo == TipoFonte.arvore) f.y * largura + f.x: f.id,
+    };
+    bool serve(int i, int j) => livre(i, j) || arvores.containsKey(j * largura + i);
     Point<int>? melhor;
     var nota = -double.infinity;
     final meus = prediosDe(Lado.jogador).toList();
@@ -2255,12 +2296,12 @@ class Mundo {
         var cabe = true;
         for (var i = x - 2; i <= x + 4 && cabe; i++) {
           for (var j = y - 2; j <= y + 4 && cabe; j++) {
-            if (!livre(i, j)) cabe = false;
+            if (!serve(i, j)) cabe = false;
           }
         }
         if (!cabe) continue;
         final longe = meus.isEmpty ? 50.0 : meus.map((p) => p.distancia(x + 1.5, y + 1.5)).reduce(min);
-        if (longe < 12) continue;
+        if (longe < distancia) continue;
         final n = longe + sorte.nextDouble() * 6;
         if (n > nota) {
           nota = n;
@@ -2269,15 +2310,22 @@ class Mundo {
       }
     }
     if (melhor == null) return false;
+    for (var i = melhor.x - 2; i <= melhor.x + 4; i++) {
+      for (var j = melhor.y - 2; j <= melhor.y + 4; j++) {
+        final a = arvores[j * largura + i];
+        if (a == null) continue;
+        fontes.remove(a);
+        _bloqueado[j * largura + i] = false;
+      }
+    }
     final c = porPredio(l, TipoPredio.centro, melhor.x, melhor.y);
     estoque[l] = {Recurso.comida: 200.0 + era * 60, Recurso.madeira: 200.0 + era * 60, Recurso.ouro: 80.0 + era * 50};
     for (var i = 0; i < 3 + era; i++) {
       final a = porUnidade(l, TipoUnidade.aldeao, c.cx - 1 + i % 4 * 0.8, c.y + c.tamanho + 0.6 + i ~/ 4 * 0.7);
       _trabalhoNovo(a);
     }
-    for (var i = 0; i < 1 + era; i++) {
-      final tipo = i.isEven ? TipoUnidade.guerreiro : TipoUnidade.arqueiro;
-      final g = porUnidade(l, tipo, c.cx - 1.5 + i * 0.8, c.y - 0.6);
+    for (var i = 0; i < guardas; i++) {
+      final g = porUnidade(l, exercito[i % exercito.length], c.cx - 1.5 + i % 5 * 0.8, c.y - 0.6 - i ~/ 5 * 0.7);
       g
         ..guardaX = g.x
         ..guardaY = g.y;

@@ -1233,7 +1233,7 @@ void main() {
       }
       expect(m.centroDe(Lado.vermelho), isNull);
       expect(m.centroDe(Lado.laranja), isNull);
-      expect(m.reinoNovoEm, isNotNull);
+      expect(m.reinoNovoEm.keys, containsAll([Lado.vermelho, Lado.laranja]));
       final salvo = jsonDecode(jsonEncode(j.salvar())) as Map<String, Object?>;
       expect(Jogo.continuar(modo.fase, salvo)!.mundo.reinoNovoEm, m.reinoNovoEm);
       for (var t = 0.0; t < Jogo.esperaPorReinoNovo + 5; t += 0.1) {
@@ -1249,6 +1249,62 @@ void main() {
         j.passo(0.1);
       }
       expect(m.aldeoesDe(Lado.vermelho).length, greaterThanOrEqualTo(3), reason: 'o reino novo vive e cresce');
+    });
+
+    test('cada reino que cai é trocado por outro de outro jeito, mais forte, e chegam vizinhos a mais', () {
+      const modo = ModoLivre(vizinhos: 2, semente: 9, tamanho: 1);
+      final j = modo.fase.nova();
+      final m = j.mundo;
+      void derrubar() {
+        final c = m.centroDe(Lado.vermelho)!..vida = 1;
+        final g = m.porUnidade(Lado.jogador, TipoUnidade.catapulta, c.cx, c.cy + 4);
+        m.mandar([g.id], c.id);
+        for (var t = 0.0; t < 30 && m.centroDe(Lado.vermelho) != null; t += 0.1) {
+          j.passo(0.1);
+        }
+        expect(m.centroDe(Lado.vermelho), isNull);
+        for (var t = 0.0; t < Jogo.esperaPorReinoNovo + 5 && m.centroDe(Lado.vermelho) == null; t += 0.1) {
+          j.passo(0.1);
+        }
+      }
+
+      derrubar();
+      expect(m.centroDe(Lado.vermelho), isNotNull, reason: 'não espera o laranja cair para chegar outro');
+      expect(m.centroDe(Lado.laranja), isNotNull);
+      expect(m.geracao, 1);
+      final primeiro = m.jeitoQueChegou!;
+      expect(primeiro, isNot(Jeito.horda), reason: 'em paz não chega horda');
+      expect(j.inimigos.first.origem, (primeiro, 1));
+      expect(j.inimigos.length, 2);
+
+      derrubar();
+      expect(m.geracao, 2);
+      final segundo = m.jeitoQueChegou;
+      expect(segundo, isNot(primeiro), reason: 'o jeito muda de um reino para o outro');
+      expect(j.inimigos.map((c) => c.lado), contains(Lado.roxo), reason: 'a cada dois reinos chega um vizinho a mais');
+      for (var t = 0.0; t < Jogo.esperaPorReinoNovo + 5; t += 0.1) {
+        j.passo(0.1);
+      }
+      expect(m.centroDe(Lado.roxo), isNotNull);
+      expect(m.emPaz, contains(Lado.roxo));
+
+      final salvo = jsonDecode(jsonEncode(j.salvar())) as Map<String, Object?>;
+      final outro = Jogo.continuar(modo.fase, salvo)!;
+      expect(outro.inimigos.map((c) => c.lado), containsAll([Lado.vermelho, Lado.laranja, Lado.roxo]));
+      expect(outro.inimigos.firstWhere((c) => c.lado == Lado.vermelho).origem, (segundo, 2));
+      expect(outro.mundo.geracao, 3);
+    });
+
+    test('reinos novos ficam mais fortes a cada geração e a horda chega atacando', () {
+      const modo = ModoLivre(vizinhos: 1, guerra: true, semente: 3);
+      expect(exercitoDoJeito(Jeito.horda, 0, 4).$2, greaterThan(exercitoDoJeito(Jeito.horda, 0, 1).$2));
+      expect(exercitoDoJeito(Jeito.cavaleiros, 0, 1).$1, contains(TipoUnidade.cavaleiro));
+      expect(eraDoReinoNovo(modo, 4).index, greaterThan(modo.era.index));
+      final h = comandanteDoLivre(modo, Lado.vermelho, 0, jeito: Jeito.horda, geracao: 1, agora: 1000);
+      final f = comandanteDoLivre(modo, Lado.vermelho, 0, jeito: Jeito.fortaleza, geracao: 1, agora: 1000);
+      expect(h.emGuerra && f.emGuerra, isTrue);
+      expect(h.onda, lessThanOrEqualTo(f.onda), reason: 'a fortaleza demora, mas manda grupos maiores');
+      expect(f.torres, greaterThan(h.torres));
     });
 
     test('bichos: atacam quem chega perto, caçados dão comida, e voltam com o tempo', () {

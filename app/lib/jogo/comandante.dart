@@ -83,7 +83,16 @@ class Comandante {
   int ataques = 0;
 
   /// O que muda durante a partida (para salvar e continuar).
-  Map<String, Object?> salvar() => {'onda': onda, 'proximoAtaque': _proximoAtaque, 'tipo': _tipo, 'ataques': ataques};
+  /// Reino novo do modo livre: jeito e geração (para refazer o mesmo cérebro ao continuar a partida).
+  (Jeito?, int)? origem;
+
+  Map<String, Object?> salvar() => {
+    'onda': onda,
+    'proximoAtaque': _proximoAtaque,
+    'tipo': _tipo,
+    'ataques': ataques,
+    if (origem case (final j, final g)) ...{'jeito': j?.index, 'geracao': g},
+  };
 
   void restaurar(Map<String, Object?> j) {
     onda = j['onda'] as int;

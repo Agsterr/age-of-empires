@@ -944,7 +944,7 @@ class TextosEn extends Textos {
   String get porto => 'Harbor';
 
   @override
-  String get descPorto => 'Built by the water. Makes boats to cross the sea.';
+  String get descPorto => 'Built by the water. Makes boats to cross the sea and warships.';
 
   @override
   String get livreTamanho => 'Map size';
@@ -1111,7 +1111,7 @@ class TextosEn extends Textos {
   String get balista => 'Ballista';
 
   @override
-  String get descBalista => 'Giant arrow tower: long range and huge damage to catapults.';
+  String get descBalista => 'Giant arrow tower: long range and huge damage to catapults and boats.';
 
   @override
   String get novBalistaTitulo => 'Ballista';
@@ -1188,4 +1188,10 @@ class TextosEn extends Textos {
 
   @override
   String get cDomar => 'Wolf near the village! Tap Do it to tame it (30 food).';
+
+  @override
+  String get navio => 'Warship';
+
+  @override
+  String get descNavio => 'Shoots boats, the shore and coastal weapons from afar.';
 }

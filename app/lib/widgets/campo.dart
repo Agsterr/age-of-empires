@@ -848,7 +848,7 @@ void pintarUnidade(Canvas canvas, Offset p, double t, Unidade u, double agora, {
           ..strokeWidth = max(1.5, k * 0.06)
           ..strokeCap = StrokeCap.round,
       );
-    case TipoUnidade.catapulta || TipoUnidade.barco || TipoUnidade.lobo || TipoUnidade.urso:
+    case TipoUnidade.catapulta || TipoUnidade.barco || TipoUnidade.navio || TipoUnidade.lobo || TipoUnidade.urso:
       break;
   }
 }
@@ -960,7 +960,69 @@ void _passageiros(Canvas canvas, Offset p, double t, Unidade b, int n, double ag
 }
 
 /// Barco: casco de madeira, vela na cor do reino, balançando na água.
+/// Navio de guerra: casco escuro com escudos na cor do reino, vela inteira colorida e uma balista na proa.
+void _pintarNavio(Canvas canvas, Offset p, double t, Unidade u, double agora, Paint contorno) {
+  final k = t * 2.1;
+  final balanco = sin(agora * 2.2 + u.id) * k * 0.025;
+  final s = u.direcao;
+  final base = p.translate(0, balanco);
+  canvas.drawOval(
+    Rect.fromCenter(center: base.translate(0, k * 0.05), width: k * 1.0, height: k * 0.22),
+    Paint()..color = const Color(0x33FFFFFF),
+  );
+  final casco = Path()
+    ..moveTo(base.dx - k * 0.48, base.dy - k * 0.22)
+    ..lineTo(base.dx + k * 0.48, base.dy - k * 0.22)
+    ..lineTo(base.dx + s * k * 0.36, base.dy + k * 0.03)
+    ..lineTo(base.dx - s * k * 0.3, base.dy + k * 0.03)
+    ..close();
+  canvas.drawPath(casco, Paint()..color = const Color(0xFF4A2E16));
+  canvas.drawPath(casco, contorno);
+  // Escudos na amurada.
+  for (var i = -2; i <= 2; i++) {
+    final c = base.translate(i * k * 0.16, -k * 0.13);
+    canvas.drawCircle(c, k * 0.055, Paint()..color = u.lado.cor);
+    canvas.drawCircle(
+      c,
+      k * 0.055,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = max(1, k * 0.015),
+    );
+  }
+  final mastro = Paint()
+    ..color = const Color(0xFF3A2410)
+    ..strokeWidth = max(1.2, k * 0.05);
+  canvas.drawLine(base.translate(-s * k * 0.05, -k * 0.22), base.translate(-s * k * 0.05, -k * 0.9), mastro);
+  final vela = Rect.fromLTRB(
+    base.dx - s * k * 0.05 - k * 0.24,
+    base.dy - k * 0.84,
+    base.dx - s * k * 0.05 + k * 0.24,
+    base.dy - k * 0.36,
+  );
+  final rv = RRect.fromRectAndRadius(vela, Radius.circular(k * 0.05));
+  canvas.drawRRect(rv, Paint()..color = u.lado.cor);
+  canvas.drawRRect(rv, contorno);
+  canvas.drawLine(
+    Offset(vela.left, vela.center.dy),
+    Offset(vela.right, vela.center.dy),
+    Paint()
+      ..color = Colors.white.withValues(alpha: 0.7)
+      ..strokeWidth = max(1, k * 0.03),
+  );
+  // Balista na proa.
+  final proa = base.translate(s * k * 0.3, -k * 0.28);
+  final arma = Paint()
+    ..color = const Color(0xFF2A1A0A)
+    ..strokeWidth = max(1.2, k * 0.045)
+    ..strokeCap = StrokeCap.round;
+  canvas.drawLine(proa, proa.translate(s * k * 0.2, -k * 0.08), arma);
+  canvas.drawLine(proa.translate(0, -k * 0.09), proa.translate(0, k * 0.07), arma);
+}
+
 void _pintarBarco(Canvas canvas, Offset p, double t, Unidade u, double agora, Paint contorno) {
+  if (u.tipo == TipoUnidade.navio) return _pintarNavio(canvas, p, t, u, agora, contorno);
   final k = t * 1.9;
   final balanco = sin(agora * 2.5 + u.id) * k * 0.03;
   final s = u.direcao;

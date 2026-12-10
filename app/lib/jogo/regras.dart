@@ -43,6 +43,9 @@ enum TipoUnidade {
   /// Lobo (anda em bando) e urso: bichos do mato. Atacam quem chega perto; caçados dão comida ([carneDo]).
   lobo,
   urso,
+
+  /// Navio de guerra: anda só na água e atira de longe (feito no porto).
+  navio,
 }
 
 /// Comida que cada bicho caçado dá.
@@ -263,6 +266,7 @@ const Map<TipoUnidade, DadosUnidade> dadosDaUnidade = {
     custo: Custo(madeira: 120, ouro: 80),
     tempo: 12,
     contraPredio: 4,
+    contra: {TipoUnidade.barco: 2, TipoUnidade.navio: 2},
   ),
   TipoUnidade.lobo: DadosUnidade(
     vida: 55,
@@ -290,6 +294,18 @@ const Map<TipoUnidade, DadosUnidade> dadosDaUnidade = {
     velocidade: 2.2,
     custo: Custo(madeira: 140),
     tempo: 14,
+  ),
+  // Navio de guerra: atira de longe em barcos, em quem está na margem e nas armas da costa.
+  TipoUnidade.navio: DadosUnidade(
+    vida: 320,
+    ataque: 9,
+    alcance: 7,
+    recarga: 2,
+    velocidade: 2,
+    custo: Custo(madeira: 160, ouro: 60),
+    tempo: 16,
+    contraPredio: 2,
+    contra: {TipoUnidade.barco: 2, TipoUnidade.navio: 1.5, TipoUnidade.catapulta: 2, TipoUnidade.arqueiro: 1.5},
   ),
 };
 
@@ -357,7 +373,7 @@ const Map<TipoPredio, DadosPredio> dadosDoPredio = {
     ataque: 12,
     alcance: 7,
     recarga: 2.2,
-    contra: {TipoUnidade.catapulta: 3.5, TipoUnidade.cavaleiro: 1.5},
+    contra: {TipoUnidade.catapulta: 3.5, TipoUnidade.cavaleiro: 1.5, TipoUnidade.barco: 2.5, TipoUnidade.navio: 2.5},
   ),
   TipoPredio.poco: DadosPredio(tamanho: 1, vida: 150, custo: Custo(madeira: 30, ouro: 15), tempo: 6),
   TipoPredio.quartelGeneral: DadosPredio(tamanho: 2, vida: 900, custo: Custo(madeira: 160, ouro: 80), tempo: 22),
@@ -422,7 +438,7 @@ const bonusPorNivel = 0.15;
 /// O que cada prédio treina.
 const Map<TipoPredio, List<TipoUnidade>> treinaEm = {
   TipoPredio.centro: [TipoUnidade.aldeao],
-  TipoPredio.porto: [TipoUnidade.barco],
+  TipoPredio.porto: [TipoUnidade.barco, TipoUnidade.navio],
   TipoPredio.quartel: [TipoUnidade.guerreiro, TipoUnidade.arqueiro, TipoUnidade.cavaleiro, TipoUnidade.catapulta],
 };
 

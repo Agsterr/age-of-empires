@@ -293,7 +293,7 @@
   "barco": "Barco",
   "descBarco": "Lleva hasta 10 personas por el mar. Manda el ejército al otro lado: embarca solo.",
   "porto": "Puerto",
-  "descPorto": "Junto al agua. Hace barcos para cruzar el mar.",
+  "descPorto": "Junto al agua. Hace barcos para cruzar el mar y barcos de guerra.",
   "livreTamanho": "Tamaño del mapa",
   "tamanhoGrande": "Grande",
   "tamanhoEnorme": "Enorme",
@@ -341,7 +341,7 @@
   "recuar": "Retirada",
   "estrategiaCatapulta": "Las catapultas derriban muros y torres primero.",
   "balista": "Balista",
-  "descBalista": "Torre de flecha gigante: largo alcance y mucho daño a catapultas.",
+  "descBalista": "Torre de flecha gigante: largo alcance y mucho daño a catapultas y barcos.",
   "novBalistaTitulo": "Balista",
   "novBalistaTexto": "La balista dispara lejos y destroza catapultas (y hiere a caballeros). ¡Pon una cerca de los muros y torres!",
   "novEstrategiasTitulo": "Estrategias de ataque",
@@ -363,5 +363,7 @@
   "loboDomesticado": "¡Lobo domesticado! Ahora es tu perro guardián.",
   "semComidaParaDomar": "Falta comida: domesticar cuesta {n}.",
   "caesDemais": "Ya tienes {n} perros.",
-  "cDomar": "¡Lobo cerca de la aldea! Toca Hacer para domesticarlo (30 de comida)."
+  "cDomar": "¡Lobo cerca de la aldea! Toca Hacer para domesticarlo (30 de comida).",
+  "navio": "Barco de guerra",
+  "descNavio": "Dispara de lejos a barcos, la orilla y las armas de la costa."
 }

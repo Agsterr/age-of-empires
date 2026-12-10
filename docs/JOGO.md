@@ -108,6 +108,11 @@ nunca em cima de árvore, mina ou outro prédio. Os aldeões escolhidos (ou o ma
   Elite escolhe o inimigo contra o qual é forte; arqueiro de elite recua de quem luta de perto; herói se cura (1/s).
 - Muro inimigo no caminho: o soldado derruba e depois retoma o ataque de onde parou (aldeão procura outro caminho).
 
+## Cura na base
+Ferido que fica a até 3 casas do Centro, do quartel ou do Quartel General (barco e navio: 3,5 do porto) se cura
+3 de vida por segundo (`Mundo.curaNaBase`), se não apanhou nos últimos 5 s e não está brigando. Quem está guardado
+no QG também se cura. Vale para todos os reinos.
+
 ## Partida salva
 A partida em andamento fica salva no aparelho (`Progresso.partidaSalva`, uma por vez): a cada 5 s de jogo, ao pausar,
 ao sair da fase e quando o app vai para o fundo ou é fechado. O tempo de jogo também volta, então as estrelas contam o
@@ -200,6 +205,13 @@ valem. Partida salva à parte (`Progresso.partidaLivre`); "Novo reino" sorteia o
   até a margem, o barco busca, atravessa e deixa todos seguindo a ordem (`Tarefa.embarcar/buscar/levar`,
   `Mundo.abordo`). Barco afundado leva quem está dentro. Sem barco, ninguém anda na água e aparece um aviso. Os
   vizinhos também fazem porto e barco quando o mar os separa do jogador.
+- **Navio de guerra** (`TipoUnidade.navio`, no Porto: 160 madeira e 60 ouro; 320 de vida, ataque 9, alcance 7):
+  anda só na água, vigia perto do porto e atira em barcos, em quem está na margem e nos prédios da costa (dano dobrado
+  em prédios e barcos, mais forte contra catapulta e arqueiro). Fica parado quando já alcança o alvo, então derruba
+  torres sem entrar no alcance delas. Não entra no exército de terra (escolha o navio e toque no alvo).
+- **Da terra contra barcos:** quem briga de perto não alcança a água (desiste); arqueiro vai até a margem e atira;
+  torre atira; **balista** faz 2,5 vezes o dano em barcos e navios e alcança 7 (mesmo que o navio); catapulta faz o
+  dobro. Os vizinhos com nível 1 ou mais fazem navios para proteger a travessia.
 - Reinos salvos antes dessas opções continuam com o mapa de antes (grande, campo, sem mar).
 - **Bichos selvagens** (lado `Lado.natureza`, só nos mapas novos): bandos de 2–3 **lobos** (55 de vida, ataque 5,
   rápidos) e **ursos** (170 de vida, ataque 13; mais no gelo, nenhum no deserto) vivem longe das vilas, passeiam e

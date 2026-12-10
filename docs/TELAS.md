@@ -52,6 +52,7 @@ O banner aparece como uma faixa cinza "Anúncio (banner)" nas capturas, para mos
 | `77-mapinha-fechado` | Mapinha fechado pelo botão do canto (só os botões de abrir e de ir para a vila) |
 | `78-domesticar-lobo` | Aldeão indo domesticar um lobo; dois cães do reino com lenço azul perto da vila |
 | `79-leo-domar` | Lobo perto da vila: o Leo sugere domesticar com o botão Fazer |
+| `80-navios` | Dois navios de guerra azuis e um vermelho no mar; Porto escolhido com Barco e Navio de guerra |
 | `56-pequena-livre-cenario` | Escolha de cenário, mar e tamanho do mapa na tela pequena |
 | `58-tablet-livre`, `59-tablet-livre-partida` | Modo livre no tablet: escolha e partida com 3 vizinhos em guerra |
 

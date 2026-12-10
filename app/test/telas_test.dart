@@ -544,6 +544,33 @@ void main() {
       await capturar(tester, '74-mar-barco');
     });
 
+    testWidgets('mar: navios de guerra brigando e o porto fazendo navio', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = const ModoLivre(vizinhos: 1, era: Era.medieval, semente: 8, tamanho: 1, mar: true).fase;
+      final j = jogoDeExemplo(f, segundos: 120);
+      final m = j.mundo;
+      final lugar = m.lugarPara(Lado.jogador, TipoPredio.porto)!;
+      final porto = m.porPredio(Lado.jogador, TipoPredio.porto, lugar.x, lugar.y);
+      final agua = m.aguaPerto(porto)!;
+      m.estoque[Lado.jogador]![Recurso.madeira] = 600;
+      m.estoque[Lado.jogador]![Recurso.ouro] = 300;
+      m.emPaz.clear();
+      for (var i = 0; i < 2; i++) {
+        m.porUnidade(Lado.jogador, TipoUnidade.navio, agua.x + 0.5 + i * 1.2, agua.y + 0.5);
+      }
+      final barcoInimigo = m.porUnidade(Lado.vermelho, TipoUnidade.navio, agua.x + 6.5, agua.y - 1.5);
+      final estado = await abrirPartida(tester, s, f, j, '', ms: 300);
+      estado.zoom = 1.4;
+      estado.olharPara(agua.x + 3.0, agua.y.toDouble());
+      estado.avancar(3);
+      await esperar(tester, 300);
+      expect(barcoInimigo.vida, lessThan(barcoInimigo.vidaMaxima));
+      estado.tocarEm(porto.cx, porto.cy);
+      await esperar(tester, 5000); // os avisos de baixo somem e aparecem os botões do porto
+      await capturar(tester, '80-navios');
+    });
+
     testWidgets('partida: exército atacando', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);

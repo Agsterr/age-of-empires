@@ -1854,7 +1854,7 @@ abstract class Textos {
   /// No description provided for @descPorto.
   ///
   /// In pt, this message translates to:
-  /// **'Encostado na água. Faz barcos para atravessar o mar.'**
+  /// **'Encostado na água. Faz barcos para atravessar o mar e navios de guerra.'**
   String get descPorto;
 
   /// No description provided for @livreTamanho.
@@ -2142,7 +2142,7 @@ abstract class Textos {
   /// No description provided for @descBalista.
   ///
   /// In pt, this message translates to:
-  /// **'Torre de flecha gigante: alcance longo e dano enorme em catapultas.'**
+  /// **'Torre de flecha gigante: alcance longo e dano enorme em catapultas e barcos.'**
   String get descBalista;
 
   /// No description provided for @novBalistaTitulo.
@@ -2276,6 +2276,18 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'Lobo perto da vila! Toque em Fazer para domesticar (30 de comida).'**
   String get cDomar;
+
+  /// No description provided for @navio.
+  ///
+  /// In pt, this message translates to:
+  /// **'Navio de guerra'**
+  String get navio;
+
+  /// No description provided for @descNavio.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atira de longe em barcos, na margem e nas armas da costa.'**
+  String get descNavio;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

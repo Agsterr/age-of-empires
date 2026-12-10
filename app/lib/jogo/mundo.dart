@@ -131,6 +131,9 @@ class Unidade {
   /// Aldeão de uma vila conquistada (id do Centro dela): conta para a vila treinar mais gente.
   int? vila;
 
+  /// Quando levou o último golpe (quem apanhou há pouco não se cura na base).
+  double apanhouEm = -100;
+
   /// O que fazer depois de atravessar o mar (ou, no barco, onde deixar o pessoal).
   Tarefa? depois;
   int? alvoDepois;
@@ -164,7 +167,12 @@ class Unidade {
   DadosUnidade get dados => dadosDaUnidade[tipo]!;
   double get vidaMaxima => dados.vida * (1 + bonusVida);
   bool get aldeao => tipo == TipoUnidade.aldeao;
-  bool get barco => tipo == TipoUnidade.barco;
+
+  /// Anda na água (barco de transporte ou navio de guerra).
+  bool get barco => tipo == TipoUnidade.barco || tipo == TipoUnidade.navio;
+
+  /// Barco que leva gente.
+  bool get transporte => tipo == TipoUnidade.barco;
   bool get bicho => lado == Lado.natureza;
   bool get soldado => !aldeao && !barco;
 }
@@ -1756,6 +1764,10 @@ class Mundo {
     for (final u in unidades.values.toList()) {
       if (unidades.containsKey(u.id)) _passoUnidade(u, dt);
     }
+    // Guardados no Quartel General descansam e se curam.
+    for (final u in guarnicao.values) {
+      if (u.vida < u.vidaMaxima) u.vida = min(u.vidaMaxima, u.vida + curaNaBase * dt);
+    }
     _afastar(dt);
     _passoArmadilhas(dt);
     for (final pr in projeteis) {
@@ -1804,7 +1816,8 @@ class Mundo {
       if (p.progressoFila >= 1) {
         final tipo = p.fila.removeAt(0);
         p.progressoFila = 0;
-        final c = tipo == TipoUnidade.barco ? (aguaPerto(p) ?? _casaPerto(p)) : _casaPerto(p);
+        final naAgua = tipo == TipoUnidade.barco || tipo == TipoUnidade.navio;
+        final c = naAgua ? (aguaPerto(p) ?? _casaPerto(p)) : _casaPerto(p);
         final u = porUnidade(p.lado, tipo, c.x + 0.5, c.y + 0.5);
         // Centro de batalha: soldados já saem veteranos (ou elite).
         if (u.soldado) {
@@ -1815,7 +1828,10 @@ class Mundo {
         }
         final qg = u.soldado ? quartelGeneralCom(p.lado, x: u.x, y: u.y) : null;
         if (u.barco) {
-          // O barco espera no porto.
+          // O barco espera no porto; o navio vigia dali.
+          u
+            ..guardaX = u.x
+            ..guardaY = u.y;
         } else if (u.aldeao) {
           if (p.conquistado) u.vila = p.id;
           _trabalhoNovo(u);
@@ -1900,6 +1916,14 @@ class Mundo {
     }
     // Herói se cura devagar.
     if (u.nivel >= 3 && u.vida < u.vidaMaxima) u.vida = min(u.vidaMaxima, u.vida + dt);
+    // Ferido perto da base (Centro, quartel, QG; barco no porto) e fora da briga: se cura.
+    if (u.vida < u.vidaMaxima &&
+        !u.bicho &&
+        tempo - u.apanhouEm > 5 &&
+        !(u.tarefa == Tarefa.atacar && u.trabalhando) &&
+        _naBase(u)) {
+      u.vida = min(u.vidaMaxima, u.vida + curaNaBase * dt);
+    }
     // Lobo que um aldeão vem domesticar fica quieto esperando (os outros do bando ainda mordem).
     if (u.bicho && _sendoDomado(u.id)) {
       u
@@ -1920,6 +1944,8 @@ class Mundo {
           } else {
             _voltarAoQuartel(u, dt);
           }
+        } else if (u.tipo == TipoUnidade.navio) {
+          _vigiar(u, dt, longe: false);
         }
       case Tarefa.mover:
         if (u.entrar != null && _entrouNoQuartel(u)) return;
@@ -1950,6 +1976,21 @@ class Mundo {
         _passoDomar(u, dt);
     }
   }
+
+  // ---------- cura ----------
+
+  /// Vida por segundo que quem está ferido recupera perto da base.
+  static const curaNaBase = 3.0;
+
+  /// Prédios onde se cura (barcos só no porto).
+  static const _predioDeCura = {TipoPredio.centro, TipoPredio.quartel, TipoPredio.quartelGeneral};
+
+  bool _naBase(Unidade u) => prediosDe(u.lado).any(
+    (p) =>
+        p.pronto &&
+        (u.barco ? p.tipo == TipoPredio.porto : _predioDeCura.contains(p.tipo)) &&
+        p.distancia(u.x, u.y) <= (u.barco ? 3.5 : 3),
+  );
 
   // ---------- domesticar lobos ----------
 
@@ -2108,7 +2149,7 @@ class Mundo {
     Point<int>? cais;
     var melhor = double.infinity;
     for (final b in unidadesDe(u.lado)) {
-      if (!b.barco) continue;
+      if (!b.transporte) continue;
       final mar = ilhaEm(b.x, b.y);
       // Barco já buscando gente nesta terra serve; senão o mais perto que alcança as duas margens.
       if (b.tarefa == Tarefa.buscar && ilhaEm(b.depoisX, b.depoisY) == destino) {
@@ -2227,7 +2268,7 @@ class Mundo {
 
   void _passoEmbarque(Unidade u, double dt) {
     final b = unidades[u.alvo];
-    if (b == null || !b.barco) {
+    if (b == null || !b.transporte) {
       u.tarefa = Tarefa.parado;
       return;
     }
@@ -2350,6 +2391,7 @@ class Mundo {
       u.y,
       max(visao, alcanceDe(u) + 1),
       soUnidades: !longe,
+      navios: u.barco || u.dados.distancia,
       prefere: u.nivel >= 2 ? u.dados.contra.keys : const [],
     );
     if (alvo == null) {
@@ -2397,7 +2439,15 @@ class Mundo {
       u._procurar -= dt;
       if (u._procurar <= 0) {
         u._procurar = 0.5;
-        final perto = _inimigoPerto(u.lado, u.x, u.y, 3.5, soUnidades: true, soSoldados: true);
+        final perto = _inimigoPerto(
+          u.lado,
+          u.x,
+          u.y,
+          3.5,
+          soUnidades: true,
+          soSoldados: true,
+          navios: u.barco || u.dados.distancia,
+        );
         if (perto is Unidade) {
           u.alvo = perto.id;
           return;
@@ -2406,6 +2456,12 @@ class Mundo {
     }
     final (ax, ay) = alvo is Unidade ? (alvo.x, alvo.y) : ((alvo as Predio).cx, alvo.cy);
     final d = alvo is Predio ? alvo.distancia(u.x, u.y) : _dist(u.x, u.y, ax, ay);
+    // Barco na água: só quem atira de longe alcança (e vai até a margem para atirar).
+    final naAgua = alvo is Unidade && alvo.barco && !u.barco;
+    if (naAgua && !u.dados.distancia) {
+      _depoisDaBriga(u);
+      return;
+    }
     // Estratégia de fogo: encostou (ou o arqueiro alcançou com flecha de fogo), acende e vai para o próximo.
     if (u.foco == Estrategia.incendiar && alvo is Predio && u.tipo != TipoUnidade.catapulta) {
       if (alvo.fogo >= fogoInicial || !queimavel(alvo)) {
@@ -2448,7 +2504,24 @@ class Mundo {
       }
     } else {
       u.trabalhando = false;
-      if (alvo is Unidade) {
+      if (u.barco || naAgua) {
+        // Navio indo até alcançar (por água), ou arqueiro indo até a margem para atirar no barco.
+        u._refazerCaminho -= dt;
+        if (u._refazerCaminho <= 0 || u.caminho.isEmpty) {
+          u._refazerCaminho = 1.2;
+          if (u.barco) {
+            _rota(u, ax, ay);
+          } else {
+            final alcance = alcanceDe(u) - 0.3;
+            u.caminho = _aEstrela(u, (cx, cy) => _dist(cx + 0.5, cy + 0.5, ax, ay) <= alcance, ax, ay) ?? [];
+          }
+          if (u.caminho.isEmpty) {
+            // Não tem como chegar perto: desiste.
+            _depoisDaBriga(u);
+            return;
+          }
+        }
+      } else if (alvo is Unidade) {
         u._refazerCaminho -= dt;
         if (u._refazerCaminho <= 0 || u.caminho.isEmpty) {
           u._refazerCaminho = 0.8;
@@ -2677,7 +2750,9 @@ class Mundo {
         ..remove(alvo.lado)
         ..remove(de);
     }
-    alvo.vida -= dano;
+    alvo
+      ..vida -= dano
+      ..apanhouEm = tempo;
     if (quem != null) _ganharXp(quem, alvo.vida <= 0 ? 1.15 : 0.15);
     if (alvo.vida <= 0) {
       unidades.remove(alvo.id);
@@ -2941,12 +3016,15 @@ class Mundo {
     double raio, {
     bool soUnidades = false,
     bool soSoldados = false,
+    bool navios = true,
     Iterable<TipoUnidade> prefere = const [],
   }) {
     Unidade? melhor;
     var nota = double.infinity;
     for (final u in unidades.values) {
       if (!hostis(u.lado, l)) continue;
+      // Quem briga de perto não alcança quem está na água.
+      if (!navios && u.barco) continue;
       if (soSoldados && u.aldeao) continue;
       final d = _dist(x, y, u.x, u.y);
       if (d > raio) continue;
@@ -3119,7 +3197,9 @@ class Mundo {
     final gx = x.floor().clamp(0, largura - 1), gy = y.floor().clamp(0, altura - 1);
     u._alvoDoCaminho = null;
     if (u.barco) {
-      u.caminho = _aEstrela(u, (cx, cy) => _dist(cx + 0.5, cy + 0.5, x, y) <= 1.6, x, y) ?? [];
+      // O navio para quando já alcança o alvo com os tiros.
+      final perto = u.transporte ? 1.6 : max(1.6, u.dados.alcance - 0.4);
+      u.caminho = _aEstrela(u, (cx, cy) => _dist(cx + 0.5, cy + 0.5, x, y) <= perto, x, y) ?? [];
       return;
     }
     if (u.tarefa != Tarefa.embarcar && separados(u.x, u.y, x, y)) {

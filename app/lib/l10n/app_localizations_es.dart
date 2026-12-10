@@ -944,7 +944,7 @@ class TextosEs extends Textos {
   String get porto => 'Puerto';
 
   @override
-  String get descPorto => 'Junto al agua. Hace barcos para cruzar el mar.';
+  String get descPorto => 'Junto al agua. Hace barcos para cruzar el mar y barcos de guerra.';
 
   @override
   String get livreTamanho => 'Tamaño del mapa';
@@ -1106,7 +1106,7 @@ class TextosEs extends Textos {
   String get balista => 'Balista';
 
   @override
-  String get descBalista => 'Torre de flecha gigante: largo alcance y mucho daño a catapultas.';
+  String get descBalista => 'Torre de flecha gigante: largo alcance y mucho daño a catapultas y barcos.';
 
   @override
   String get novBalistaTitulo => 'Balista';
@@ -1183,4 +1183,10 @@ class TextosEs extends Textos {
 
   @override
   String get cDomar => '¡Lobo cerca de la aldea! Toca Hacer para domesticarlo (30 de comida).';
+
+  @override
+  String get navio => 'Barco de guerra';
+
+  @override
+  String get descNavio => 'Dispara de lejos a barcos, la orilla y las armas de la costa.';
 }

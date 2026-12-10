@@ -971,6 +971,21 @@ void main() {
     });
   });
 
+  test('ferido se cura perto da base (Centro, quartel, QG), longe não', () {
+    final m = mundoSimples(objetivo: Objetivo.livre);
+    final casa = m.centroDe(Lado.jogador)!;
+    final perto = m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, casa.cx, casa.y + casa.tamanho + 0.8)..vida = 10;
+    final longe = m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, casa.cx + 9, casa.cy - 9)..vida = 10;
+    for (final u in [perto, longe]) {
+      u
+        ..guardaX = u.x
+        ..guardaY = u.y;
+    }
+    rodar(m, 10);
+    expect(perto.vida, greaterThan(30));
+    expect(longe.vida, 10);
+  });
+
   group('mar e barcos', () {
     /// Mapa pequeno com um mar de ponta a ponta no meio (linhas 9 a 11) e um porto do jogador na margem de baixo.
     (Mundo, Predio) mundoComMar() {
@@ -983,6 +998,61 @@ void main() {
       final porto = m.porPredio(Lado.jogador, TipoPredio.porto, 3, 12);
       return (m, porto);
     }
+
+    test('navio de guerra sai do porto e afunda o barco inimigo', () {
+      final (m, porto) = mundoComMar();
+      m.estoque[Lado.jogador]![Recurso.madeira] = 500;
+      m.estoque[Lado.jogador]![Recurso.ouro] = 500;
+      expect(m.treinar(porto.id, TipoUnidade.navio), isTrue);
+      rodar(m, 18);
+      final navio = m.unidades.values.singleWhere((u) => u.tipo == TipoUnidade.navio);
+      expect(m.ehAgua(navio.x.floor(), navio.y.floor()), isTrue);
+      expect(navio.soldado, isFalse, reason: 'não entra no exército de terra');
+      final inimigo = m.porUnidade(Lado.vermelho, TipoUnidade.barco, navio.x + 6, 10.5);
+      for (var t = 0.0; t < 40 && m.unidades.containsKey(inimigo.id); t += 0.1) {
+        m.passo(0.1);
+      }
+      expect(m.unidades.containsKey(inimigo.id), isFalse, reason: 'o navio vigiando afundou o barco');
+      expect(m.ehAgua(navio.x.floor(), navio.y.floor()), isTrue);
+    });
+
+    test('da terra: arqueiro vai até a margem e acerta o navio; guerreiro não entra no mar', () {
+      final (m, _) = mundoComMar();
+      final navio = m.porUnidade(Lado.vermelho, TipoUnidade.navio, 15.5, 10.5);
+      final arqueiro = m.porUnidade(Lado.jogador, TipoUnidade.arqueiro, 15.5, 17.5);
+      final guerreiro = m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, 4.5, 17.5);
+      m.mandar([arqueiro.id, guerreiro.id], navio.id);
+      final vida = navio.vida;
+      for (var t = 0.0; t < 8; t += 0.1) {
+        m.passo(0.1);
+      }
+      expect(navio.vida, lessThan(vida), reason: 'o arqueiro acertou');
+      expect(guerreiro.tarefa, isNot(Tarefa.embarcar));
+      expect(m.ehAgua(guerreiro.x.floor(), guerreiro.y.floor()), isFalse);
+      expect(m.ehAgua(arqueiro.x.floor(), arqueiro.y.floor()), isFalse);
+    });
+
+    test('navio derruba a torre da costa de longe (a torre não alcança)', () {
+      final (m, _) = mundoComMar();
+      final torre = m.porPredio(Lado.vermelho, TipoPredio.torre, 14, 7);
+      final navio = m.porUnidade(Lado.jogador, TipoUnidade.navio, 4.5, 10.5);
+      m.mandar([navio.id], torre.id);
+      for (var t = 0.0; t < 90 && m.predios.containsKey(torre.id); t += 0.1) {
+        m.passo(0.1);
+      }
+      expect(m.predios.containsKey(torre.id), isFalse);
+      expect(navio.vida, navio.vidaMaxima, reason: 'ficou fora do alcance da torre');
+    });
+
+    test('balista na costa afunda o navio que chega perto', () {
+      final (m, _) = mundoComMar();
+      m.porPredio(Lado.jogador, TipoPredio.balista, 14, 12);
+      final navio = m.porUnidade(Lado.vermelho, TipoUnidade.navio, 14.5, 9.5);
+      for (var t = 0.0; t < 60 && m.unidades.containsKey(navio.id); t += 0.1) {
+        m.passo(0.1);
+      }
+      expect(m.unidades.containsKey(navio.id), isFalse);
+    });
 
     test('mar separa as terras; porto só encostado na água', () {
       final (m, _) = mundoComMar();

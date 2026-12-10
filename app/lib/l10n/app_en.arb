@@ -293,7 +293,7 @@
   "barco": "Boat",
   "descBarco": "Carries up to 10 people across the sea. Send your army to the other side: it boards by itself.",
   "porto": "Harbor",
-  "descPorto": "Built by the water. Makes boats to cross the sea.",
+  "descPorto": "Built by the water. Makes boats to cross the sea and warships.",
   "livreTamanho": "Map size",
   "tamanhoGrande": "Large",
   "tamanhoEnorme": "Huge",
@@ -341,7 +341,7 @@
   "recuar": "Retreat",
   "estrategiaCatapulta": "Catapults knock down walls and towers first.",
   "balista": "Ballista",
-  "descBalista": "Giant arrow tower: long range and huge damage to catapults.",
+  "descBalista": "Giant arrow tower: long range and huge damage to catapults and boats.",
   "novBalistaTitulo": "Ballista",
   "novBalistaTexto": "The ballista shoots far and wrecks catapults (and hurts knights). Put one near your walls and towers!",
   "novEstrategiasTitulo": "Attack strategies",
@@ -363,5 +363,7 @@
   "loboDomesticado": "Wolf tamed! It is now your guard dog.",
   "semComidaParaDomar": "Not enough food: taming costs {n}.",
   "caesDemais": "You already have {n} dogs.",
-  "cDomar": "Wolf near the village! Tap Do it to tame it (30 food)."
+  "cDomar": "Wolf near the village! Tap Do it to tame it (30 food).",
+  "navio": "Warship",
+  "descNavio": "Shoots boats, the shore and coastal weapons from afar."
 }

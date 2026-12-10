@@ -396,7 +396,7 @@
   "barco": "Barco",
   "descBarco": "Leva até 10 pessoas pelo mar. Mande o exército para o outro lado: ele embarca sozinho.",
   "porto": "Porto",
-  "descPorto": "Encostado na água. Faz barcos para atravessar o mar.",
+  "descPorto": "Encostado na água. Faz barcos para atravessar o mar e navios de guerra.",
   "livreTamanho": "Tamanho do mapa",
   "tamanhoGrande": "Grande",
   "tamanhoEnorme": "Enorme",
@@ -475,7 +475,7 @@
   "recuar": "Recuar",
   "estrategiaCatapulta": "Catapultas derrubam muros e torres primeiro.",
   "balista": "Balista",
-  "descBalista": "Torre de flecha gigante: alcance longo e dano enorme em catapultas.",
+  "descBalista": "Torre de flecha gigante: alcance longo e dano enorme em catapultas e barcos.",
   "novBalistaTitulo": "Balista",
   "novBalistaTexto": "A balista atira longe e acaba com catapultas (e machuca cavaleiros). Ponha uma perto dos muros e das torres!",
   "novEstrategiasTitulo": "Estratégias de ataque",
@@ -506,5 +506,7 @@
   "@semComidaParaDomar": {"placeholders": {"n": {"type": "int"}}},
   "caesDemais": "Você já tem {n} cães.",
   "@caesDemais": {"placeholders": {"n": {"type": "int"}}},
-  "cDomar": "Lobo perto da vila! Toque em Fazer para domesticar (30 de comida)."
+  "cDomar": "Lobo perto da vila! Toque em Fazer para domesticar (30 de comida).",
+  "navio": "Navio de guerra",
+  "descNavio": "Atira de longe em barcos, na margem e nas armas da costa."
 }

@@ -158,8 +158,14 @@ class Comandante {
       if (porto == null) {
         if (_construir(m, TipoPredio.porto)) return;
       } else if (porto.pronto && porto.fila.isEmpty) {
-        final barcos = m.unidadesDe(lado).where((u) => u.barco).length;
-        if (barcos < 1 + nivel ~/ 2) m.treinar(porto.id, TipoUnidade.barco);
+        final barcos = m.unidadesDe(lado).where((u) => u.transporte).length;
+        final navios = m.unidadesDe(lado).where((u) => u.tipo == TipoUnidade.navio).length;
+        if (barcos < 1 + nivel ~/ 2) {
+          m.treinar(porto.id, TipoUnidade.barco);
+        } else if (nivel >= 1 && navios < nivel) {
+          // Navios de guerra para proteger a travessia.
+          m.treinar(porto.id, TipoUnidade.navio);
+        }
       }
     }
     if (_semFrutas(m)) {

@@ -1289,6 +1289,22 @@ void main() {
       expect(tirou, isTrue, reason: 'o aldeão trabalhou no veio');
     });
 
+    test('no modo livre o Auto cresce o reino além de 16 aldeões e põe gente no ouro', () {
+      final j = const ModoLivre(vizinhos: 1, era: Era.medieval, semente: 12, tamanho: 1).fase.nova();
+      final m = j.mundo;
+      final auto = Automatico()
+        ..aldeoes = true
+        ..construcoes = true
+        ..soldados = true;
+      for (var t = 0.0; t < 300; t += 0.1) {
+        j.passo(0.1);
+        auto.passo(m, 0.1);
+      }
+      expect(m.aldeoesDe(Lado.jogador).length, greaterThan(16));
+      expect(m.oficios(Lado.jogador)[Recurso.ouro], greaterThanOrEqualTo(5));
+      expect(Conselheiro().metaDeAldeoes(m), 24);
+    });
+
     test('salva e continua com o mesmo mapa', () {
       const modo = ModoLivre(vizinhos: 2, guerra: true, era: Era.ouro, semente: 99);
       final j = modo.fase.nova();

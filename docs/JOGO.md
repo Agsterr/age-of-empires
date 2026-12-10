@@ -186,6 +186,9 @@ valem. Partida salva à parte (`Progresso.partidaLivre`); "Novo reino" sorteia o
 - **Sem nada engessado:** o jogador constrói em qualquer canto do mapa (`Mundo.obraLivre`), só não a menos de 7 casas
   de um Centro inimigo (`distanciaDoInimigo`); a madeireira ainda precisa de árvores e a mina de um veio de ouro.
   Os vizinhos seguem a regra de sempre.
+- **Auto e Leo no modo livre:** querem 24 aldeões (mais 8 por Centro a mais, até 60; `Conselheiro.metaDeAldeoes`)
+  em vez de 16, e mantêm gente no ouro: se há menos aldeões no ouro que o peso dele pede, mandam mais
+  (`Conselho.ouro`); com menos de 200 de ouro e comida ou madeira sobrando, o peso do ouro sobe de 0,22 para 0,35.
 - **Sem limite de população** (`Mundo.populacaoLivre`): o jogador treina quantos quiser, sem precisar de casas; no
   topo aparece só quantos são. Os vizinhos continuam com o teto de sempre (`populacaoMaxima`).
 - **Tamanho do mapa** (`ModoLivre.tamanho`, `tamanhosDoLivre`): Grande 30x40, Enorme 46x64 (padrão), Gigante 64x90.

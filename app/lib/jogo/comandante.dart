@@ -289,6 +289,13 @@ class Conselheiro {
         .firstOrNull;
   }
 
+  /// Quantos aldeões o Leo (e o Auto) quer: no modo livre cresce com o reino (cada Centro a mais, mais 8).
+  int metaDeAldeoes(Mundo m) {
+    if (!m.populacaoLivre) return aldeoesAlvo;
+    final centros = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.centro).length;
+    return min(60, 24 + 8 * max(0, centros - 1));
+  }
+
   /// O conselho mais importante agora.
   Conselho olhar(Mundo m) => todos(m).firstOrNull ?? Conselho.tudoCerto;
 
@@ -328,8 +335,14 @@ class Conselheiro {
       yield Conselho.casa;
     }
     final aldeoes = m.aldeoesDe(lado).length + centro.fila.length;
-    if (aldeoes < aldeoesAlvo && centro.fila.isEmpty && pop < limite && m.recurso(lado, Recurso.comida) >= 50) {
+    if (aldeoes < metaDeAldeoes(m) && centro.fila.isEmpty && pop < limite && m.recurso(lado, Recurso.comida) >= 50) {
       yield Conselho.aldeao;
+    }
+    // Modo livre: falta gente no ouro (pouco ouro guardado puxa mais aldeões para as minas).
+    if (m.populacaoLivre && m.pesos[lado]![Recurso.ouro]! > 0 && m.fonteMaisPerto(lado, Recurso.ouro) != null) {
+      final ofi = m.oficios(lado);
+      final total = Recurso.values.fold(0, (n, r) => n + ofi[r]!);
+      if (total >= 4 && ofi[Recurso.ouro]! < (total * m.pesos[lado]![Recurso.ouro]!).round()) yield Conselho.ouro;
     }
     final lenhadores = m.aldeoesDe(lado).where((u) => u.oficio == Recurso.madeira && u.tarefa == Tarefa.coletar);
     final arvore = m.fonteMaisPerto(lado, Recurso.madeira);
@@ -545,6 +558,13 @@ class Conselheiro {
       (t) => t != TipoUnidade.aldeao && t != TipoUnidade.guerreiro && dadosDaUnidade[t]!.custo.ouro > 0,
     );
     final peso = {Recurso.comida: 0.45, Recurso.madeira: 0.38, Recurso.ouro: ouro ? 0.22 : 0.0};
+    // Modo livre: com pouco ouro guardado e comida ou madeira sobrando, mais gente vai para as minas.
+    if (ouro &&
+        m.populacaoLivre &&
+        m.recurso(lado, Recurso.ouro) < 200 &&
+        (m.recurso(lado, Recurso.comida) >= 300 || m.recurso(lado, Recurso.madeira) >= 300)) {
+      peso[Recurso.ouro] = 0.35;
+    }
     if (m.objetivo == Objetivo.juntar) {
       for (final e in m.meta.entries) {
         if (m.coletado[lado]![e.key]! < e.value) peso[e.key] = peso[e.key]! + 0.3;

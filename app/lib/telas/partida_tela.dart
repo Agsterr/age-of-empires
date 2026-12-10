@@ -361,6 +361,10 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
           Novidade.balista => (t.novBalistaTitulo, t.novBalistaTexto),
           Novidade.estrategias => (t.novEstrategiasTitulo, t.novEstrategiasTexto),
           Novidade.fogo => (t.novFogoTitulo, t.novFogoTexto),
+          Novidade.energia => (t.novEnergiaTitulo, t.novEnergiaTexto),
+          Novidade.agua => (t.novAguaTitulo, t.novAguaTexto),
+          Novidade.tanque => (t.novTanqueTitulo, t.novTanqueTexto),
+          Novidade.solar => (t.novSolarTitulo, t.novSolarTexto),
         };
         await mostrarDica(context, progresso: p, id: 'nov_${n.name}', titulo: titulo, texto: texto, humor: Humor.uau);
       }

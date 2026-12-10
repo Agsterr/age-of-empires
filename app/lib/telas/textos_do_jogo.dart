@@ -15,6 +15,7 @@ String nomeDaEra(BuildContext context, Era era) {
     Era.imperial => t.eraImperial,
     Era.ouro => t.eraOuro,
     Era.lendaria => t.eraLendaria,
+    Era.moderna => t.eraModerna,
   };
 }
 
@@ -27,6 +28,7 @@ String textoDaEra(BuildContext context, Era era) {
     Era.imperial => t.eraImperialTexto,
     Era.ouro => t.eraOuroTexto,
     Era.lendaria => t.eraLendariaTexto,
+    Era.moderna => t.eraModernaTexto,
   };
 }
 
@@ -40,6 +42,7 @@ String nomeDaUnidade(Textos t, TipoUnidade u) => switch (u) {
   TipoUnidade.lobo => t.lobo,
   TipoUnidade.urso => t.urso,
   TipoUnidade.navio => t.navio,
+  TipoUnidade.tanque => t.tanque,
 };
 
 String descricaoDaUnidade(Textos t, TipoUnidade u) => switch (u) {
@@ -52,6 +55,7 @@ String descricaoDaUnidade(Textos t, TipoUnidade u) => switch (u) {
   TipoUnidade.lobo => t.descLobo,
   TipoUnidade.urso => t.descUrso,
   TipoUnidade.navio => t.descNavio,
+  TipoUnidade.tanque => t.descTanque,
 };
 
 String nomeDoPredio(Textos t, TipoPredio p) => switch (p) {
@@ -76,6 +80,9 @@ String nomeDoPredio(Textos t, TipoPredio p) => switch (p) {
   TipoPredio.balista => t.balista,
   TipoPredio.poco => t.poco,
   TipoPredio.porto => t.porto,
+  TipoPredio.eolica => t.eolica,
+  TipoPredio.estacaoAgua => t.estacaoAgua,
+  TipoPredio.usinaSolar => t.usinaSolar,
 };
 
 String descricaoDoPredio(Textos t, TipoPredio p) => switch (p) {
@@ -100,6 +107,9 @@ String descricaoDoPredio(Textos t, TipoPredio p) => switch (p) {
   TipoPredio.balista => t.descBalista,
   TipoPredio.poco => t.descPoco,
   TipoPredio.porto => t.descPorto,
+  TipoPredio.eolica => t.descEolica,
+  TipoPredio.estacaoAgua => t.descEstacaoAgua,
+  TipoPredio.usinaSolar => t.descUsinaSolar,
 };
 
 String nomeDaTecnologia(Textos t, Tecnologia x) => switch (x) {
@@ -184,6 +194,9 @@ String textoDoConselho(Textos t, Conselho c) => switch (c) {
   Conselho.atacar => t.cAtacar,
   Conselho.juntar => t.cJuntar,
   Conselho.tudoCerto => t.cTudoCerto,
+  Conselho.energia => t.cEnergia,
+  Conselho.agua => t.cAgua,
+  Conselho.antitanque => t.cAntitanque,
 };
 
 /// Primeira fase em que a unidade aparece (para o cadeado "libera na fase N").

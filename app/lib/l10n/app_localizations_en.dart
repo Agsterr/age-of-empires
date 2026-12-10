@@ -1231,4 +1231,73 @@ class TextosEn extends Textos {
 
   @override
   String get comecarDeNovo => 'Start over';
+
+  @override
+  String get eraModerna => 'Modern Age';
+
+  @override
+  String get eraModernaTexto =>
+      'Civilization has evolved: wind and solar power, clean water and tanks. With power the barracks train faster; with water the village grows and heals better.';
+
+  @override
+  String get tanque => 'Tank';
+
+  @override
+  String get descTanque =>
+      'Strong cannon against soldiers and buildings. Slow. Needs power in the village. The ballista is the anti-tank weapon.';
+
+  @override
+  String get eolica => 'Wind turbine';
+
+  @override
+  String get descEolica => 'Wind power (+1). Power speeds up training and research and unlocks the tank.';
+
+  @override
+  String get estacaoAgua => 'Water station';
+
+  @override
+  String get descEstacaoAgua =>
+      'Clean water: +10 population (up to 2 stations) and units at the base heal twice as fast.';
+
+  @override
+  String get usinaSolar => 'Solar plant';
+
+  @override
+  String get descUsinaSolar => 'Solar power (+2). More power, faster training and research.';
+
+  @override
+  String get cEnergia => 'Make power: a wind turbine (or solar plant) speeds up the barracks and unlocks the tank.';
+
+  @override
+  String get cAgua => 'The village is full. A water station makes room for 10 more people.';
+
+  @override
+  String get cAntitanque => 'Enemy tank coming! Put a ballista in front of the village: it is the anti-tank weapon.';
+
+  @override
+  String get novEnergiaTitulo => 'Power!';
+
+  @override
+  String get novEnergiaTexto =>
+      'The wind turbine is here: wind becomes power. Each point of power makes training and research 10% faster.';
+
+  @override
+  String get novAguaTitulo => 'Clean water';
+
+  @override
+  String get novAguaTexto =>
+      'The water station lets the village grow beyond the houses (+10 population) and heals the wounded at the base twice as fast.';
+
+  @override
+  String get novTanqueTitulo => 'Tank!';
+
+  @override
+  String get novTanqueTexto =>
+      'The tank knocks down soldiers and buildings with its cannon, but it only comes from a village with power. Watch out for ballistas: they are the anti-tank weapon!';
+
+  @override
+  String get novSolarTitulo => 'Solar plant';
+
+  @override
+  String get novSolarTexto => 'The solar plant makes twice the power of a wind turbine. Up to 6 power counts.';
 }

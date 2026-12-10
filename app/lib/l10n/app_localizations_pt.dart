@@ -1225,4 +1225,73 @@ class TextosPt extends Textos {
 
   @override
   String get comecarDeNovo => 'Começar de novo';
+
+  @override
+  String get eraModerna => 'Era Moderna';
+
+  @override
+  String get eraModernaTexto =>
+      'A civilização evoluiu: energia do vento e do sol, água potável e tanques. Com energia o quartel treina mais rápido; com água a vila cresce e se cura melhor.';
+
+  @override
+  String get tanque => 'Tanque';
+
+  @override
+  String get descTanque =>
+      'Canhão forte contra soldados e prédios. Lento. Precisa de energia na vila. A balista é a arma antitanque.';
+
+  @override
+  String get eolica => 'Torre eólica';
+
+  @override
+  String get descEolica => 'Energia do vento (+1). Energia treina e pesquisa mais rápido e libera o tanque.';
+
+  @override
+  String get estacaoAgua => 'Estação de água';
+
+  @override
+  String get descEstacaoAgua =>
+      'Água potável: +10 de população (até 2 estações) e quem está na base se cura 2 vezes mais rápido.';
+
+  @override
+  String get usinaSolar => 'Usina solar';
+
+  @override
+  String get descUsinaSolar => 'Energia do sol (+2). Mais energia, treino e pesquisa mais rápidos.';
+
+  @override
+  String get cEnergia => 'Faça energia: uma torre eólica (ou usina solar) acelera o quartel e libera o tanque.';
+
+  @override
+  String get cAgua => 'A vila está cheia. Uma estação de água dá lugar para mais 10 pessoas.';
+
+  @override
+  String get cAntitanque => 'Tanque inimigo chegando! Ponha uma balista na frente da vila: ela é a arma antitanque.';
+
+  @override
+  String get novEnergiaTitulo => 'Energia!';
+
+  @override
+  String get novEnergiaTexto =>
+      'Chegou a torre eólica: o vento vira energia. Cada ponto de energia deixa o treino e a pesquisa 10% mais rápidos.';
+
+  @override
+  String get novAguaTitulo => 'Água potável';
+
+  @override
+  String get novAguaTexto =>
+      'A estação de água deixa a vila crescer além das casas (+10 de população) e cura os feridos na base 2 vezes mais rápido.';
+
+  @override
+  String get novTanqueTitulo => 'Tanque!';
+
+  @override
+  String get novTanqueTexto =>
+      'O tanque derruba soldados e prédios com o canhão, mas só sai de uma vila com energia. Cuidado com as balistas: elas são a arma antitanque!';
+
+  @override
+  String get novSolarTitulo => 'Usina solar';
+
+  @override
+  String get novSolarTexto => 'A usina solar gera o dobro da energia da torre eólica. Até 6 de energia contam.';
 }

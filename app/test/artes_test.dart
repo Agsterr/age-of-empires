@@ -20,7 +20,7 @@ const _titulos = {
   'pt': [
     'Crie aldeões e construa sua vila!',
     'O Leo ensina e dá conselhos',
-    '60 fases em 6 eras',
+    '70 fases em 7 eras',
     'Treine o exército e ataque!',
     'Ganhe estrelas e moedas',
     'Cavaleiros, torres e catapultas',
@@ -28,7 +28,7 @@ const _titulos = {
   'en': [
     'Make villagers and build your town!',
     'Leo teaches and gives advice',
-    '60 levels in 6 ages',
+    '70 levels in 7 ages',
     'Train your army and attack!',
     'Earn stars and coins',
     'Knights, towers and catapults',
@@ -36,7 +36,7 @@ const _titulos = {
   'es': [
     '¡Crea aldeanos y construye tu pueblo!',
     'Leo enseña y da consejos',
-    '60 niveles en 6 eras',
+    '70 niveles en 7 eras',
     '¡Entrena tu ejército y ataca!',
     'Gana estrellas y monedas',
     'Caballeros, torres y catapultas',
@@ -44,9 +44,9 @@ const _titulos = {
 };
 
 const _destaque = {
-  'pt': 'Estratégia em tempo real · 60 fases',
-  'en': 'Real-time strategy · 60 levels',
-  'es': 'Estrategia en tiempo real · 60 niveles',
+  'pt': 'Estratégia em tempo real · 70 fases',
+  'en': 'Real-time strategy · 70 levels',
+  'es': 'Estrategia en tiempo real · 70 niveles',
 };
 
 /// Ícone, imagem de destaque e as imagens de telefone da ficha da Play Store.

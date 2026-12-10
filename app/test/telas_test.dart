@@ -135,6 +135,35 @@ Jogo vilaComArmadilhas() {
 
 Predio meuPredio(Jogo j, TipoPredio t) => j.mundo.prediosDe(Lado.jogador).firstWhere((p) => p.tipo == t);
 
+/// Vila da Era Moderna: torres eólicas, usina solar, estação de água, balista, tanques e um tanque inimigo chegando.
+Jogo vilaModerna() {
+  final f = faseNumero(66);
+  final j = jogoDeExemplo(f, segundos: 150);
+  final m = j.mundo;
+  for (final r in Recurso.values) {
+    m.estoque[Lado.jogador]![r] = 900;
+  }
+  for (final t in [
+    TipoPredio.eolica,
+    TipoPredio.eolica,
+    TipoPredio.usinaSolar,
+    TipoPredio.estacaoAgua,
+    TipoPredio.balista,
+  ]) {
+    final l = m.lugarPara(Lado.jogador, t);
+    if (l != null) m.porPredio(Lado.jogador, t, l.x, l.y);
+  }
+  for (final p in m.prediosDe(Lado.jogador)) {
+    p.vida = p.vidaMaxima;
+  }
+  final c = m.centroDe(Lado.jogador)!;
+  for (var i = 0; i < 3; i++) {
+    m.porUnidade(Lado.jogador, TipoUnidade.tanque, c.cx - 2 + i * 1.6, c.cy - 5);
+  }
+  m.porUnidade(Lado.vermelho, TipoUnidade.tanque, c.cx + 1, c.cy - 9.5);
+  return j;
+}
+
 Future<void> abrir(WidgetTester tester, Servicos s, Widget tela, String nome, {int ms = 900}) async {
   await tester.pumpWidget(appDeTeste(s, tela: tela));
   await esperar(tester, ms);
@@ -688,6 +717,45 @@ void main() {
       await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 160), '40-ouro-rio');
     });
 
+    testWidgets('era moderna: energia, água e tanques', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: {...progressoDeExemplo, 'faseLiberada': 66});
+      final j = vilaModerna();
+      final f = faseNumero(66);
+      final estado = await abrirPartida(tester, s, f, j, '82-moderna');
+      final eolica = meuPredio(j, TipoPredio.eolica);
+      estado.tocarEm(eolica.cx, eolica.cy);
+      await esperar(tester, 500);
+      expect(find.textContaining('Torre eólica'), findsWidgets);
+      await capturar(tester, '83-moderna-eolica');
+      final q = meuPredio(j, TipoPredio.quartel);
+      estado.tocarEm(q.cx, q.cy);
+      await esperar(tester, 500);
+      // O tanque é o último da fila de treino: rola a lista para o lado.
+      await tester.drag(find.text('Guerreiro').first, const Offset(-700, 0));
+      await esperar(tester, 500);
+      expect(find.textContaining('Tanque'), findsWidgets);
+      await capturar(tester, '84-moderna-quartel');
+    });
+
+    testWidgets('era moderna: construir mostra energia e água', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: {...progressoDeExemplo, 'faseLiberada': 66});
+      await abrirPartida(tester, s, faseNumero(66), vilaModerna(), '', ms: 300);
+      await tester.tap(find.text('Construir'));
+      await esperar(tester, 500);
+      await capturar(tester, '85-moderna-construir');
+      await tester.drag(find.byKey(const Key('listaConstruir')), const Offset(-900, 0));
+      await esperar(tester, 500);
+      await capturar(tester, '85-moderna-construir-rolado');
+    });
+
+    testWidgets('mapa de fases com a Era Moderna', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: {...progressoDeExemplo, 'faseLiberada': 66});
+      await abrir(tester, s, MapaTela(servicos: s), '86-fases-moderna');
+    });
+
     testWidgets('mapa grande: arrastar o dedo anda pelo mapa; o mapinha leva longe', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
@@ -829,6 +897,22 @@ void main() {
       await capturar(tester, '23-pequena-construir');
     });
 
+    testWidgets('era moderna: estação de água e quartel com tanque', (tester) async {
+      telaDeCelular(tester, tamanho: pequena, fonte: 1.3);
+      final s = await servicosDeTeste(valores: {...progressoDeExemplo, 'faseLiberada': 66});
+      final j = vilaModerna();
+      final estado = await abrirPartida(tester, s, faseNumero(66), j, '', ms: 300);
+      for (final (t, nome) in [
+        (TipoPredio.estacaoAgua, '87-pequena-agua'),
+        (TipoPredio.quartel, '87-pequena-tanque'),
+      ]) {
+        final p = meuPredio(j, t);
+        estado.tocarEm(p.cx, p.cy);
+        await esperar(tester, 500);
+        await capturar(tester, nome);
+      }
+    });
+
     testWidgets('mercado e forja', (tester) async {
       telaDeCelular(tester, tamanho: pequena, fonte: 1.3);
       final s = await servicosDeTeste(valores: progressoDeExemplo);
@@ -892,6 +976,17 @@ void main() {
       final s = await servicosDeTeste(valores: progressoDeExemplo);
       final f = faseNumero(58);
       await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 180), '32-tablet-lendaria');
+    });
+
+    testWidgets('era moderna', (tester) async {
+      telaDeCelular(tester, tamanho: const Size(800, 1280), dpr: 2);
+      final s = await servicosDeTeste(valores: {...progressoDeExemplo, 'faseLiberada': 66});
+      final j = vilaModerna();
+      final estado = await abrirPartida(tester, s, faseNumero(66), j, '', ms: 300);
+      final q = meuPredio(j, TipoPredio.quartel);
+      estado.tocarEm(q.cx, q.cy);
+      await esperar(tester, 500);
+      await capturar(tester, '88-tablet-moderna');
     });
 
     testWidgets('modo livre: escolher e jogar', (tester) async {

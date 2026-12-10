@@ -203,8 +203,8 @@ void main() {
   });
 
   group('fases', () {
-    test('60 fases, 10 por era, com o que cada uma libera', () {
-      expect(todasAsFases, hasLength(60));
+    test('70 fases, 10 por era, com o que cada uma libera', () {
+      expect(todasAsFases, hasLength(70));
       for (final e in Era.values) {
         expect(todasAsFases.where((f) => f.era == e), hasLength(fasesPorEra));
       }
@@ -1755,6 +1755,149 @@ void main() {
       expect(casas, greaterThan(0));
       expect(quartel, isTrue);
       expect(soldados, greaterThan(0));
+    });
+  });
+
+  group('era moderna', () {
+    void rico(Mundo m, Lado l) {
+      for (final r in Recurso.values) {
+        m.estoque[l]![r] = 2000;
+      }
+    }
+
+    test('energia: eólica +1, usina solar +2 (conta até 6); sem energia o quartel não faz tanque', () {
+      final m = mundoSimples();
+      rico(m, Lado.jogador);
+      final q = m.porPredio(Lado.jogador, TipoPredio.quartel, 3, 13);
+      expect(m.energia(Lado.jogador), 0);
+      expect(m.treinar(q.id, TipoUnidade.tanque), isFalse);
+      m.porPredio(Lado.jogador, TipoPredio.eolica, 12, 12);
+      expect(m.energia(Lado.jogador), 1);
+      expect(m.treinar(q.id, TipoUnidade.tanque), isTrue);
+      m.porPredio(Lado.jogador, TipoPredio.usinaSolar, 1, 9);
+      expect(m.energia(Lado.jogador), 3);
+      m.porPredio(Lado.jogador, TipoPredio.usinaSolar, 5, 9);
+      m.porPredio(Lado.jogador, TipoPredio.usinaSolar, 15, 9);
+      expect(m.energia(Lado.jogador), energiaMaxima, reason: '7 de energia, mas só 6 contam');
+      expect(m.ritmoDaEnergia(Lado.jogador), closeTo(1 + energiaMaxima * bonusPorEnergia, 1e-9));
+      // Obra que ainda não terminou não gera energia.
+      final m2 = mundoSimples();
+      m2.porPredio(Lado.jogador, TipoPredio.eolica, 12, 12, pronto: false);
+      expect(m2.energia(Lado.jogador), 0);
+    });
+
+    test('energia acelera o treino no quartel', () {
+      Mundo vila({required bool energia}) {
+        final m = mundoSimples();
+        rico(m, Lado.jogador);
+        final q = m.porPredio(Lado.jogador, TipoPredio.quartel, 3, 13);
+        if (energia) {
+          m.porPredio(Lado.jogador, TipoPredio.eolica, 12, 12);
+          m.porPredio(Lado.jogador, TipoPredio.usinaSolar, 1, 9);
+        }
+        m.treinar(q.id, TipoUnidade.guerreiro);
+        return m;
+      }
+
+      // Guerreiro leva 7 s; com 3 de energia, 7 / 1,3 = 5,4 s.
+      final com = vila(energia: true), sem = vila(energia: false);
+      rodar(com, 6);
+      rodar(sem, 6);
+      expect(com.exercitoDe(Lado.jogador), hasLength(1));
+      expect(sem.exercitoDe(Lado.jogador), isEmpty);
+    });
+
+    test('água potável: +10 de população por estação (até 2) e cura 2 vezes mais rápido na base', () {
+      final m = mundoSimples();
+      expect(m.tetoDe(Lado.jogador), populacaoMaxima);
+      expect(m.limitePopulacao(Lado.jogador), 5);
+      m.porPredio(Lado.jogador, TipoPredio.estacaoAgua, 12, 12);
+      expect(m.tetoDe(Lado.jogador), populacaoMaxima + populacaoDaAgua);
+      expect(m.limitePopulacao(Lado.jogador), 15);
+      m.porPredio(Lado.jogador, TipoPredio.estacaoAgua, 1, 9);
+      m.porPredio(Lado.jogador, TipoPredio.estacaoAgua, 5, 9);
+      expect(m.tetoDe(Lado.jogador), populacaoMaxima + populacaoDaAgua * estacoesQueContam, reason: 'só 2 contam');
+
+      double curou({required bool agua}) {
+        final m = mundoSimples();
+        if (agua) m.porPredio(Lado.jogador, TipoPredio.estacaoAgua, 12, 12);
+        final u = m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, 9.5, 15.2)..vida = 10;
+        rodar(m, 2);
+        return u.vida - 10;
+      }
+
+      expect(curou(agua: true), closeTo(curou(agua: false) * curaComAgua, 0.5));
+    });
+
+    test('tanque: forte contra soldados a pé; balista e catapulta são as armas antitanque', () {
+      final tanque = dadosDaUnidade[TipoUnidade.tanque]!;
+      expect(tanque.contra[TipoUnidade.guerreiro], greaterThan(1));
+      expect(tanque.contraPredio, greaterThan(1));
+      expect(dadosDoPredio[TipoPredio.balista]!.contra[TipoUnidade.tanque], greaterThanOrEqualTo(3));
+      expect(dadosDaUnidade[TipoUnidade.catapulta]!.contra[TipoUnidade.tanque], greaterThan(1));
+    });
+
+    test('o reino inimigo que usa tanque faz a torre eólica e depois treina tanques', () {
+      final m = mundoSimples();
+      rico(m, Lado.vermelho);
+      m.porPredio(Lado.vermelho, TipoPredio.quartel, 3, 3);
+      for (var i = 0; i < 6; i++) {
+        m.porUnidade(Lado.vermelho, TipoUnidade.aldeao, 8.5 + i * 0.5, 4.5);
+      }
+      final ia = Comandante(Lado.vermelho, nivel: 3, tipos: const [TipoUnidade.tanque, TipoUnidade.guerreiro]);
+      for (var i = 0; i < 1800; i++) {
+        ia.passo(m, 0.1);
+        m.passo(0.1);
+      }
+      expect(m.temPronto(Lado.vermelho, TipoPredio.eolica), isTrue);
+      expect(m.unidadesDe(Lado.vermelho).any((u) => u.tipo == TipoUnidade.tanque), isTrue);
+    });
+
+    test('o Leo pede energia para o tanque, água com a vila cheia e balista quando vem tanque', () {
+      final leo = Conselheiro();
+      // Energia: quartel pronto, tanque liberado e nenhuma energia.
+      final m = mundoSimples();
+      m.porPredio(Lado.jogador, TipoPredio.quartel, 3, 13);
+      m.porUnidade(Lado.jogador, TipoUnidade.aldeao, 9, 15);
+      expect(leo.todos(m), contains(Conselho.energia));
+      leo.fazer(m, Conselho.energia);
+      expect(m.prediosDe(Lado.jogador).any((p) => p.tipo == TipoPredio.eolica), isTrue);
+
+      // Água: casas já no teto (50) e a vila lotada.
+      final a = mundoSimples();
+      rico(a, Lado.jogador);
+      for (var i = 0; i < 9; i++) {
+        a.porPredio(Lado.jogador, TipoPredio.casa, 1 + (i % 3) * 2, 1 + (i ~/ 3) * 2 + 6);
+      }
+      for (var i = 0; i < 49; i++) {
+        a.porUnidade(Lado.jogador, TipoUnidade.aldeao, 9 + (i % 7) * 0.2, 15 - (i ~/ 7) * 0.2);
+      }
+      expect(a.limitePopulacao(Lado.jogador), populacaoMaxima);
+      expect(leo.todos(a), contains(Conselho.agua));
+      expect(leo.todos(a), isNot(contains(Conselho.casa)), reason: 'casa não passa do teto');
+
+      // Antitanque: tanque inimigo perto da vila.
+      final t = mundoSimples();
+      t.porUnidade(Lado.jogador, TipoUnidade.aldeao, 9, 15);
+      t.porUnidade(Lado.vermelho, TipoUnidade.tanque, 9.5, 9.5);
+      expect(leo.olhar(t), Conselho.antitanque);
+      leo.fazer(t, Conselho.antitanque);
+      expect(t.prediosDe(Lado.jogador).any((p) => p.tipo == TipoPredio.balista), isTrue);
+    });
+
+    test('Era Moderna: 10 fases com energia, água e tanque liberados aos poucos', () {
+      final moderna = todasAsFases.where((f) => f.era == Era.moderna).toList();
+      expect(moderna, hasLength(fasesPorEra));
+      expect(faseNumero(faseDaEnergia - 1).predios, isNot(contains(TipoPredio.eolica)));
+      expect(faseNumero(faseDaEnergia).predios, contains(TipoPredio.eolica));
+      expect(faseNumero(faseDaAgua).predios, contains(TipoPredio.estacaoAgua));
+      expect(faseNumero(faseDoTanque).unidades, contains(TipoUnidade.tanque));
+      expect(faseNumero(faseDoSolar).predios, contains(TipoPredio.usinaSolar));
+      // Na última onda das fases de sobreviver vem um tanque.
+      final sobreviver = moderna.where((f) => f.objetivo == Objetivo.sobreviver && f.numero >= faseDoTanque);
+      for (final f in sobreviver) {
+        expect(f.ondas.last.unidades[TipoUnidade.tanque], 1, reason: 'fase ${f.numero}');
+      }
     });
   });
 }

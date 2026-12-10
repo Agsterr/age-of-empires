@@ -23,6 +23,15 @@ enum Conselho {
   juntar,
   tudoCerto,
   domar,
+
+  /// Era Moderna: fazer energia (eólica ou usina solar) para o tanque e para treinar mais rápido.
+  energia,
+
+  /// Era Moderna: população no teto, fazer uma estação de água (mais gente e cura melhor).
+  agua,
+
+  /// Tanque inimigo chegando: balista (a arma antitanque) na frente da vila.
+  antitanque,
 }
 
 /// Cérebro de um lado. Os reinos inimigos usam a cada segundo; o jogador usa no botão Conselho
@@ -262,14 +271,30 @@ class Comandante {
     // No modo livre o reino tem gente para tocar duas obras ao mesmo tempo.
     if (obras >= (economiaCompleta && m.aldeoesDe(lado).length >= 10 ? 2 : 1)) return;
     final pop = m.populacao(lado), limite = m.limitePopulacao(lado);
-    if (pop >= limite - 2 && limite < m.tetoDePopulacao) {
-      _construir(m, TipoPredio.casa);
-      return;
+    final moderno = tipos.contains(TipoUnidade.tanque);
+    int quantos(TipoPredio t) => m.prediosDe(lado).where((p) => p.tipo == t).length;
+    if (pop >= limite - 2 && limite < m.tetoDe(lado)) {
+      // Casas só até o teto de sempre; depois dele, só a água potável dá lugar para mais gente.
+      if (limite < m.tetoDePopulacao || !moderno) {
+        _construir(m, TipoPredio.casa);
+        return;
+      }
     }
-    final quarteis = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.quartel).length;
+    if (moderno && pop >= limite - 2 && quantos(TipoPredio.estacaoAgua) < estacoesQueContam) {
+      if (_construir(m, TipoPredio.estacaoAgua)) return;
+    }
+    final quarteis = quantos(TipoPredio.quartel);
     if (quarteis == 0 && m.aldeoesDe(lado).length >= 4) {
       _construir(m, TipoPredio.quartel);
       return;
+    }
+    // Era Moderna: sem energia não sai tanque. Primeiro a eólica; no modo livre, depois a usina solar.
+    if (moderno && quarteis > 0) {
+      final energia = quantos(TipoPredio.eolica) + 2 * quantos(TipoPredio.usinaSolar);
+      if (energia == 0 && _construir(m, TipoPredio.eolica)) return;
+      if (economiaCompleta && energia < 4 && m.aldeoesDe(lado).length >= 14) {
+        if (_construir(m, energia.isEven ? TipoPredio.usinaSolar : TipoPredio.eolica)) return;
+      }
     }
     // Mar entre o reino e o jogador: porto e barcos para poder atacar.
     if (_precisaBarco(m) && quarteis > 0) {
@@ -471,6 +496,7 @@ class Conselheiro {
     }
     if (m.prediosDe(lado).any((p) => p.queimando && !_apagando(m, p))) yield Conselho.incendio;
     final obras = m.prediosDe(lado).where((p) => !p.pronto).toList();
+    if (tanqueChegando(m) && obras.every((o) => o.tipo != TipoPredio.balista)) yield Conselho.antitanque;
     if (obras.any((o) => !m.unidades.values.any((u) => u.tarefa == Tarefa.construir && u.alvo == o.id))) {
       yield Conselho.obraParada;
     }
@@ -488,6 +514,15 @@ class Conselheiro {
     final casaEmObra = obras.any((p) => p.tipo == TipoPredio.casa);
     if (pop >= limite - 1 && limite < m.tetoDePopulacao && !casaEmObra && paga(TipoPredio.casa)) {
       yield Conselho.casa;
+    }
+    // Era Moderna: casas já no teto, a estação de água dá lugar para mais gente.
+    final estacoes = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.estacaoAgua).length;
+    if (pop >= limite - 1 &&
+        limite >= m.tetoDePopulacao &&
+        estacoes < estacoesQueContam &&
+        paga(TipoPredio.estacaoAgua) &&
+        obras.isEmpty) {
+      yield Conselho.agua;
     }
     final aldeoes = m.aldeoesDe(lado).length + centro.fila.length;
     if (aldeoes < metaDeAldeoes(m) && centro.fila.isEmpty && pop < limite && m.recurso(lado, Recurso.comida) >= 50) {
@@ -526,12 +561,24 @@ class Conselheiro {
     if (!quartel && precisaExercito && paga(TipoPredio.quartel) && obras.isEmpty) {
       yield Conselho.quartel;
     }
+    // Era Moderna: sem energia o quartel não faz tanque (a eólica é barata, vem antes do exército).
+    if (quartel &&
+        precisaExercito &&
+        m.unidadesLiberadas.contains(TipoUnidade.tanque) &&
+        predioDeEnergia(m, nenhuma: true) != null &&
+        obras.isEmpty) {
+      yield Conselho.energia;
+    }
     final q = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.quartel && p.pronto).firstOrNull;
     final podeTreinar = q != null && q.fila.length < 2 && melhorSoldado(m, q) != null;
     if (precisaExercito && podeTreinar && soldados.length < 4 + m.lados.length) yield Conselho.treinar;
     // Forja: ferraria pronta e parada, com dinheiro sobrando e o exército formado: pesquisar uma melhoria.
     // (O Leo não manda construir a ferraria: isso fica a gosto do jogador.)
     if (soldados.length >= 8 && invasores.isEmpty && tecnologiaParaPesquisar(m) != null) yield Conselho.pesquisar;
+    // Exército formado e dinheiro sobrando: mais energia (treino e pesquisa mais rápidos).
+    if (soldados.length >= 8 && invasores.isEmpty && obras.isEmpty && predioDeEnergia(m) != null) {
+      yield Conselho.energia;
+    }
     if (m.objetivo == Objetivo.juntar) {
       for (final e in m.meta.entries) {
         if (m.coletado[lado]![e.key]! < e.value && m.oficios(lado)[e.key]! < 3) {
@@ -583,10 +630,38 @@ class Conselheiro {
     return null;
   }
 
+  /// Tanque inimigo a até 16 casas da vila, menos de 2 balistas e dinheiro para uma.
+  bool tanqueChegando(Mundo m) {
+    if (!m.prediosLiberados.contains(TipoPredio.balista)) return false;
+    if (!m.podePagar(lado, dadosDoPredio[TipoPredio.balista]!.custo)) return false;
+    if (m.prediosDe(lado).where((p) => p.tipo == TipoPredio.balista).length >= 2) return false;
+    return m.unidades.values.any(
+      (u) =>
+          u.tipo == TipoUnidade.tanque &&
+          m.hostis(u.lado, lado) &&
+          m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 16),
+    );
+  }
+
+  /// Prédio de energia que vale fazer agora (usina solar quando já há energia e ela está liberada; senão eólica).
+  /// Com [nenhuma], só quando a vila ainda não tem energia nem obra de energia. Até 4 de energia.
+  TipoPredio? predioDeEnergia(Mundo m, {bool nenhuma = false}) {
+    final feitos = m.prediosDe(lado).where((p) => energiaDo.containsKey(p.tipo));
+    final energia = feitos.fold(0, (n, p) => n + energiaDo[p.tipo]!);
+    if (nenhuma ? energia > 0 : energia >= 4) return null;
+    for (final t in [if (energia > 0) TipoPredio.usinaSolar, TipoPredio.eolica]) {
+      if (m.prediosLiberados.contains(t) && m.podePagar(lado, dadosDoPredio[t]!.custo)) return t;
+    }
+    return null;
+  }
+
   /// Soldado que dá para pagar agora (o mais forte liberado).
   TipoUnidade? melhorSoldado(Mundo m, Predio quartel) {
-    const ordem = [TipoUnidade.cavaleiro, TipoUnidade.arqueiro, TipoUnidade.guerreiro];
+    const ordem = [TipoUnidade.tanque, TipoUnidade.cavaleiro, TipoUnidade.arqueiro, TipoUnidade.guerreiro];
     final tipos = ordem.where((t) => m.unidadesLiberadas.contains(t)).toList();
+    // Tanque: só com energia na vila, e no máximo um em cada três soldados.
+    final tanques = m.exercitoDe(lado).where((s) => s.tipo == TipoUnidade.tanque).length;
+    if (m.energia(lado) == 0 || tanques >= 1 + m.exercitoDe(lado).length ~/ 3) tipos.remove(TipoUnidade.tanque);
     // Mistura arqueiros com quem luta de perto.
     final arqueiros = m.exercitoDe(lado).where((s) => s.tipo == TipoUnidade.arqueiro).length;
     final perto = m.exercitoDe(lado).length - arqueiros;
@@ -663,8 +738,16 @@ class Conselheiro {
           Conselho.fazenda ||
           Conselho.madeireira ||
           Conselho.viveiro ||
-          Conselho.ferraria:
+          Conselho.ferraria ||
+          Conselho.agua ||
+          Conselho.energia ||
+          Conselho.antitanque:
+        final energia = c == Conselho.energia ? predioDeEnergia(m) : null;
+        if (c == Conselho.energia && energia == null) return null;
         final tipo = switch (c) {
+          Conselho.energia => energia!,
+          Conselho.antitanque => TipoPredio.balista,
+          Conselho.agua => TipoPredio.estacaoAgua,
           Conselho.ferraria => TipoPredio.ferraria,
           Conselho.casa => TipoPredio.casa,
           Conselho.quartel => TipoPredio.quartel,
@@ -672,7 +755,7 @@ class Conselheiro {
           Conselho.viveiro => TipoPredio.viveiro,
           _ => TipoPredio.fazenda,
         };
-        final p = m.lugarPara(lado, tipo);
+        final p = m.lugarPara(lado, tipo, frente: c == Conselho.antitanque);
         if (p == null) return null;
         final quem = m.aldeaoMaisPerto(lado, p.x + 1.0, p.y + 1.0, menos: Recurso.comida);
         final feito = m.construir(lado, tipo, p.x, p.y, construtores: [?quem?.id]);
@@ -751,7 +834,10 @@ class Automatico {
     Conselho.obraParada ||
     Conselho.madeireira ||
     Conselho.viveiro ||
-    Conselho.ferraria => construcoes,
+    Conselho.ferraria ||
+    Conselho.agua ||
+    Conselho.energia ||
+    Conselho.antitanque => construcoes,
     Conselho.incendio => aldeoes || construcoes,
     Conselho.pesquisar => soldados,
     Conselho.treinar => soldados,

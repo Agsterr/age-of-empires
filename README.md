@@ -2,8 +2,8 @@
 
 Jogo de estratégia **em tempo real** para Android, em Flutter: aldeões juntam comida, madeira e ouro, você constrói
 casas, fazendas, quartel e torres, treina guerreiros, arqueiros, cavaleiros e catapultas e derruba o Centro da Vila
-inimigo. Sem turnos: tudo acontece sozinho e você só dá as ordens com toques. 60 fases em 6 eras (Pedra, Bronze,
-Idade Média, Imperial, Ouro e Lendária), mapa grande que se anda arrastando o dedo (com mapinha) nas batalhas contra
+inimigo. Sem turnos: tudo acontece sozinho e você só dá as ordens com toques. 70 fases em 7 eras (Pedra, Bronze,
+Idade Média, Imperial, Ouro, Lendária e Moderna, com energia, água potável e tanques), mapa grande que se anda arrastando o dedo (com mapinha) nas batalhas contra
 2 ou 3 reinos, rios com pontes, partida salva sozinha (dá para sair e continuar depois), objetivos de derrubar, sobreviver a ondas e juntar recursos, reinos inimigos com 4 níveis de
 inteligência, tutorial passo a passo com o Leo (o leão conselheiro, que também dá conselhos com o botão "Fazer"),
 3 idiomas (português, inglês e espanhol) e anúncios (banner, intersticial de 3 em 3 fases e premiados).
@@ -25,6 +25,6 @@ inteligência, tutorial passo a passo com o Leo (o leão conselheiro, que també
 ```bash
 cd app
 flutter pub get
-flutter test          # regras, inteligência, equilíbrio das 60 fases, telas e fluxo dos anúncios
+flutter test          # regras, inteligência, equilíbrio das 70 fases, telas e fluxo dos anúncios
 flutter run           # num celular Android ligado no computador
 ```

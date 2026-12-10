@@ -2,14 +2,14 @@
 
 ## Português (pt-BR)
 **Nome:** Reinos Max: Estratégia
-**Descrição curta (80):** Aldeões, vila e exército em tempo real. Derrube o castelo! 60 fases com tutorial
+**Descrição curta (80):** Aldeões, vila e exército em tempo real. Derrube o castelo! 70 fases com tutorial
 
 **Descrição completa:**
 Monte a sua vila e derrube o reino rival! Em Reinos Max seus aldeões juntam comida, madeira e ouro enquanto você
 constrói casas, fazendas, quartel e torres. Treine guerreiros, arqueiros, cavaleiros e catapultas e toque em Atacar!
 Tudo em tempo real, sem esperar turno, com controles feitos para o celular em pé.
 
-- 60 fases em 6 eras: Idade da Pedra, do Bronze, Idade Média, Era Imperial, Era do Ouro e Era Lendária
+- 70 fases em 7 eras: Idade da Pedra, do Bronze, Idade Média, Era Imperial, Era do Ouro, Era Lendária e Era Moderna (energia, água e tanques)
 - Mapa grande para arrastar com o dedo, com mapinha, nas batalhas contra até três reinos ao mesmo tempo
 - Rios com pontes: defenda a passagem!
 - Tutorial passo a passo com o Leo, o leão conselheiro, que ensina cada novidade na hora certa
@@ -24,14 +24,14 @@ Tudo em tempo real, sem esperar turno, com controles feitos para o celular em p�
 
 ## English (en-US)
 **Name:** Reinos Max: Kingdom Strategy
-**Short description:** Villagers, town and army in real time. Topple the castle! 60 levels + tutorial
+**Short description:** Villagers, town and army in real time. Topple the castle! 70 levels + tutorial
 
 **Full description:**
 Build your town and topple the rival kingdom! In Reinos Max your villagers gather food, wood and gold while you build
 houses, farms, barracks and towers. Train warriors, archers, knights and catapults and tap Attack!
 All in real time, no waiting for turns, with controls made for a phone held upright.
 
-- 60 levels across 6 ages: Stone, Bronze, Middle Ages, Imperial, Golden and Legendary Age
+- 70 levels across 7 ages: Stone, Bronze, Middle Ages, Imperial, Golden, Legendary and Modern Age (power, water and tanks)
 - Big maps you drag with your finger, with a mini-map, in battles against up to three kingdoms at once
 - Rivers with bridges: hold the crossing!
 - Step-by-step tutorial with Leo, the lion advisor, who teaches every new idea at the right time
@@ -46,14 +46,14 @@ All in real time, no waiting for turns, with controls made for a phone held upri
 
 ## Español (es-419)
 **Nombre:** Reinos Max: Estrategia
-**Descripción corta:** Aldeanos, pueblo y ejército en tiempo real. ¡Derriba el castillo! 60 niveles
+**Descripción corta:** Aldeanos, pueblo y ejército en tiempo real. ¡Derriba el castillo! 70 niveles
 
 **Descripción completa:**
 ¡Arma tu pueblo y derriba el reino rival! En Reinos Max tus aldeanos juntan comida, madera y oro mientras construyes
 casas, granjas, cuartel y torres. Entrena guerreros, arqueros, caballeros y catapultas y toca ¡Atacar!
 Todo en tiempo real, sin esperar turnos, con controles hechos para el celular en vertical.
 
-- 60 niveles en 6 eras: Edad de Piedra, de Bronce, Edad Media, Era Imperial, Edad de Oro y Era Legendaria
+- 70 niveles en 7 eras: Edad de Piedra, de Bronce, Edad Media, Era Imperial, Edad de Oro, Era Legendaria y Era Moderna (energía, agua y tanques)
 - Mapa grande que se mueve con el dedo, con mapita, en batallas contra hasta tres reinos a la vez
 - Ríos con puentes: ¡defiende el paso!
 - Tutorial paso a paso con Leo, el león consejero, que enseña cada novedad en el momento justo

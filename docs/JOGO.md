@@ -3,7 +3,7 @@
 Estratégia **em tempo real** (sem turnos), no celular em pé. Você cuida da sua vila: aldeões juntam recursos,
 você constrói, treina um exército e derruba o Centro da Vila inimigo. Tudo acontece sozinho; você só dá as ordens.
 Regras em `app/lib/jogo/` (Dart puro): `regras.dart` (números), `mundo.dart` (simulação), `comandante.dart`
-(reinos inimigos e o Leo), `fases.dart` (60 fases e mapas).
+(reinos inimigos e o Leo), `fases.dart` (70 fases e mapas).
 
 ## Recursos e aldeões
 | Recurso | De onde vem | Ritmo |
@@ -40,6 +40,14 @@ Regras em `app/lib/jogo/` (Dart puro): `regras.dart` (números), `mundo.dart` (s
 | Buraco (fase 17) | 15 madeira + 20 comida | 4 s | Armadilha: 20 de dano e o inimigo fica preso 6 s |
 | Fogo (fase 17) | 40 madeira + 20 ouro | 3 s | Armadilha: acende por 6 s e queima (9/s) quem estiver a 1,5 casa |
 | Areia movediça (fase 19) | 20 madeira + 40 ouro | 6 s | 2×2, fica para sempre: inimigo anda a 35% e perde 2 de vida/s |
+| Torre eólica (fase 61) | 90 madeira + 60 ouro | 14 s | +1 de energia |
+| Estação de água (fase 62) | 140 madeira + 80 ouro | 20 s | 2×2. Água potável: +10 de população e de teto (até 2 estações contam); cura na base ×2 |
+| Usina solar (fase 66) | 100 madeira + 160 ouro | 22 s | 2×2, +2 de energia |
+
+**Energia e água (Era Moderna, `energia`, `tetoDe`, `temAgua` em `mundo.dart`):** a energia é a soma das eólicas (+1)
+e usinas solares (+2) prontas, até 6 (`energiaMaxima`). Cada ponto deixa o treino e a pesquisa 10% mais rápidos
+(`ritmoDaEnergia`), e o **tanque só sai de um quartel de vila com energia**. Casas param no teto de sempre (50; 80 no
+modo livre); cada estação de água sobe esse teto em 10 (até +20). Com água, a cura perto da base é de 6/s em vez de 3/s.
 
 **Mercado:** o preço começa em 100 ouro por 100 (vender paga 80%). Cada venda baixa 6 e cada compra sobe 6
 (entre 25 e 300) — vender muito da mesma coisa rende cada vez menos.
@@ -92,7 +100,11 @@ nunca em cima de árvore, mina ou outro prédio. Os aldeões escolhidos (ou o ma
 | Guerreiro | 50 comida + 20 madeira | 60 | 6 | Cavaleiro (×1,7) |
 | Arqueiro | 40 madeira + 20 ouro | 35 | 4,5 (alcance 4,5) | Guerreiro (×1,5) |
 | Cavaleiro | 70 comida + 50 ouro | 100 | 8 (rápido) | Arqueiro e catapulta (×2) |
-| Catapulta | 120 madeira + 80 ouro | 70 | 18 (alcance 6) | Prédios (×4) |
+| Catapulta | 120 madeira + 80 ouro | 70 | 18 (alcance 6) | Prédios (×4), tanque (×2) |
+| Tanque (fase 63) | 120 madeira + 200 ouro | 360 | 15 (alcance 3,5; lento) | Guerreiro e arqueiro (×1,5), prédios (×2,5) |
+
+- **Tanque:** precisa de energia na vila (eólica ou usina solar). É fraco contra as armas antitanque: a **balista** faz
+  ×3 nele e a catapulta ×2. A balística não aumenta o alcance do canhão.
 
 - O treino cobra na hora e a unidade sai quando a barra enche (quem está na fila já conta na população).
 - **Atacar!** manda todo o exército ao Centro inimigo, lutando com quem aparecer. Toque num soldado (duas vezes =
@@ -298,6 +310,15 @@ retomar obra parada, fazer fazenda quando a comida acabar, pôr parados para tra
 mais aldeões (até 16), quartel, soldados, ouro, atacar quando o exército é maior que o do inimigo (contando as torres).
 O botão **Fazer** executa. O mesmo Conselheiro é o **piloto automático** dos testes.
 
+Na Era Moderna o Leo também: manda pôr uma **balista na frente da vila quando um tanque inimigo chega** a 16 casas
+(até 2 balistas; `Conselho.antitanque`, logo depois de defender); pede a **torre eólica** quando o tanque está liberado
+e a vila não tem energia, e mais energia (usina solar, se liberada) com o exército formado, até 4 (`Conselho.energia`,
+`predioDeEnergia`); e a **estação de água** quando as casas chegaram ao teto e a vila está cheia (`Conselho.agua`).
+O Auto (Construções) segue esses três conselhos. Ele treina tanque (no máximo um em cada três soldados) quando há energia.
+
+Os reinos inimigos com tanque na lista (`Comandante.tipos`) fazem a eólica logo depois do quartel, a estação de água
+quando lotam as casas e, no modo livre, mais energia (usina solar e eólica) até 4.
+
 O **Comandante** joga pelos reinos inimigos com os mesmos comandos que você: põe aldeões para trabalhar, treina mais,
 constrói casa, quartel, fazendas e torres, guarda um exército em casa e, de tempos em tempos, manda uma leva contra você.
 
@@ -314,13 +335,17 @@ Com 2 ou 3 rivais o **mapa é grande (30×40)**: os rivais ficam nos cantos de c
 os outros dois dos lados), há mais bosques, uma mina de cada lado e frutas no caminho. Cada base tem frutinhas, mina e
 mata; há mais madeira e ouro no meio. O mesmo número de fase sempre gera o mesmo mapa.
 
-**Rio** (eras do Ouro e Lendária): duas faixas de água no meio do mapa que ninguém atravessa; só se passa pelas pontes
+**Rio** (eras do Ouro, Lendária e Moderna): duas faixas de água no meio do mapa que ninguém atravessa; só se passa pelas pontes
 (uma no meio e outra de um lado; no mapa grande, uma de cada lado). Não nascem árvores nem dá para construir em cima
 das pontes nem logo na saída delas.
 
 **Eras:** Pedra (1–10), Bronze (11–20), Idade Média (21–30), Imperial (31–40), **Era do Ouro** (41–50, outono, rio em
 fases alternadas, até 3 reinos na fase 48) e **Era Lendária** (51–60, terra mágica roxa, rio em quase todas, 3 reinos
-a partir da 56). Nas duas últimas as ondas param de crescer como antes (o rio já atrasa a defesa).
+a partir da 56) e **Era Moderna** (61–70, cidade verde: energia, água potável e tanque; rio em todas menos as de
+juntar; inimigo nível 2 nas fases 61–62 e 3 reinos no fim). Nas três últimas as ondas param de crescer como antes (o rio
+já atrasa a defesa); na Moderna a última onda traz um tanque no lugar de um cavaleiro, e os reinos inimigos fazem
+tanques nas batalhas com 2+ reinos e no chefe.
+Libera na Era Moderna: torre eólica na 61, estação de água na 62, tanque na 63 e usina solar na 66.
 Libera: fazenda na fase 2, torre na 3, madeireira na 4, arqueiro na 6, muro, veteranos e Quartel General na 7, mercado na 8,
 forja na 9, cavaleiro na 11, mina de ouro na 12, viveiro na 13, centro de pesquisa na 15, centro de batalha na 16,
 estacas, buraco e fogo na 17, areia movediça na 19, catapulta na 21, balista na 22; fogo e poço na 14. Fase 10 de cada era é o chefe
@@ -388,6 +413,16 @@ estacas, buraco e fogo na 17, areia movediça na 19, catapulta na 21, balista na
 | 58 | lendaria | Derrubar os 3 Centros | n3, n3, n3 | 30×40 + rio | 6:10 |  |
 | 59 | lendaria | Sobreviver a 5 ondas | — | 20×28 + rio | 11:50 |  |
 | 60 | lendaria | Derrubar os 3 Centros | n3, n3, n3 | 30×40 + rio | 6:00 | chefe |
+| 61 | moderna | Derrubar o Centro | n2 | 20×28 + rio | 4:30 | energia (torre eólica) |
+| 62 | moderna | Juntar 1000 comida + 780 madeira | n1 | 20×28 | 4:20 | água (estação de água) |
+| 63 | moderna | Sobreviver a 5 ondas | — | 20×28 + rio | 8:40 | tanque |
+| 64 | moderna | Derrubar os 2 Centros | n3, n3 | 30×40 + rio | 5:20 |  |
+| 65 | moderna | Juntar 680 ouro + 680 madeira | n1, n1 | 30×40 | 4:10 |  |
+| 66 | moderna | Derrubar os 2 Centros | n3, n3 | 30×40 + rio | 5:50 | usina solar |
+| 67 | moderna | Sobreviver a 5 ondas | — | 20×28 + rio | 9:30 |  |
+| 68 | moderna | Derrubar os 3 Centros | n3, n3, n3 | 30×40 + rio | 5:20 |  |
+| 69 | moderna | Sobreviver a 5 ondas | — | 20×28 + rio | 8:10 |  |
+| 70 | moderna | Derrubar os 3 Centros | n3, n3, n3 | 30×40 + rio | 6:30 | chefe |
 
 A meta de 3 estrelas vem da simulação (`metaSimulada` em `fases.dart`): o maior tempo do piloto automático seguindo o
 Leo a cada 1,5 s e a cada 4 s, mais 15%. Recalcular depois de mexer em regra, fase ou inteligência:

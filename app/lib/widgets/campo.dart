@@ -651,6 +651,7 @@ void pintarArvore(Canvas canvas, Offset base, double t, Era era, int semente, {C
     Era.imperial => const Color(0xFF2F7F6A),
     Era.ouro => const Color(0xFFE07A26),
     Era.lendaria => const Color(0xFF2FB3A6),
+    Era.moderna => const Color(0xFF3DAA5C),
   };
   final clara = Color.lerp(copa, Colors.white, 0.25)!;
   final w = 1 + (semente % 3) * 0.06;
@@ -696,6 +697,7 @@ void pintarUnidade(Canvas canvas, Offset p, double t, Unidade u, double agora, {
   final escala = switch (u.tipo) {
     TipoUnidade.aldeao => 1.15,
     TipoUnidade.cavaleiro || TipoUnidade.catapulta => 1.45,
+    TipoUnidade.tanque => 1.6,
     _ => 1.3,
   };
   final k = t * escala;
@@ -710,6 +712,7 @@ void pintarUnidade(Canvas canvas, Offset p, double t, Unidade u, double agora, {
   final pele = Paint()..color = const Color(0xFFF2C49B);
 
   if (u.barco) return _pintarBarco(canvas, p, t, u, agora, contorno);
+  if (u.tipo == TipoUnidade.tanque) return _pintarTanque(canvas, p, k, u, agora, contorno);
   if (u.tipo == TipoUnidade.catapulta) {
     final base = Rect.fromCenter(center: p.translate(0, -k * 0.2), width: k * 0.8, height: k * 0.22);
     canvas.drawRect(base, Paint()..color = const Color(0xFF8B5A2B));
@@ -848,8 +851,61 @@ void pintarUnidade(Canvas canvas, Offset p, double t, Unidade u, double agora, {
           ..strokeWidth = max(1.5, k * 0.06)
           ..strokeCap = StrokeCap.round,
       );
-    case TipoUnidade.catapulta || TipoUnidade.barco || TipoUnidade.navio || TipoUnidade.lobo || TipoUnidade.urso:
+    case TipoUnidade.catapulta ||
+        TipoUnidade.barco ||
+        TipoUnidade.navio ||
+        TipoUnidade.lobo ||
+        TipoUnidade.urso ||
+        TipoUnidade.tanque:
       break;
+  }
+}
+
+/// Tanque (Era Moderna): esteiras, casco na cor do lado e torre com canhão virado para onde vai (recua ao atirar).
+void _pintarTanque(Canvas canvas, Offset p, double k, Unidade u, double agora, Paint contorno) {
+  final s = u.direcao;
+  final andando = !u.trabalhando && u.tarefa != Tarefa.parado;
+  final tremor = andando ? sin(agora * 30 + u.id) * k * 0.01 : 0.0;
+  final recuo = u.trabalhando ? max(0.0, sin(agora * 2.4 + u.id)) * k * 0.06 : 0.0;
+  // Esteiras (com as rodinhas andando quando ele anda).
+  final esteira = RRect.fromRectAndRadius(
+    Rect.fromCenter(center: p.translate(0, -k * 0.1 + tremor), width: k * 0.86, height: k * 0.2),
+    Radius.circular(k * 0.1),
+  );
+  canvas.drawRRect(esteira, Paint()..color = const Color(0xFF3A3F47));
+  canvas.drawRRect(esteira, contorno);
+  final giro = andando ? (agora * 6) % 1 : 0.0;
+  for (var i = 0; i < 4; i++) {
+    final x = (-0.3 + i * 0.2 + giro * 0.05 * s) * k;
+    canvas.drawCircle(p.translate(x, -k * 0.1 + tremor), k * 0.055, Paint()..color = const Color(0xFF8A929C));
+  }
+  // Casco.
+  final cor = u.lado.cor;
+  final casco = Path()
+    ..moveTo(p.dx - k * 0.4, p.dy - k * 0.2 + tremor)
+    ..lineTo(p.dx + k * 0.4, p.dy - k * 0.2 + tremor)
+    ..lineTo(p.dx + k * 0.32, p.dy - k * 0.38 + tremor)
+    ..lineTo(p.dx - k * 0.32, p.dy - k * 0.38 + tremor)
+    ..close();
+  canvas.drawPath(casco, Paint()..color = Color.lerp(cor, const Color(0xFF4B5563), 0.25)!);
+  canvas.drawPath(casco, contorno);
+  // Torre e canhão.
+  final torre = p.translate(-s * k * 0.04 - s * recuo * 0.3, -k * 0.46 + tremor);
+  canvas.drawLine(
+    torre.translate(s * k * 0.1, 0),
+    torre.translate(s * (k * 0.52 - recuo), -k * 0.04),
+    Paint()
+      ..color = const Color(0xFF4B5563)
+      ..strokeWidth = k * 0.08
+      ..strokeCap = StrokeCap.round,
+  );
+  final cupula = Rect.fromCenter(center: torre, width: k * 0.38, height: k * 0.24);
+  canvas.drawOval(cupula, Paint()..color = cor);
+  canvas.drawOval(cupula, contorno);
+  canvas.drawCircle(torre.translate(-s * k * 0.06, -k * 0.04), k * 0.04, Paint()..color = const Color(0x66FFFFFF));
+  // Clarão na boca do canhão ao atirar.
+  if (u.trabalhando && recuo > k * 0.045) {
+    canvas.drawCircle(torre.translate(s * k * 0.6, -k * 0.05), k * 0.08, Paint()..color = const Color(0xFFFFD45C));
   }
 }
 

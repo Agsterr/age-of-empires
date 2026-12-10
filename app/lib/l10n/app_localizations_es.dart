@@ -1225,4 +1225,75 @@ class TextosEs extends Textos {
 
   @override
   String get comecarDeNovo => 'Empezar de nuevo';
+
+  @override
+  String get eraModerna => 'Era Moderna';
+
+  @override
+  String get eraModernaTexto =>
+      'La civilización evolucionó: energía del viento y del sol, agua potable y tanques. Con energía el cuartel entrena más rápido; con agua la aldea crece y se cura mejor.';
+
+  @override
+  String get tanque => 'Tanque';
+
+  @override
+  String get descTanque =>
+      'Cañón fuerte contra soldados y edificios. Lento. Necesita energía en la aldea. La balista es el arma antitanque.';
+
+  @override
+  String get eolica => 'Torre eólica';
+
+  @override
+  String get descEolica =>
+      'Energía del viento (+1). La energía acelera el entrenamiento y la investigación y desbloquea el tanque.';
+
+  @override
+  String get estacaoAgua => 'Estación de agua';
+
+  @override
+  String get descEstacaoAgua =>
+      'Agua potable: +10 de población (hasta 2 estaciones) y quien está en la base se cura 2 veces más rápido.';
+
+  @override
+  String get usinaSolar => 'Planta solar';
+
+  @override
+  String get descUsinaSolar => 'Energía del sol (+2). Más energía, entrenamiento e investigación más rápidos.';
+
+  @override
+  String get cEnergia => 'Haz energía: una torre eólica (o planta solar) acelera el cuartel y desbloquea el tanque.';
+
+  @override
+  String get cAgua => 'La aldea está llena. Una estación de agua da lugar a 10 personas más.';
+
+  @override
+  String get cAntitanque => '¡Tanque enemigo llegando! Pon una balista frente a la aldea: es el arma antitanque.';
+
+  @override
+  String get novEnergiaTitulo => '¡Energía!';
+
+  @override
+  String get novEnergiaTexto =>
+      'Llegó la torre eólica: el viento se vuelve energía. Cada punto de energía hace el entrenamiento y la investigación 10% más rápidos.';
+
+  @override
+  String get novAguaTitulo => 'Agua potable';
+
+  @override
+  String get novAguaTexto =>
+      'La estación de agua deja crecer la aldea más allá de las casas (+10 de población) y cura a los heridos en la base 2 veces más rápido.';
+
+  @override
+  String get novTanqueTitulo => '¡Tanque!';
+
+  @override
+  String get novTanqueTexto =>
+      'El tanque derriba soldados y edificios con su cañón, pero solo sale de una aldea con energía. ¡Cuidado con las balistas: son el arma antitanque!';
+
+  @override
+  String get novSolarTitulo => 'Planta solar';
+
+  @override
+  String get novSolarTexto =>
+      'La planta solar genera el doble de energía que la torre eólica. Cuentan hasta 6 de energía.';
 }

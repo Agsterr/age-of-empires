@@ -2360,6 +2360,132 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'Começar de novo'**
   String get comecarDeNovo;
+
+  /// No description provided for @eraModerna.
+  ///
+  /// In pt, this message translates to:
+  /// **'Era Moderna'**
+  String get eraModerna;
+
+  /// No description provided for @eraModernaTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'A civilização evoluiu: energia do vento e do sol, água potável e tanques. Com energia o quartel treina mais rápido; com água a vila cresce e se cura melhor.'**
+  String get eraModernaTexto;
+
+  /// No description provided for @tanque.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tanque'**
+  String get tanque;
+
+  /// No description provided for @descTanque.
+  ///
+  /// In pt, this message translates to:
+  /// **'Canhão forte contra soldados e prédios. Lento. Precisa de energia na vila. A balista é a arma antitanque.'**
+  String get descTanque;
+
+  /// No description provided for @eolica.
+  ///
+  /// In pt, this message translates to:
+  /// **'Torre eólica'**
+  String get eolica;
+
+  /// No description provided for @descEolica.
+  ///
+  /// In pt, this message translates to:
+  /// **'Energia do vento (+1). Energia treina e pesquisa mais rápido e libera o tanque.'**
+  String get descEolica;
+
+  /// No description provided for @estacaoAgua.
+  ///
+  /// In pt, this message translates to:
+  /// **'Estação de água'**
+  String get estacaoAgua;
+
+  /// No description provided for @descEstacaoAgua.
+  ///
+  /// In pt, this message translates to:
+  /// **'Água potável: +10 de população (até 2 estações) e quem está na base se cura 2 vezes mais rápido.'**
+  String get descEstacaoAgua;
+
+  /// No description provided for @usinaSolar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usina solar'**
+  String get usinaSolar;
+
+  /// No description provided for @descUsinaSolar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Energia do sol (+2). Mais energia, treino e pesquisa mais rápidos.'**
+  String get descUsinaSolar;
+
+  /// No description provided for @cEnergia.
+  ///
+  /// In pt, this message translates to:
+  /// **'Faça energia: uma torre eólica (ou usina solar) acelera o quartel e libera o tanque.'**
+  String get cEnergia;
+
+  /// No description provided for @cAgua.
+  ///
+  /// In pt, this message translates to:
+  /// **'A vila está cheia. Uma estação de água dá lugar para mais 10 pessoas.'**
+  String get cAgua;
+
+  /// No description provided for @cAntitanque.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tanque inimigo chegando! Ponha uma balista na frente da vila: ela é a arma antitanque.'**
+  String get cAntitanque;
+
+  /// No description provided for @novEnergiaTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Energia!'**
+  String get novEnergiaTitulo;
+
+  /// No description provided for @novEnergiaTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Chegou a torre eólica: o vento vira energia. Cada ponto de energia deixa o treino e a pesquisa 10% mais rápidos.'**
+  String get novEnergiaTexto;
+
+  /// No description provided for @novAguaTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Água potável'**
+  String get novAguaTitulo;
+
+  /// No description provided for @novAguaTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'A estação de água deixa a vila crescer além das casas (+10 de população) e cura os feridos na base 2 vezes mais rápido.'**
+  String get novAguaTexto;
+
+  /// No description provided for @novTanqueTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tanque!'**
+  String get novTanqueTitulo;
+
+  /// No description provided for @novTanqueTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'O tanque derruba soldados e prédios com o canhão, mas só sai de uma vila com energia. Cuidado com as balistas: elas são a arma antitanque!'**
+  String get novTanqueTexto;
+
+  /// No description provided for @novSolarTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usina solar'**
+  String get novSolarTitulo;
+
+  /// No description provided for @novSolarTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'A usina solar gera o dobro da energia da torre eólica. Até 6 de energia contam.'**
+  String get novSolarTexto;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

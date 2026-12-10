@@ -1070,9 +1070,24 @@ class Mundo {
   /// Maior população possível: 50 nas fases, 80 no modo livre (para todos os reinos).
   int get tetoDePopulacao => populacaoLivre ? populacaoMaximaDoLivre : populacaoMaxima;
 
-  /// Casas (e Centros) dão lugar para gente, até o [tetoDePopulacao].
+  /// Teto do lado: o [tetoDePopulacao] mais a água potável ([populacaoDaAgua] por estação, até [estacoesQueContam]).
+  int tetoDe(Lado l) => tetoDePopulacao + populacaoDaAgua * min(estacoesQueContam, _prontos(l, TipoPredio.estacaoAgua));
+
+  /// Casas (e Centros, estações de água) dão lugar para gente, até o [tetoDe] do lado.
   int limitePopulacao(Lado l) =>
-      min(tetoDePopulacao, prediosDe(l).where((p) => p.pronto).fold(0, (n, p) => n + p.dados.populacao));
+      min(tetoDe(l), prediosDe(l).where((p) => p.pronto).fold(0, (n, p) => n + p.dados.populacao));
+
+  int _prontos(Lado l, TipoPredio t) => prediosDe(l).where((p) => p.tipo == t && p.pronto).length;
+
+  /// Energia do lado (torres eólicas e usinas solares prontas), até [energiaMaxima].
+  int energia(Lado l) =>
+      min(energiaMaxima, prediosDe(l).where((p) => p.pronto).fold(0, (n, p) => n + (energiaDo[p.tipo] ?? 0)));
+
+  /// Treino e pesquisa andam mais rápido com energia.
+  double ritmoDaEnergia(Lado l) => 1 + energia(l) * bonusPorEnergia;
+
+  /// Tem água potável (estação de água pronta): a cura na base fica mais forte.
+  bool temAgua(Lado l) => _prontos(l, TipoPredio.estacaoAgua) > 0;
 
   bool podePagar(Lado l, Custo c) => Recurso.values.every((r) => recurso(l, r) >= c.de(r));
 
@@ -1107,6 +1122,8 @@ class Mundo {
     if (p == null || !p.pronto || fim != Fim.emAndamento) return false;
     if (!(treinaEm[p.tipo]?.contains(tipo) ?? false)) return false;
     if (p.lado == Lado.jogador && !unidadesLiberadas.contains(tipo)) return false;
+    // O tanque só sai de uma vila com energia (torre eólica ou usina solar).
+    if (tipo == TipoUnidade.tanque && energia(p.lado) == 0) return false;
     if (p.fila.length >= 5) return false;
     final custo = dadosDaUnidade[tipo]!.custo;
     if (!podePagar(p.lado, custo)) return false;
@@ -1837,8 +1854,10 @@ class Mundo {
     return true;
   }
 
-  /// Alcance do ataque (balística: arqueiros e catapultas mais longe).
-  double alcanceDe(Unidade u) => u.dados.alcance + (u.dados.distancia && tem(u.lado, Tecnologia.balistica) ? 1 : 0);
+  /// Alcance do ataque (balística: arqueiros e catapultas mais longe; o canhão do tanque não muda).
+  double alcanceDe(Unidade u) =>
+      u.dados.alcance +
+      (u.dados.distancia && u.tipo != TipoUnidade.tanque && tem(u.lado, Tecnologia.balistica) ? 1 : 0);
 
   bool _pesquisando(Lado l, Tecnologia t) => prediosDe(l).any((p) => p.pesquisa == t);
 
@@ -1902,7 +1921,7 @@ class Mundo {
     if (guardaEm(p)) _alertaDoQuartel(p);
     final t = p.pesquisa;
     if (t != null) {
-      p.progressoPesquisa += dt / t.tempo;
+      p.progressoPesquisa += dt / t.tempo * ritmoDaEnergia(p.lado);
       if (p.progressoPesquisa >= 1) {
         p
           ..pesquisa = null
@@ -1927,7 +1946,7 @@ class Mundo {
       _render(p.lado, Recurso.ouro, ouroDoMercado * (tem(p.lado, Tecnologia.comercio) ? 2 : 1) * dt);
     }
     if (p.fila.isNotEmpty) {
-      p.progressoFila += dt / dadosDaUnidade[p.fila.first]!.tempo;
+      p.progressoFila += dt / dadosDaUnidade[p.fila.first]!.tempo * ritmoDaEnergia(p.lado);
       if (p.progressoFila >= 1) {
         final tipo = p.fila.removeAt(0);
         p.progressoFila = 0;
@@ -2038,7 +2057,7 @@ class Mundo {
         tempo - u.apanhouEm > 5 &&
         !(u.tarefa == Tarefa.atacar && u.trabalhando) &&
         _naBase(u)) {
-      u.vida = min(u.vidaMaxima, u.vida + curaNaBase * dt);
+      u.vida = min(u.vidaMaxima, u.vida + curaNaBase * (temAgua(u.lado) ? curaComAgua : 1) * dt);
     }
     // Lobo que um aldeão vem domesticar fica quieto esperando (os outros do bando ainda mordem).
     if (_manso(u)) {
@@ -2914,7 +2933,9 @@ class Mundo {
           _ferirPredio(alvo, _forca(u) * u.dados.contraPredio, u.lado, quem: u);
         }
         if (u.dados.distancia) {
-          projeteis.add(Projetil(u.x, u.y, ax, ay, 0.3, pedra: u.tipo == TipoUnidade.catapulta));
+          projeteis.add(
+            Projetil(u.x, u.y, ax, ay, 0.3, pedra: u.tipo == TipoUnidade.catapulta || u.tipo == TipoUnidade.tanque),
+          );
         }
       }
     } else {

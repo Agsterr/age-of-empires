@@ -13,6 +13,7 @@ Color _parede(Era era) => switch (era) {
   Era.imperial => const Color(0xFFE9EEF6),
   Era.ouro => const Color(0xFFFFF0D2),
   Era.lendaria => const Color(0xFFF1E9FF),
+  Era.moderna => const Color(0xFFEFF3F6),
 };
 
 Color _pedraCastelo(Era era) => switch (era) {
@@ -22,6 +23,7 @@ Color _pedraCastelo(Era era) => switch (era) {
   Era.imperial => const Color(0xFFF1F4FA),
   Era.ouro => const Color(0xFFF0CD7E),
   Era.lendaria => const Color(0xFFD9CBF7),
+  Era.moderna => const Color(0xFFCBD5DF),
 };
 
 final _contorno = Paint()
@@ -227,6 +229,12 @@ void pintarPredio(
       _poco(canvas, area, dono, era);
     case TipoPredio.porto:
       _porto(canvas, area, dono, era);
+    case TipoPredio.eolica:
+      _eolica(canvas, area, dono);
+    case TipoPredio.estacaoAgua:
+      _estacaoAgua(canvas, area, dono);
+    case TipoPredio.usinaSolar:
+      _usinaSolar(canvas, area, dono);
     case TipoPredio.armadilha || TipoPredio.buraco || TipoPredio.fogo || TipoPredio.areia:
       break;
   }
@@ -1057,6 +1065,135 @@ void _porto(Canvas canvas, Rect area, Lado dono, Era era) {
       ..lineTo(topo.dx + t * 0.12, topo.dy + t * 0.04)
       ..lineTo(topo.dx, topo.dy + t * 0.08)
       ..close(),
+    Paint()..color = dono.cor,
+  );
+}
+
+/// Torre eólica (1x1): mastro branco alto, cabine na cor do reino e três pás.
+void _eolica(Canvas canvas, Rect area, Lado dono) {
+  final t = area.width;
+  _contorno.strokeWidth = max(1, t * 0.04);
+  final pe = Offset(area.center.dx, area.bottom - t * 0.1);
+  final eixo = Offset(area.center.dx, area.top - t * 0.55);
+  // Mastro afinando para cima.
+  final mastro = Path()
+    ..moveTo(pe.dx - t * 0.1, pe.dy)
+    ..lineTo(eixo.dx - t * 0.04, eixo.dy)
+    ..lineTo(eixo.dx + t * 0.04, eixo.dy)
+    ..lineTo(pe.dx + t * 0.1, pe.dy)
+    ..close();
+  canvas.drawPath(mastro, Paint()..color = const Color(0xFFF7F9FB));
+  canvas.drawPath(mastro, _contorno);
+  // Pás (uma para cima, duas para os lados de baixo).
+  final pa = Paint()..color = const Color(0xFFFFFFFF);
+  for (var i = 0; i < 3; i++) {
+    final a = -pi / 2 + i * 2 * pi / 3 + 0.25;
+    final ponta = eixo + Offset(cos(a), sin(a)) * t * 0.62;
+    final lado = Offset(-sin(a), cos(a)) * t * 0.06;
+    final p = Path()
+      ..moveTo(eixo.dx + lado.dx, eixo.dy + lado.dy)
+      ..quadraticBezierTo(ponta.dx + lado.dx, ponta.dy + lado.dy, ponta.dx, ponta.dy)
+      ..lineTo(eixo.dx - lado.dx, eixo.dy - lado.dy)
+      ..close();
+    canvas.drawPath(p, pa);
+    canvas.drawPath(p, _contorno);
+  }
+  canvas.drawCircle(eixo, t * 0.09, Paint()..color = dono.cor);
+  canvas.drawCircle(eixo, t * 0.09, _contorno);
+  // Raiozinho amarelo na base (é energia).
+  final raio = Path()
+    ..moveTo(pe.dx + t * 0.22, pe.dy - t * 0.34)
+    ..lineTo(pe.dx + t * 0.14, pe.dy - t * 0.16)
+    ..lineTo(pe.dx + t * 0.22, pe.dy - t * 0.16)
+    ..lineTo(pe.dx + t * 0.15, pe.dy + t * 0.02)
+    ..lineTo(pe.dx + t * 0.32, pe.dy - t * 0.22)
+    ..lineTo(pe.dx + t * 0.24, pe.dy - t * 0.22)
+    ..close();
+  canvas.drawPath(raio, Paint()..color = const Color(0xFFFFD233));
+  canvas.drawPath(raio, _contorno);
+}
+
+/// Estação de água (2x2): caixa d'água redonda em pernas, tanque azul e uma gota.
+void _estacaoAgua(Canvas canvas, Rect area, Lado dono) {
+  final t = area.width;
+  _contorno.strokeWidth = max(1, t * 0.022);
+  // Tanque baixo de tratamento (água azul aparecendo).
+  final tanque = Rect.fromLTWH(area.left + t * 0.08, area.top + t * 0.52, t * 0.5, t * 0.36);
+  canvas.drawRRect(
+    RRect.fromRectAndRadius(tanque, Radius.circular(t * 0.06)),
+    Paint()..color = const Color(0xFFDDE4EA),
+  );
+  final agua = tanque.deflate(t * 0.05);
+  canvas.drawRRect(RRect.fromRectAndRadius(agua, Radius.circular(t * 0.04)), Paint()..color = const Color(0xFF3FB6F2));
+  canvas.drawLine(
+    agua.centerLeft.translate(t * 0.04, -t * 0.03),
+    agua.center.translate(0, -t * 0.03),
+    Paint()
+      ..color = const Color(0xAAFFFFFF)
+      ..strokeWidth = max(1, t * 0.02),
+  );
+  canvas.drawRRect(RRect.fromRectAndRadius(tanque, Radius.circular(t * 0.06)), _contorno);
+  // Caixa d'água alta.
+  final perna = Paint()
+    ..color = const Color(0xFF7B8794)
+    ..strokeWidth = max(1.2, t * 0.03);
+  final caixa = Rect.fromCenter(
+    center: Offset(area.right - t * 0.26, area.top + t * 0.12),
+    width: t * 0.4,
+    height: t * 0.3,
+  );
+  for (final dx in [-0.14, 0.14]) {
+    canvas.drawLine(
+      Offset(caixa.center.dx + dx * t, caixa.bottom),
+      Offset(caixa.center.dx + dx * t * 1.2, area.bottom - t * 0.08),
+      perna,
+    );
+  }
+  canvas.drawRRect(RRect.fromRectAndRadius(caixa, Radius.circular(t * 0.12)), Paint()..color = dono.cor);
+  canvas.drawRRect(RRect.fromRectAndRadius(caixa, Radius.circular(t * 0.12)), _contorno);
+  // Gota branca na caixa.
+  final g = caixa.center.translate(0, t * 0.02);
+  final gota = Path()
+    ..moveTo(g.dx, g.dy - t * 0.1)
+    ..quadraticBezierTo(g.dx + t * 0.08, g.dy, g.dx, g.dy + t * 0.06)
+    ..quadraticBezierTo(g.dx - t * 0.08, g.dy, g.dx, g.dy - t * 0.1)
+    ..close();
+  canvas.drawPath(gota, Paint()..color = Colors.white);
+}
+
+/// Usina solar (2x2): quatro painéis azuis inclinados e um poste com a bandeira do reino.
+void _usinaSolar(Canvas canvas, Rect area, Lado dono) {
+  final t = area.width;
+  _contorno.strokeWidth = max(1, t * 0.02);
+  final painel = Paint()..color = const Color(0xFF2559B8);
+  final grade = Paint()
+    ..color = const Color(0x88BFD8FF)
+    ..strokeWidth = max(1, t * 0.008);
+  for (var i = 0; i < 4; i++) {
+    final x = area.left + t * (0.08 + (i % 2) * 0.44);
+    final y = area.top + t * (0.22 + (i ~/ 2) * 0.36);
+    final p = Path()
+      ..moveTo(x, y + t * 0.24)
+      ..lineTo(x + t * 0.06, y)
+      ..lineTo(x + t * 0.4, y)
+      ..lineTo(x + t * 0.36, y + t * 0.24)
+      ..close();
+    canvas.drawPath(p, painel);
+    for (final f in [0.33, 0.66]) {
+      canvas.drawLine(
+        Offset(x + t * (0.03 + 0.06 * (1 - f)), y + t * 0.24 * f),
+        Offset(x + t * 0.38, y + t * 0.24 * f),
+        grade,
+      );
+      canvas.drawLine(Offset(x + t * (0.06 + 0.34 * f), y), Offset(x + t * 0.36 * f, y + t * 0.24), grade);
+    }
+    canvas.drawPath(p, _contorno);
+  }
+  // Sol pequeno brilhando no canto.
+  final sol = Offset(area.right - t * 0.1, area.top + t * 0.08);
+  canvas.drawCircle(sol, t * 0.07, Paint()..color = const Color(0xFFFFC93C));
+  canvas.drawRect(
+    Rect.fromLTWH(area.left + t * 0.44, area.top + t * 0.04, t * 0.1, t * 0.06),
     Paint()..color = dono.cor,
   );
 }

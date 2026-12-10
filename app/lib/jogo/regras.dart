@@ -64,6 +64,10 @@ enum TipoUnidade {
 
   /// Navio de guerra: anda só na água e atira de longe (feito no porto).
   navio,
+
+  /// Tanque (Era Moderna): canhão forte contra soldados e prédios; precisa de energia na vila para ser feito.
+  /// A balista e a catapulta são as armas antitanque.
+  tanque,
 }
 
 /// Comida que cada bicho caçado dá.
@@ -126,7 +130,29 @@ enum TipoPredio {
 
   /// Porto (2x2): encostado na água; faz barcos.
   porto,
+
+  // ---- Era Moderna (valores novos sempre no fim: o salvo guarda o índice) ----
+  /// Torre eólica: gera energia (+1). Energia acelera o treino e a pesquisa e libera o tanque.
+  eolica,
+
+  /// Estação de água (2x2): água potável. +10 de população (até 2 estações) e a cura na base fica 2 vezes mais forte.
+  estacaoAgua,
+
+  /// Usina solar (2x2): gera mais energia (+2).
+  usinaSolar,
 }
+
+/// Energia que cada prédio gera (pronto e de pé).
+const energiaDo = {TipoPredio.eolica: 1, TipoPredio.usinaSolar: 2};
+
+/// Energia que ainda conta (mais que isso não acelera mais nada).
+const energiaMaxima = 6;
+
+/// Cada ponto de energia deixa o treino e a pesquisa esta parte mais rápidos (6 de energia = 60% mais rápido).
+const bonusPorEnergia = 0.1;
+
+/// Água potável: população a mais por estação, quantas estações contam e quanto a cura na base aumenta.
+const populacaoDaAgua = 10, estacoesQueContam = 2, curaComAgua = 2.0;
 
 /// Armadilhas: ficam no chão sem bloquear a passagem e o inimigo não as vê para atacar.
 const armadilhas = {TipoPredio.armadilha, TipoPredio.buraco, TipoPredio.fogo, TipoPredio.areia};
@@ -284,7 +310,7 @@ const Map<TipoUnidade, DadosUnidade> dadosDaUnidade = {
     custo: Custo(madeira: 120, ouro: 80),
     tempo: 12,
     contraPredio: 4,
-    contra: {TipoUnidade.barco: 2, TipoUnidade.navio: 2},
+    contra: {TipoUnidade.barco: 2, TipoUnidade.navio: 2, TipoUnidade.tanque: 2},
   ),
   TipoUnidade.lobo: DadosUnidade(
     vida: 55,
@@ -324,6 +350,18 @@ const Map<TipoUnidade, DadosUnidade> dadosDaUnidade = {
     tempo: 16,
     contraPredio: 2,
     contra: {TipoUnidade.barco: 2, TipoUnidade.navio: 1.5, TipoUnidade.catapulta: 2, TipoUnidade.arqueiro: 1.5},
+  ),
+  // Tanque: muita vida e canhão de alcance curto; forte contra soldados a pé e prédios, lento.
+  TipoUnidade.tanque: DadosUnidade(
+    vida: 360,
+    ataque: 15,
+    alcance: 3.5,
+    recarga: 2.6,
+    velocidade: 1.6,
+    custo: Custo(madeira: 120, ouro: 200),
+    tempo: 20,
+    contraPredio: 2.5,
+    contra: {TipoUnidade.guerreiro: 1.5, TipoUnidade.arqueiro: 1.5, TipoUnidade.cavaleiro: 1.2},
   ),
 };
 
@@ -391,11 +429,26 @@ const Map<TipoPredio, DadosPredio> dadosDoPredio = {
     ataque: 12,
     alcance: 7,
     recarga: 2.2,
-    contra: {TipoUnidade.catapulta: 3.5, TipoUnidade.cavaleiro: 1.5, TipoUnidade.barco: 2.5, TipoUnidade.navio: 2.5},
+    contra: {
+      TipoUnidade.catapulta: 3.5,
+      TipoUnidade.cavaleiro: 1.5,
+      TipoUnidade.barco: 2.5,
+      TipoUnidade.navio: 2.5,
+      TipoUnidade.tanque: 3,
+    },
   ),
   TipoPredio.poco: DadosPredio(tamanho: 1, vida: 150, custo: Custo(madeira: 30, ouro: 15), tempo: 6),
   TipoPredio.quartelGeneral: DadosPredio(tamanho: 2, vida: 900, custo: Custo(madeira: 160, ouro: 80), tempo: 22),
   TipoPredio.porto: DadosPredio(tamanho: 2, vida: 500, custo: Custo(madeira: 150), tempo: 18),
+  TipoPredio.eolica: DadosPredio(tamanho: 1, vida: 200, custo: Custo(madeira: 90, ouro: 60), tempo: 14),
+  TipoPredio.estacaoAgua: DadosPredio(
+    tamanho: 2,
+    vida: 380,
+    custo: Custo(madeira: 140, ouro: 80),
+    tempo: 20,
+    populacao: populacaoDaAgua,
+  ),
+  TipoPredio.usinaSolar: DadosPredio(tamanho: 2, vida: 260, custo: Custo(madeira: 100, ouro: 160), tempo: 22),
 };
 
 // ---- Fogo ----
@@ -457,7 +510,13 @@ const bonusPorNivel = 0.15;
 const Map<TipoPredio, List<TipoUnidade>> treinaEm = {
   TipoPredio.centro: [TipoUnidade.aldeao],
   TipoPredio.porto: [TipoUnidade.barco, TipoUnidade.navio],
-  TipoPredio.quartel: [TipoUnidade.guerreiro, TipoUnidade.arqueiro, TipoUnidade.cavaleiro, TipoUnidade.catapulta],
+  TipoPredio.quartel: [
+    TipoUnidade.guerreiro,
+    TipoUnidade.arqueiro,
+    TipoUnidade.cavaleiro,
+    TipoUnidade.catapulta,
+    TipoUnidade.tanque,
+  ],
 };
 
 /// Coleta por segundo de um aldeão.

@@ -3,8 +3,11 @@ import 'dart:math';
 import 'comandante.dart';
 import 'mundo.dart';
 
-/// As quatro eras da campanha (10 fases cada).
-enum Era { pedra, bronze, medieval, imperial, ouro, lendaria }
+/// As eras da campanha (10 fases cada). A Moderna traz energia, água potável e o tanque.
+enum Era { pedra, bronze, medieval, imperial, ouro, lendaria, moderna }
+
+/// Primeira fase da Era Moderna e as que liberam cada coisa nova dela.
+const faseDaEnergia = 61, faseDaAgua = 62, faseDoTanque = 63, faseDoSolar = 66;
 
 /// A partir desta fase dá para pôr fogo e apagar (e construir o poço).
 const faseDoFogo = 14;
@@ -37,6 +40,10 @@ enum Novidade {
   balista,
   estrategias,
   fogo,
+  energia,
+  agua,
+  tanque,
+  solar,
 }
 
 /// Partida pronta para jogar: o mundo e os cérebros dos inimigos.
@@ -200,7 +207,7 @@ class Fase {
   final Set<TipoUnidade> unidades;
   final Set<TipoPredio> predios;
 
-  /// Rio no meio do mapa, com pontes (eras do Ouro e Lendária).
+  /// Rio no meio do mapa, com pontes (eras do Ouro, Lendária e Moderna).
   final bool rio;
 
   /// Tamanho do mapa em casas. Com 2 ou 3 reinos o mapa é grande e se anda nele arrastando o dedo.
@@ -394,6 +401,17 @@ const metaSimulada = <int>[
   370,
   470,
   370,
+  // Era Moderna (61–70).
+  270,
+  260,
+  520,
+  320,
+  250,
+  350,
+  570,
+  320,
+  490,
+  390,
 ];
 
 /// Objetivo de cada fase dentro da era.
@@ -420,6 +438,7 @@ Fase _fase(int n) {
   if (n >= 6) unidades.add(TipoUnidade.arqueiro);
   if (n >= 11) unidades.add(TipoUnidade.cavaleiro);
   if (n >= 21) unidades.add(TipoUnidade.catapulta);
+  if (n >= faseDoTanque) unidades.add(TipoUnidade.tanque);
   final predios = {TipoPredio.centro, TipoPredio.casa, TipoPredio.quartel};
   if (n >= 2) predios.add(TipoPredio.fazenda);
   if (n >= 3) predios.add(TipoPredio.torre);
@@ -435,6 +454,9 @@ Fase _fase(int n) {
   if (n >= 19) predios.add(TipoPredio.areia);
   if (n >= 22) predios.add(TipoPredio.balista);
   if (n >= faseDoFogo) predios.add(TipoPredio.poco);
+  if (n >= faseDaEnergia) predios.add(TipoPredio.eolica);
+  if (n >= faseDaAgua) predios.add(TipoPredio.estacaoAgua);
+  if (n >= faseDoSolar) predios.add(TipoPredio.usinaSolar);
 
   final novidades = <Novidade>{
     if (n == 1) Novidade.tutorial,
@@ -460,6 +482,10 @@ Fase _fase(int n) {
     if (n == 36) Novidade.imperador,
     if (n == 41) Novidade.rio,
     if (n == 48) Novidade.tresInimigos,
+    if (n == faseDaEnergia) Novidade.energia,
+    if (n == faseDaAgua) Novidade.agua,
+    if (n == faseDoTanque) Novidade.tanque,
+    if (n == faseDoSolar) Novidade.solar,
   };
 
   final nivel = switch (era) {
@@ -469,18 +495,22 @@ Fase _fase(int n) {
     Era.imperial => k < 5 ? 2 : 3,
     Era.ouro => k < 3 ? 2 : 3,
     Era.lendaria => 3,
+    // Começo da Era Moderna mais leve (o jogador aprende energia e água); depois, imperador.
+    Era.moderna => k < 2 ? 2 : 3,
   };
   final inimigos = switch (era) {
     Era.medieval => k >= 5 ? 2 : 1,
     Era.imperial => k >= 3 && k != 9 ? 2 : 1,
     Era.ouro => k == 7 ? 3 : (k >= 3 && k != 9 ? 2 : 1),
     Era.lendaria => k >= 5 ? 3 : (k >= 2 ? 2 : 1),
+    // Moderna: começa com um reino (para aprender energia, água e tanque) e termina com três.
+    Era.moderna => k >= 7 ? 3 : (k >= 3 ? 2 : 1),
     _ => 1,
   };
-  // Rio: na Era do Ouro em fases alternadas (e no chefe); na Lendária em todas menos as de juntar.
+  // Rio: na Era do Ouro em fases alternadas (e no chefe); na Lendária e na Moderna em todas menos as de juntar.
   final rio = switch (era) {
     Era.ouro => (k.isEven && k != 6) || k == 9,
-    Era.lendaria => objetivo != Objetivo.juntar,
+    Era.lendaria || Era.moderna => objetivo != Objetivo.juntar,
     _ => false,
   };
 
@@ -491,12 +521,15 @@ Fase _fase(int n) {
     final eForca = e <= 3 ? e : 4;
     for (var i = 0; i < quantas; i++) {
       final forca = 1 + i + eForca + k ~/ 5;
+      // Era Moderna: a última onda traz um tanque no lugar de um cavaleiro.
+      final tanque = n >= faseDoTanque && i == quantas - 1 ? 1 : 0;
       ondas.add(
         Onda(150.0 + i * (60 - min(e, 3) * 3), {
           TipoUnidade.guerreiro: (forca * (n >= 6 ? 0.6 : 1)).ceil(),
           if (n >= 6) TipoUnidade.arqueiro: forca ~/ 3,
-          if (n >= 11 && i >= 1) TipoUnidade.cavaleiro: (forca ~/ 3),
+          if (n >= 11 && i >= 1) TipoUnidade.cavaleiro: (forca ~/ 3) - tanque,
           if (n >= 21 && i >= 2) TipoUnidade.catapulta: 1,
+          if (tanque > 0) TipoUnidade.tanque: tanque,
         }),
       );
     }
@@ -541,6 +574,8 @@ Comandante _comandante(Fase f, Lado lado, int indice) {
     if (f.unidades.contains(TipoUnidade.arqueiro)) TipoUnidade.arqueiro,
     if (f.unidades.contains(TipoUnidade.cavaleiro) && nivel >= 2) TipoUnidade.cavaleiro,
     if (f.unidades.contains(TipoUnidade.catapulta) && nivel >= 2 && f.chefe) TipoUnidade.catapulta,
+    // Era Moderna: os reinos fazem tanques nas batalhas maiores (e precisam de energia: o Comandante faz a eólica).
+    if (f.unidades.contains(TipoUnidade.tanque) && (f.chefe || f.inimigos >= 2)) TipoUnidade.tanque,
   ];
   // Fase de juntar: o inimigo só incomoda um pouco.
   final juntar = f.objetivo == Objetivo.juntar;
@@ -619,7 +654,9 @@ Comandante comandanteDoLivre(
   final nivel = min(3, 1 + e ~/ 2 + (g >= 4 ? 1 : 0));
   final guerra = livre.guerra;
   double? ataque(double depois) => guerra ? agora + depois : null;
-  final catapulta = e >= 3 ? TipoUnidade.catapulta : TipoUnidade.guerreiro;
+  final catapulta = e >= Era.moderna.index
+      ? TipoUnidade.tanque
+      : (e >= 3 ? TipoUnidade.catapulta : TipoUnidade.guerreiro);
   return switch (jeito) {
     null => Comandante(
       lado,
@@ -634,6 +671,7 @@ Comandante comandanteDoLivre(
         TipoUnidade.arqueiro,
         if (e >= 1) TipoUnidade.cavaleiro,
         if (e >= 3) TipoUnidade.catapulta,
+        if (e >= Era.moderna.index) TipoUnidade.tanque,
       ],
       torres: nivel >= 2 ? 1 : 0,
       economiaCompleta: true,

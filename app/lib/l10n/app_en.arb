@@ -285,7 +285,7 @@
   "livreGuerraTexto": "They attack every so often. Defend yourself!",
   "livreEra": "Age",
   "lobo": "Wolf",
-  "descLobo": "Runs in packs and attacks anyone nearby. Hunt it for food.",
+  "descLobo": "Runs in packs and attacks anyone nearby. Hunt it for food. Tap it with a villager to tame it.",
   "urso": "Bear",
   "descUrso": "Strong and fierce. Hunt it for lots of food.",
   "reinoNovo": "A new kingdom has arrived! Look for it on the minimap.",
@@ -359,5 +359,8 @@
   "formacaoLinha": "Line",
   "formacaoBloco": "Block",
   "formacaoCunha": "Wedge",
-  "formacaoEspalhada": "Spread"
+  "formacaoEspalhada": "Spread",
+  "loboDomesticado": "Wolf tamed! It is now your guard dog.",
+  "semComidaParaDomar": "Not enough food: taming costs {n}.",
+  "caesDemais": "You already have {n} dogs."
 }

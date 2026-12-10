@@ -1806,7 +1806,7 @@ abstract class Textos {
   /// No description provided for @descLobo.
   ///
   /// In pt, this message translates to:
-  /// **'Anda em bando e ataca quem chega perto. Caçado, dá comida.'**
+  /// **'Anda em bando e ataca quem chega perto. Caçado, dá comida. Toque nele com um aldeão para domesticar.'**
   String get descLobo;
 
   /// No description provided for @urso.
@@ -2252,6 +2252,24 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'Espalhada'**
   String get formacaoEspalhada;
+
+  /// No description provided for @loboDomesticado.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lobo domesticado! Agora é o seu cão de guarda.'**
+  String get loboDomesticado;
+
+  /// No description provided for @semComidaParaDomar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falta comida: domesticar custa {n}.'**
+  String semComidaParaDomar(int n);
+
+  /// No description provided for @caesDemais.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você já tem {n} cães.'**
+  String caesDemais(int n);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

@@ -919,7 +919,8 @@ class TextosEs extends Textos {
   String get lobo => 'Lobo';
 
   @override
-  String get descLobo => 'Anda en manada y ataca a quien se acerca. Cazado, da comida.';
+  String get descLobo =>
+      'Anda en manada y ataca a quien se acerca. Cazado, da comida. Tócalo con un aldeano para domesticarlo.';
 
   @override
   String get urso => 'Oso';
@@ -1166,4 +1167,17 @@ class TextosEs extends Textos {
 
   @override
   String get formacaoEspalhada => 'Dispersa';
+
+  @override
+  String get loboDomesticado => '¡Lobo domesticado! Ahora es tu perro guardián.';
+
+  @override
+  String semComidaParaDomar(int n) {
+    return 'Falta comida: domesticar cuesta $n.';
+  }
+
+  @override
+  String caesDemais(int n) {
+    return 'Ya tienes $n perros.';
+  }
 }

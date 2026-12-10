@@ -1160,6 +1160,50 @@ void main() {
       expect(m.unidadesDe(Lado.natureza), isNotEmpty);
     });
 
+    test('lobo: aldeão com 30 de comida domestica, vira cão do reino; no máximo 5', () {
+      const modo = ModoLivre(vizinhos: 0, semente: 31, tamanho: 1, cenario: Cenario.gelo);
+      final j = modo.fase.nova();
+      final m = j.mundo;
+      for (final u in m.unidadesDe(Lado.natureza).toList()) {
+        m.unidades.remove(u.id);
+      }
+      final casa = m.centroDe(Lado.jogador)!;
+      final lobo = m.porUnidade(Lado.natureza, TipoUnidade.lobo, casa.cx + 4, casa.cy - 4);
+      final aldeao = m.porUnidade(Lado.jogador, TipoUnidade.aldeao, casa.cx + 1, casa.cy - 4);
+      final pop = m.populacao(Lado.jogador);
+      final comida = m.recurso(Lado.jogador, Recurso.comida);
+      final vida = aldeao.vida;
+      m.mandar([aldeao.id], lobo.id);
+      expect(aldeao.tarefa, Tarefa.domesticar);
+      for (var t = 0.0; t < 15 && lobo.bicho; t += 0.1) {
+        j.passo(0.1);
+      }
+      expect(lobo.lado, Lado.jogador, reason: 'virou cão');
+      expect(lobo.soldado, isTrue);
+      expect(aldeao.vida, vida, reason: 'o lobo sendo domesticado não morde');
+      expect(m.recurso(Lado.jogador, Recurso.comida), lessThan(comida - Mundo.comidaParaDomar + 15));
+      expect(m.populacao(Lado.jogador), pop, reason: 'cão não ocupa vaga');
+      expect(m.domouEm, isNotNull);
+      // O cão briga do lado do reino: um lobo selvagem que chega é atacado.
+      final outro = m.porUnidade(Lado.natureza, TipoUnidade.lobo, lobo.x + 2, lobo.y);
+      for (var t = 0.0; t < 20 && m.unidades.containsKey(outro.id); t += 0.1) {
+        j.passo(0.1);
+      }
+      expect(m.unidades.containsKey(outro.id), isFalse);
+      // Salva e volta como cão.
+      final volta = modo.fase.nova().mundo..restaurar(jsonDecode(jsonEncode(m.salvar())) as Map<String, Object?>);
+      expect(volta.unidades[lobo.id]?.lado, Lado.jogador);
+      // Limite de cães.
+      for (var i = 0; i < Mundo.maximoDeCaes - 1; i++) {
+        m.porUnidade(Lado.jogador, TipoUnidade.lobo, casa.cx - 3, casa.cy - 3 - i * 0.5);
+      }
+      final mais = m.porUnidade(Lado.natureza, TipoUnidade.lobo, aldeao.x + 0.5, aldeao.y);
+      m.mandar([aldeao.id], mais.id);
+      expect(aldeao.tarefa, isNot(Tarefa.domesticar));
+      expect(m.caesDemais, isNotNull);
+      expect(mais.bicho, isTrue);
+    });
+
     test('salva e continua com o mesmo mapa', () {
       const modo = ModoLivre(vizinhos: 2, guerra: true, era: Era.ouro, semente: 99);
       final j = modo.fase.nova();

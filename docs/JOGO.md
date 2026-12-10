@@ -193,6 +193,11 @@ valem. Partida salva à parte (`Progresso.partidaLivre`); "Novo reino" sorteia o
   rápidos) e **ursos** (170 de vida, ataque 13; mais no gelo, nenhum no deserto) vivem longe das vilas, passeiam e
   atacam quem chega perto (de qualquer reino). Caçados dão comida: lobo 40, urso 110 (`carneDo`). A cada 150 s
   (`Jogo.voltaDosBichos`), se sobrou pouco bicho, chega um bando novo (`Mundo.soltarBando`).
+- **Domesticar lobo:** com aldeão escolhido, toque num lobo selvagem: o aldeão mais perto leva 30 de comida
+  (`Mundo.comidaParaDomar`), chega perto e, depois de 4 s ao lado dele (`tempoParaDomar`), o lobo vira **cão** do
+  reino (lenço na cor do dono). Desde que o aldeão sai para domesticar, o lobo fica quieto (o resto do bando ainda morde), e os seus soldados não o atacam. O cão briga
+  como soldado, não ocupa vaga na população e o máximo é 5 (`maximoDeCaes`). Urso não se domestica. Só o jogador
+  domestica (`Tarefa.domesticar`).
 - **Florestas cheias:** bosques grandes (26–39 árvores) e pequenos pelo mapa todo (metade no deserto).
 - **O mapa não fica vazio:** sem nenhum Centro inimigo, 90 s depois (`Jogo.esperaPorReinoNovo`) cada vizinho volta
   como **reino novo** no lugar livre mais longe do jogador (`Mundo.novoReino`: Centro, aldeões, guardas e recursos

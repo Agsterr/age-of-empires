@@ -69,7 +69,7 @@ class Predio {
 }
 
 /// [embarcar]: indo até o barco para atravessar o mar; [buscar]/[levar]: o barco indo pegar gente / levando.
-enum Tarefa { parado, mover, atacarMovendo, atacar, coletar, construir, apagar, embarcar, buscar, levar }
+enum Tarefa { parado, mover, atacarMovendo, atacar, coletar, construir, apagar, embarcar, buscar, levar, domesticar }
 
 /// Como o exército ataca: [frente] briga com o que tiver no caminho até o Centro; [aldeoes] caça os trabalhadores;
 /// [predios] derruba a vila (casas primeiro); [centro] vai direto no Centro da Vila; [incendiar] põe fogo nos prédios.
@@ -1007,8 +1007,9 @@ class Mundo {
 
   double recurso(Lado l, Recurso r) => estoque[l]![r]!;
 
+  /// Cães (lobos domesticados) não ocupam vaga na população.
   int populacao(Lado l) =>
-      unidadesDe(l).length +
+      unidadesDe(l).where((u) => u.tipo != TipoUnidade.lobo).length +
       guarnicao.values.where((u) => u.lado == l).length +
       abordo.values.where((u) => u.lado == l).length +
       prediosDe(l).fold(0, (n, p) => n + p.fila.length);
@@ -1254,6 +1255,8 @@ class Mundo {
           _coletar(u, p.id, producaoDoPredio[p.tipo]!);
         case Predio p when p.lado != u.lado:
           _atacar(u, p.id);
+        case Unidade a when a.bicho && a.tipo == TipoUnidade.lobo && u.aldeao && u.lado == Lado.jogador:
+          _domesticar(u, a);
         case Unidade a when a.lado != u.lado:
           _atacar(u, a.id);
         case Predio p:
@@ -1873,6 +1876,15 @@ class Mundo {
     }
     // Herói se cura devagar.
     if (u.nivel >= 3 && u.vida < u.vidaMaxima) u.vida = min(u.vidaMaxima, u.vida + dt);
+    // Lobo que um aldeão vem domesticar fica quieto esperando (os outros do bando ainda mordem).
+    if (u.bicho && _sendoDomado(u.id)) {
+      u
+        ..tarefa = Tarefa.parado
+        ..alvo = null
+        ..caminho = []
+        ..trabalhando = false;
+      return;
+    }
     switch (u.tarefa) {
       case Tarefa.parado:
         u.trabalhando = false;
@@ -1910,7 +1922,111 @@ class Mundo {
         _passoEmbarque(u, dt);
       case Tarefa.buscar || Tarefa.levar:
         _passoBarco(u, dt);
+      case Tarefa.domesticar:
+        _passoDomar(u, dt);
     }
+  }
+
+  // ---------- domesticar lobos ----------
+
+  /// Comida que o aldeão leva para domesticar um lobo.
+  static const comidaParaDomar = 30.0;
+
+  /// Segundos perto do lobo, sem apanhar, até ele virar cão.
+  static const tempoParaDomar = 4.0;
+
+  /// Cães (lobos domesticados) que um reino pode ter.
+  static const maximoDeCaes = 5;
+
+  /// Quando o último lobo foi domesticado e quando faltou comida ou havia cães demais (para os avisos).
+  double? domouEm, semComidaParaDomar, caesDemais;
+
+  int caesDe(Lado l) =>
+      unidadesDe(l).where((u) => u.tipo == TipoUnidade.lobo).length +
+      guarnicao.values.where((u) => u.lado == l && u.tipo == TipoUnidade.lobo).length +
+      abordo.values.where((u) => u.lado == l && u.tipo == TipoUnidade.lobo).length;
+
+  bool _sendoDomado(int id) => unidades.values.any((v) => v.tarefa == Tarefa.domesticar && v.alvo == id);
+
+  void _domesticar(Unidade u, Unidade lobo) {
+    if (caesDe(u.lado) >= maximoDeCaes) {
+      caesDemais = tempo;
+      return;
+    }
+    u
+      ..tarefa = Tarefa.domesticar
+      ..alvo = lobo.id
+      ..esperou = 0
+      ..trabalhando = false
+      ..caminho = [];
+  }
+
+  void _passoDomar(Unidade u, double dt) {
+    final lobo = unidades[u.alvo];
+    if (lobo == null || !lobo.bicho) {
+      u
+        ..tarefa = Tarefa.parado
+        ..alvo = null
+        ..trabalhando = false;
+      return;
+    }
+    final d = _dist(u.x, u.y, lobo.x, lobo.y);
+    if (d > 1.3) {
+      // Apanhou ou o lobo fugiu: recomeça quando chegar perto de novo.
+      if (u.trabalhando) {
+        u
+          ..trabalhando = false
+          ..esperou = 0;
+      }
+      u._refazerCaminho -= dt;
+      if (u._refazerCaminho <= 0 || u.caminho.isEmpty) {
+        u._refazerCaminho = 0.8;
+        _rota(u, lobo.x, lobo.y);
+      }
+      _seguir(u, dt);
+      return;
+    }
+    u.caminho = [];
+    if (lobo.x != u.x) u.direcao = lobo.x > u.x ? 1 : -1;
+    if (!u.trabalhando) {
+      // Chegou: oferece a comida (paga uma vez).
+      if (caesDe(u.lado) >= maximoDeCaes) {
+        caesDemais = tempo;
+        u
+          ..tarefa = Tarefa.parado
+          ..alvo = null;
+        return;
+      }
+      if (recurso(u.lado, Recurso.comida) < comidaParaDomar) {
+        semComidaParaDomar = tempo;
+        u
+          ..tarefa = Tarefa.parado
+          ..alvo = null;
+        return;
+      }
+      estoque[u.lado]![Recurso.comida] = recurso(u.lado, Recurso.comida) - comidaParaDomar;
+      u
+        ..trabalhando = true
+        ..esperou = 0;
+    }
+    u.esperou += dt;
+    if (u.esperou < tempoParaDomar) return;
+    // Virou cão do reino.
+    lobo
+      ..lado = u.lado
+      ..vida = lobo.vidaMaxima
+      ..tarefa = Tarefa.parado
+      ..alvo = null
+      ..caminho = []
+      ..guardaX = u.x + 0.6
+      ..guardaY = u.y;
+    u
+      ..tarefa = Tarefa.parado
+      ..alvo = null
+      ..trabalhando = false
+      ..esperou = 0;
+    if (u.lado == Lado.jogador) domouEm = tempo;
+    _depoisDaBriga(u);
   }
 
   // ---------- bichos ----------
@@ -2543,7 +2659,7 @@ class Mundo {
       unidades.remove(alvo.id);
       // Bicho caçado vira comida para quem o derrubou.
       final carne = carneDo[alvo.tipo];
-      if (carne != null && de != Lado.natureza) {
+      if (carne != null && alvo.bicho && de != Lado.natureza) {
         if (de == Lado.jogador) {
           _saquear(alvo.x, alvo.y, {Recurso.comida: carne});
         } else {
@@ -2778,6 +2894,10 @@ class Mundo {
       if (soSoldados && u.aldeao) continue;
       final d = _dist(x, y, u.x, u.y);
       if (d > raio) continue;
+      // Lobo que um aldeão do reino está domesticando: os soldados deixam em paz.
+      if (u.bicho && unidades.values.any((v) => v.lado == l && v.tarefa == Tarefa.domesticar && v.alvo == u.id)) {
+        continue;
+      }
       final n = d + (u.aldeao ? 2.5 : 0) - (prefere.contains(u.tipo) ? 2.5 : 0);
       if (n < nota) {
         nota = n;

@@ -685,7 +685,9 @@ void pintarArvore(Canvas canvas, Offset base, double t, Era era, int semente, {C
 
 /// Aldeão ou soldado em [p] (pés), com [t] = tamanho de uma casa.
 void pintarUnidade(Canvas canvas, Offset p, double t, Unidade u, double agora, {Cenario cenario = Cenario.campo}) {
-  if (u.bicho) return _pintarBicho(canvas, p, t, u, agora, cenario);
+  if (u.bicho || u.tipo == TipoUnidade.lobo || u.tipo == TipoUnidade.urso) {
+    return _pintarBicho(canvas, p, t, u, agora, cenario);
+  }
   final cor = u.lado.cor;
   final andando = !u.trabalhando && u.tarefa != Tarefa.parado;
   final pulo = andando ? (sin(agora * 14 + u.id) * t * 0.05).abs() : 0.0;
@@ -907,6 +909,24 @@ void _pintarBicho(Canvas canvas, Offset p, double t, Unidade u, double agora, Ce
   );
   canvas.drawCircle(cabeca.translate(s * r * 1.3, r * 0.2), r * 0.18, Paint()..color = const Color(0xFF2A1A0A));
   canvas.drawCircle(cabeca.translate(s * r * 0.35, -r * 0.2), r * 0.15, Paint()..color = const Color(0xFF2A1A0A));
+  // Cão do reino: lenço grande na cor do dono, com contorno branco, no pescoço.
+  if (!u.bicho) {
+    final pescoco = p.translate(s * k * 0.22, -k * 0.34);
+    final lenco = Path()
+      ..moveTo(pescoco.dx - s * k * 0.1, pescoco.dy - k * 0.1)
+      ..lineTo(pescoco.dx + s * k * 0.12, pescoco.dy - k * 0.12)
+      ..lineTo(pescoco.dx + s * k * 0.02, pescoco.dy + k * 0.16)
+      ..close();
+    canvas.drawPath(
+      lenco,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = max(1.5, k * 0.05)
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.drawPath(lenco, Paint()..color = u.lado.cor);
+  }
 }
 
 /// Cabecinhas de quem vai no barco e quantos são.

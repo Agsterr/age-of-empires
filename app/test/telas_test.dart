@@ -429,6 +429,35 @@ void main() {
       await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 150), '73-gelo');
     });
 
+    testWidgets('domesticar lobo: aldeão chegando e cães do reino', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = const ModoLivre(vizinhos: 1, era: Era.medieval, semente: 31, tamanho: 1, cenario: Cenario.campo).fase;
+      final j = jogoDeExemplo(f, segundos: 60);
+      final m = j.mundo;
+      final casa = m.centroDe(Lado.jogador)!;
+      for (final u in m.unidadesDe(Lado.natureza).toList()) {
+        m.unidades.remove(u.id);
+      }
+      final lobo = m.porUnidade(Lado.natureza, TipoUnidade.lobo, casa.cx + 3.5, casa.cy - 3);
+      final aldeao = m.porUnidade(Lado.jogador, TipoUnidade.aldeao, casa.cx + 1.2, casa.cy - 3);
+      for (var i = 0; i < 2; i++) {
+        m.porUnidade(Lado.jogador, TipoUnidade.lobo, casa.cx - 2.5 + i, casa.cy - 2.6);
+      }
+      final estado = await abrirPartida(tester, s, f, j, '', ms: 300);
+      estado.zoom = 1.8;
+      estado.olharPara(casa.cx, casa.cy - 2);
+      estado.selecionadas.add(aldeao.id);
+      estado.tocarEm(lobo.x, lobo.y - 0.3);
+      expect(aldeao.tarefa, Tarefa.domesticar);
+      estado.avancar(1.5);
+      await esperar(tester, 300);
+      await capturar(tester, '78-domesticar-lobo');
+      estado.avancar(5);
+      await esperar(tester, 300);
+      expect(lobo.lado, Lado.jogador);
+    });
+
     testWidgets('canto do mapa: sai de baixo do mapinha, e o mapinha fecha', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);

@@ -285,7 +285,7 @@
   "livreGuerraTexto": "Atacan de vez en cuando. ¡Defiéndete!",
   "livreEra": "Era",
   "lobo": "Lobo",
-  "descLobo": "Anda en manada y ataca a quien se acerca. Cazado, da comida.",
+  "descLobo": "Anda en manada y ataca a quien se acerca. Cazado, da comida. Tócalo con un aldeano para domesticarlo.",
   "urso": "Oso",
   "descUrso": "Fuerte y bravo. Cazado, da mucha comida.",
   "reinoNovo": "¡Un reino nuevo llegó al mapa! Búscalo en el minimapa.",
@@ -359,5 +359,8 @@
   "formacaoLinha": "Línea",
   "formacaoBloco": "Bloque",
   "formacaoCunha": "Cuña",
-  "formacaoEspalhada": "Dispersa"
+  "formacaoEspalhada": "Dispersa",
+  "loboDomesticado": "¡Lobo domesticado! Ahora es tu perro guardián.",
+  "semComidaParaDomar": "Falta comida: domesticar cuesta {n}.",
+  "caesDemais": "Ya tienes {n} perros."
 }

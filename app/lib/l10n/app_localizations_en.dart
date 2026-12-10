@@ -918,7 +918,8 @@ class TextosEn extends Textos {
   String get lobo => 'Wolf';
 
   @override
-  String get descLobo => 'Runs in packs and attacks anyone nearby. Hunt it for food.';
+  String get descLobo =>
+      'Runs in packs and attacks anyone nearby. Hunt it for food. Tap it with a villager to tame it.';
 
   @override
   String get urso => 'Bear';
@@ -1171,4 +1172,17 @@ class TextosEn extends Textos {
 
   @override
   String get formacaoEspalhada => 'Spread';
+
+  @override
+  String get loboDomesticado => 'Wolf tamed! It is now your guard dog.';
+
+  @override
+  String semComidaParaDomar(int n) {
+    return 'Not enough food: taming costs $n.';
+  }
+
+  @override
+  String caesDemais(int n) {
+    return 'You already have $n dogs.';
+  }
 }

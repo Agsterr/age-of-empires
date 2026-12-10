@@ -211,6 +211,17 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
       _reinoVisto = chegou;
       if (mounted) _aviso(context.t.reinoNovo);
     }
+    for (final (quando, texto) in [
+      (m.domouEm, context.t.loboDomesticado),
+      (m.semComidaParaDomar, context.t.semComidaParaDomar(Mundo.comidaParaDomar.round())),
+      (m.caesDemais, context.t.caesDemais(Mundo.maximoDeCaes)),
+    ]) {
+      if (quando != null && quando > _domarVisto) {
+        _domarVisto = quando;
+        if (mounted) _aviso(texto);
+        if (quando == m.domouEm) _vibrar();
+      }
+    }
     final semBarco = m.faltouBarco;
     if (semBarco != null && semBarco > _semBarcoVisto) {
       _semBarcoVisto = semBarco;
@@ -457,6 +468,8 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   /// Mapinha do canto aberto (o jogador pode fechar para ver o canto do mapa).
   bool mapinhaAberto = true;
 
+  double _domarVisto = -1;
+
   /// Com o mapinha aberto, o mapa pode passar um pouco da borda para o canto sair de baixo dele.
   Size _folga(Size tela) => mapinhaAberto ? Disposicao.folgaDoMapinha(tela, m.largura, m.altura) : Size.zero;
 
@@ -521,6 +534,21 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
         }
         predioSelecionado = null;
         _menu = _Menu.reino;
+        _vibrar();
+        return;
+      }
+      // Aldeão escolhido e toque num lobo selvagem: o aldeão mais perto vai domesticar.
+      if (inimigo != null && inimigo.bicho && inimigo.tipo == TipoUnidade.lobo && aldeoesSel.isNotEmpty) {
+        aldeoesSel.sort(
+          (a, b) => Mundo.distancia(
+            m.unidades[a]!.x,
+            m.unidades[a]!.y,
+            inimigo.x,
+            inimigo.y,
+          ).compareTo(Mundo.distancia(m.unidades[b]!.x, m.unidades[b]!.y, inimigo.x, inimigo.y)),
+        );
+        m.mandar([aldeoesSel.first], inimigo.id);
+        _marca(x, y, Cores.menta);
         _vibrar();
         return;
       }

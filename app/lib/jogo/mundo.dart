@@ -1014,8 +1014,15 @@ class Mundo {
       abordo.values.where((u) => u.lado == l).length +
       prediosDe(l).fold(0, (n, p) => n + p.fila.length);
 
-  int limitePopulacao(Lado l) =>
-      min(populacaoMaxima, prediosDe(l).where((p) => p.pronto).fold(0, (n, p) => n + p.dados.populacao));
+  /// Modo livre: o jogador não tem limite de população (casas viram só enfeite e abrigo).
+  bool populacaoLivre = false;
+
+  /// Limite "sem limite" (grande o bastante para nunca chegar).
+  static const semLimite = 1 << 30;
+
+  int limitePopulacao(Lado l) => populacaoLivre && l == Lado.jogador
+      ? semLimite
+      : min(populacaoMaxima, prediosDe(l).where((p) => p.pronto).fold(0, (n, p) => n + p.dados.populacao));
 
   bool podePagar(Lado l, Custo c) => Recurso.values.every((r) => recurso(l, r) >= c.de(r));
 

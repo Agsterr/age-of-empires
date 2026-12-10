@@ -1055,6 +1055,18 @@ void main() {
       expect(j.mundo.fim, Fim.emAndamento);
     });
 
+    test('sem limite de população para o jogador (os vizinhos ainda precisam de casas)', () {
+      final j = const ModoLivre(vizinhos: 1, semente: 7).fase.nova();
+      final m = j.mundo;
+      final casa = m.centroDe(Lado.jogador)!;
+      for (var i = 0; i < populacaoMaxima + 10; i++) {
+        m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, casa.cx + i % 10 * 0.5, casa.cy + 4 + i ~/ 10 * 0.5);
+      }
+      m.estoque[Lado.jogador]![Recurso.comida] = 1000;
+      expect(m.treinar(casa.id, TipoUnidade.aldeao), isTrue);
+      expect(m.limitePopulacao(Lado.vermelho), lessThanOrEqualTo(populacaoMaxima));
+    });
+
     test('sozinho: só o reino do jogador', () {
       final j = const ModoLivre(vizinhos: 0, semente: 3).fase.nova();
       expect(j.inimigos, isEmpty);

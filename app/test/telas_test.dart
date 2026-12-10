@@ -444,6 +444,7 @@ void main() {
       for (var i = 0; i < 2; i++) {
         m.porUnidade(Lado.jogador, TipoUnidade.lobo, casa.cx - 2.5 + i, casa.cy - 2.6);
       }
+      m.estoque[Lado.jogador]![Recurso.comida] = 200;
       final estado = await abrirPartida(tester, s, f, j, '', ms: 300);
       estado.zoom = 1.8;
       estado.olharPara(casa.cx, casa.cy - 2);
@@ -453,7 +454,9 @@ void main() {
       estado.avancar(1.5);
       await esperar(tester, 300);
       await capturar(tester, '78-domesticar-lobo');
-      estado.avancar(5);
+      for (var i = 0; i < 10 && lobo.bicho; i++) {
+        estado.avancar(1);
+      }
       await esperar(tester, 300);
       expect(lobo.lado, Lado.jogador);
     });

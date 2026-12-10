@@ -1301,7 +1301,10 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
                       _Numero(
                         icone: Icons.groups_rounded,
                         cor: Colors.white,
-                        valor: '${m.populacao(Lado.jogador)}/${m.limitePopulacao(Lado.jogador)}',
+                        // Sem limite (modo livre): só quantos são.
+                        valor: m.populacaoLivre
+                            ? '${m.populacao(Lado.jogador)}'
+                            : '${m.populacao(Lado.jogador)}/${m.limitePopulacao(Lado.jogador)}',
                         legenda: t.populacao,
                         alerta: m.populacao(Lado.jogador) >= m.limitePopulacao(Lado.jogador),
                       ),

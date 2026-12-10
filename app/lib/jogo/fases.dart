@@ -771,6 +771,7 @@ Jogo _montar(Fase f, int ajuste) {
     ouro: (inicio.ouro * riqueza).round(),
   );
   m.obraLivre = f.modoLivre;
+  m.populacaoLivre = f.modoLivre;
   final centro = m.porPredio(Lado.jogador, TipoPredio.centro, bj.x, bj.y);
   m.pagar(Lado.jogador, inicio, sinal: 1);
   final aldeoes = f.numero == 1 ? 2 : 3 + f.era.index;

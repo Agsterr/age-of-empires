@@ -362,5 +362,6 @@
   "formacaoEspalhada": "Spread",
   "loboDomesticado": "Wolf tamed! It is now your guard dog.",
   "semComidaParaDomar": "Not enough food: taming costs {n}.",
-  "caesDemais": "You already have {n} dogs."
+  "caesDemais": "You already have {n} dogs.",
+  "cDomar": "Wolf near the village! Tap Do it to tame it (30 food)."
 }

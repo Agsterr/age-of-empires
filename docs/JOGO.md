@@ -79,6 +79,9 @@ aldeões, os moradores voltam (`moradoresDaConquista`); a cada 5 s ela treina so
 estoque) até ter 8 trabalhando (`aldeoesDaVila`, contados por `Unidade.vila`); e paga impostos o tempo todo
 (`impostos`: 0,4 de comida e madeira e 0,2 de ouro por segundo).
 
+Aldeões escolhidos + toque na **Mina** (ou na **Madeireira**): vão tirar ouro do veio (ou madeira da árvore) mais
+perto dela.
+
 Construir: **Construir → prédio → toque no mapa** (ou "Pôr no lugar que brilha"). Só perto do seu Centro (9 casas),
 nunca em cima de árvore, mina ou outro prédio. Os aldeões escolhidos (ou o mais perto) vão erguer o prédio.
 
@@ -204,6 +207,8 @@ valem. Partida salva à parte (`Progresso.partidaLivre`); "Novo reino" sorteia o
   reino (lenço na cor do dono). Desde que o aldeão sai para domesticar, o lobo fica quieto (o resto do bando ainda morde), e os seus soldados não o atacam. O cão briga
   como soldado, não ocupa vaga na população e o máximo é 5 (`maximoDeCaes`). Urso não se domestica. Só o jogador
   domestica (`Tarefa.domesticar`).
+  Quando um lobo chega a 14 casas da vila e dá para domesticar, o **Leo sugere** ("Lobo perto da vila!") e o botão
+  **Fazer** manda o aldeão mais perto (`Conselho.domar`). Com só lobos chegando, essa dica vem antes de "defender".
 - **Florestas cheias:** bosques grandes (26–39 árvores) e pequenos pelo mapa todo (metade no deserto).
 - **O mapa não fica vazio:** sem nenhum Centro inimigo, 90 s depois (`Jogo.esperaPorReinoNovo`) cada vizinho volta
   como **reino novo** no lugar livre mais longe do jogador (`Mundo.novoReino`: Centro, aldeões, guardas e recursos

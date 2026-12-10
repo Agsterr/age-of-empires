@@ -569,7 +569,8 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
         return;
       }
       if (predio != null) {
-        if (aldeoesSel.isNotEmpty && (!predio.pronto || predio.tipo == TipoPredio.fazenda)) {
+        if (aldeoesSel.isNotEmpty &&
+            (!predio.pronto || predio.tipo == TipoPredio.fazenda || depositoDe.containsKey(predio.tipo))) {
           m.mandar(aldeoesSel, predio.id);
           _marca(predio.cx, predio.cy, Cores.menta);
         } else {

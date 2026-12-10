@@ -1179,4 +1179,7 @@ class TextosPt extends Textos {
   String caesDemais(int n) {
     return 'Você já tem $n cães.';
   }
+
+  @override
+  String get cDomar => 'Lobo perto da vila! Toque em Fazer para domesticar (30 de comida).';
 }

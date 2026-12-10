@@ -22,6 +22,7 @@ enum Conselho {
   atacar,
   juntar,
   tudoCerto,
+  domar,
 }
 
 /// Cérebro de um lado. Os reinos inimigos usam a cada segundo; o jogador usa no botão Conselho
@@ -279,6 +280,15 @@ class Conselheiro {
 
   static const lado = Lado.jogador;
 
+  /// Lobo selvagem perto da vila que dá para domesticar agora (comida, vaga de cão e ninguém já indo).
+  Unidade? lobaPerto(Mundo m) {
+    if (m.caesDe(lado) >= Mundo.maximoDeCaes || m.recurso(lado, Recurso.comida) < Mundo.comidaParaDomar) return null;
+    if (m.aldeoesDe(lado).any((u) => u.tarefa == Tarefa.domesticar)) return null;
+    return m.unidades.values
+        .where((u) => u.bicho && u.tipo == TipoUnidade.lobo && m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 14))
+        .firstOrNull;
+  }
+
   /// O conselho mais importante agora.
   Conselho olhar(Mundo m) => todos(m).firstOrNull ?? Conselho.tudoCerto;
 
@@ -291,6 +301,9 @@ class Conselheiro {
       (u) => m.hostis(u.lado, lado) && m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 6),
     );
     final soldados = m.exercitoDe(lado).toList();
+    // Só lobos chegando: o Leo sugere domesticar antes de mandar matar.
+    final lobo = lobaPerto(m);
+    if (lobo != null && invasores.every((u) => u.bicho && u.tipo == TipoUnidade.lobo)) yield Conselho.domar;
     if (invasores.isNotEmpty && soldados.any((s) => s.tarefa == Tarefa.parado || s.tarefa == Tarefa.mover)) {
       yield Conselho.defender;
     }
@@ -308,6 +321,7 @@ class Conselheiro {
     if (m.aldeoesDe(lado).any(m.ocioso) && Recurso.values.any((r) => m.fonteMaisPerto(lado, r) != null)) {
       yield Conselho.aldeoesParados;
     }
+    if (lobo != null) yield Conselho.domar;
     final pop = m.populacao(lado), limite = m.limitePopulacao(lado);
     final casaEmObra = obras.any((p) => p.tipo == TipoPredio.casa);
     if (pop >= limite - 1 && limite < populacaoMaxima && !casaEmObra && paga(TipoPredio.casa)) {
@@ -496,6 +510,12 @@ class Conselheiro {
       case Conselho.ouro:
         m.aldeaoPara(lado, Recurso.ouro);
         return null;
+      case Conselho.domar:
+        final lobo = lobaPerto(m);
+        if (lobo == null) return null;
+        final quem = m.aldeaoMaisPerto(lado, lobo.x, lobo.y);
+        if (quem != null) m.mandar([quem.id], lobo.id);
+        return Point(lobo.x, lobo.y);
       case Conselho.juntar:
         final falta = m.meta.entries.where((e) => m.coletado[lado]![e.key]! < e.value).firstOrNull;
         m.aldeaoPara(lado, falta?.key ?? recursoQueFalta(m));
@@ -555,7 +575,7 @@ class Automatico {
     Conselho.incendio => aldeoes || construcoes,
     Conselho.pesquisar => soldados,
     Conselho.treinar => soldados,
-    Conselho.defender || Conselho.atacar || Conselho.tudoCerto => false,
+    Conselho.defender || Conselho.atacar || Conselho.tudoCerto || Conselho.domar => false,
   };
 
   /// Chamado a cada passo do jogo; age uma vez por segundo, até 3 coisas de cada vez.

@@ -1180,4 +1180,7 @@ class TextosEs extends Textos {
   String caesDemais(int n) {
     return 'Ya tienes $n perros.';
   }
+
+  @override
+  String get cDomar => '¡Lobo cerca de la aldea! Toca Hacer para domesticarlo (30 de comida).';
 }

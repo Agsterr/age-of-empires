@@ -167,6 +167,7 @@ String textoDoConselho(Textos t, Conselho c) => switch (c) {
   Conselho.incendio => t.cIncendio,
   Conselho.obraParada => t.cObraParada,
   Conselho.aldeoesParados => t.cAldeoesParados,
+  Conselho.domar => t.cDomar,
   Conselho.casa => t.cCasa,
   Conselho.aldeao => t.cAldeao,
   Conselho.quartel => t.cQuartel,

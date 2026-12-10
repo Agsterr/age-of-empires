@@ -1243,6 +1243,52 @@ void main() {
       expect(mais.bicho, isTrue);
     });
 
+    test('o Leo sugere domesticar o lobo perto da vila, e o Fazer manda o aldeão mais perto', () {
+      const modo = ModoLivre(vizinhos: 0, semente: 31, tamanho: 1);
+      final j = modo.fase.nova();
+      final m = j.mundo;
+      for (final u in m.unidadesDe(Lado.natureza).toList()) {
+        m.unidades.remove(u.id);
+      }
+      final casa = m.centroDe(Lado.jogador)!;
+      final lobo = m.porUnidade(Lado.natureza, TipoUnidade.lobo, casa.cx + 4, casa.cy - 4);
+      m.estoque[Lado.jogador]![Recurso.comida] = 100;
+      final leo = Conselheiro();
+      expect(leo.olhar(m), Conselho.domar);
+      leo.fazer(m, Conselho.domar);
+      expect(m.aldeoesDe(Lado.jogador).where((u) => u.tarefa == Tarefa.domesticar && u.alvo == lobo.id), hasLength(1));
+      expect(leo.todos(m), isNot(contains(Conselho.domar)), reason: 'já tem alguém indo');
+    });
+
+    test('aldeão mandado para a Mina (prédio) vai tirar ouro do veio do lado', () {
+      const modo = ModoLivre(vizinhos: 0, semente: 31, tamanho: 1);
+      final j = modo.fase.nova();
+      final m = j.mundo;
+      final casa = m.centroDe(Lado.jogador)!;
+      final veio = m.fontes[m.fonteMaisPerto(Lado.jogador, Recurso.ouro, x: casa.cx, y: casa.cy)!]!;
+      Predio? mina;
+      for (var r = 1; r <= 2 && mina == null; r++) {
+        for (var dx = -r; dx <= r && mina == null; dx++) {
+          for (var dy = -r; dy <= r && mina == null; dy++) {
+            if (m.podeConstruirEm(Lado.jogador, TipoPredio.mina, veio.x + dx, veio.y + dy)) {
+              mina = m.porPredio(Lado.jogador, TipoPredio.mina, veio.x + dx, veio.y + dy);
+            }
+          }
+        }
+      }
+      expect(mina, isNotNull);
+      final a = m.aldeoesDe(Lado.jogador).first;
+      m.mandar([a.id], mina!.id);
+      expect(a.tarefa, Tarefa.coletar);
+      expect(a.oficio, Recurso.ouro);
+      var tirou = false;
+      for (var t = 0.0; t < 40; t += 0.1) {
+        j.passo(0.1);
+        if (a.trabalhando && a.oficio == Recurso.ouro) tirou = true;
+      }
+      expect(tirou, isTrue, reason: 'o aldeão trabalhou no veio');
+    });
+
     test('salva e continua com o mesmo mapa', () {
       const modo = ModoLivre(vizinhos: 2, guerra: true, era: Era.ouro, semente: 99);
       final j = modo.fase.nova();

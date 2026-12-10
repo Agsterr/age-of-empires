@@ -429,6 +429,25 @@ void main() {
       await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 150), '73-gelo');
     });
 
+    testWidgets('Leo sugere domesticar o lobo que chegou perto', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = const ModoLivre(vizinhos: 1, era: Era.medieval, semente: 31, tamanho: 1, cenario: Cenario.campo).fase;
+      final j = jogoDeExemplo(f, segundos: 60);
+      final m = j.mundo;
+      final casa = m.centroDe(Lado.jogador)!;
+      for (final u in m.unidadesDe(Lado.natureza).toList()) {
+        m.unidades.remove(u.id);
+      }
+      m.porUnidade(Lado.natureza, TipoUnidade.lobo, casa.cx + 3.5, casa.cy - 4);
+      m.estoque[Lado.jogador]![Recurso.comida] = 200;
+      final estado = await abrirPartida(tester, s, f, j, '', ms: 300);
+      estado.olharPara(casa.cx, casa.cy - 2);
+      estado.avancar(1.2);
+      await esperar(tester, 400);
+      await capturar(tester, '79-leo-domar');
+    });
+
     testWidgets('domesticar lobo: aldeão chegando e cães do reino', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);

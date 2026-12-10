@@ -1185,4 +1185,7 @@ class TextosEn extends Textos {
   String caesDemais(int n) {
     return 'You already have $n dogs.';
   }
+
+  @override
+  String get cDomar => 'Wolf near the village! Tap Do it to tame it (30 food).';
 }

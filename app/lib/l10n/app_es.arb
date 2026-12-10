@@ -362,5 +362,6 @@
   "formacaoEspalhada": "Dispersa",
   "loboDomesticado": "¡Lobo domesticado! Ahora es tu perro guardián.",
   "semComidaParaDomar": "Falta comida: domesticar cuesta {n}.",
-  "caesDemais": "Ya tienes {n} perros."
+  "caesDemais": "Ya tienes {n} perros.",
+  "cDomar": "¡Lobo cerca de la aldea! Toca Hacer para domesticarlo (30 de comida)."
 }

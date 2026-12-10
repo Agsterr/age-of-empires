@@ -2270,6 +2270,12 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'Você já tem {n} cães.'**
   String caesDemais(int n);
+
+  /// No description provided for @cDomar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lobo perto da vila! Toque em Fazer para domesticar (30 de comida).'**
+  String get cDomar;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

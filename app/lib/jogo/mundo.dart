@@ -1270,6 +1270,11 @@ class Mundo {
           _construir(u, p);
         case Predio p when p.lado == u.lado && u.aldeao && producaoDoPredio.containsKey(p.tipo):
           _coletar(u, p.id, producaoDoPredio[p.tipo]!);
+        // Mina ou madeireira: vai trabalhar no veio de ouro (ou na árvore) mais perto dela.
+        case Predio p when p.lado == u.lado && u.aldeao && depositoDe.containsKey(p.tipo):
+          final r = depositoDe[p.tipo]!;
+          final f = fonteMaisPerto(u.lado, r, x: p.cx, y: p.cy);
+          if (f != null) _coletar(u, f, r);
         case Predio p when p.lado != u.lado:
           _atacar(u, p.id);
         case Unidade a when a.bicho && a.tipo == TipoUnidade.lobo && u.aldeao && u.lado == Lado.jogador:

@@ -505,5 +505,6 @@
   "semComidaParaDomar": "Falta comida: domesticar custa {n}.",
   "@semComidaParaDomar": {"placeholders": {"n": {"type": "int"}}},
   "caesDemais": "Você já tem {n} cães.",
-  "@caesDemais": {"placeholders": {"n": {"type": "int"}}}
+  "@caesDemais": {"placeholders": {"n": {"type": "int"}}},
+  "cDomar": "Lobo perto da vila! Toque em Fazer para domesticar (30 de comida)."
 }

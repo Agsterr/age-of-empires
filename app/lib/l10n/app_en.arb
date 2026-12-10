@@ -370,5 +370,9 @@
   "reinoArqueiros": "The Kingdom of Archers arrived: arrows and towers. Look on the minimap.",
   "reinoFortaleza": "The Fortress Kingdom arrived: towers and catapults, slow but strong.",
   "reinoMercador": "The Merchant Kingdom arrived: rich in gold, it builds big armies.",
-  "reinoHorda": "A Barbarian Horde reached the map and is already attacking!"
+  "reinoHorda": "A Barbarian Horde reached the map and is already attacking!",
+  "vilaTomada": "An enemy kingdom took one of your villages! Win it back by knocking down its Town Center.",
+  "catEconomia": "Economy",
+  "catExercito": "Army",
+  "catDefesa": "Defense"
 }

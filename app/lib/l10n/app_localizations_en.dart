@@ -1209,4 +1209,16 @@ class TextosEn extends Textos {
 
   @override
   String get reinoHorda => 'A Barbarian Horde reached the map and is already attacking!';
+
+  @override
+  String get vilaTomada => 'An enemy kingdom took one of your villages! Win it back by knocking down its Town Center.';
+
+  @override
+  String get catEconomia => 'Economy';
+
+  @override
+  String get catExercito => 'Army';
+
+  @override
+  String get catDefesa => 'Defense';
 }

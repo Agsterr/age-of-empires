@@ -100,7 +100,7 @@ nunca em cima de árvore, mina ou outro prédio. Os aldeões escolhidos (ou o ma
 - **Andar pelo mapa:** arraste o dedo (um dedo move, dois dedos dão zoom). No mapa grande aparece o mapinha no canto
   (tocar ou arrastar nele leva a câmera) e o botão da casinha volta para a sua vila. Com o mapinha aberto dá para
   arrastar o mapa um pouco além das bordas de cima e da direita (`Disposicao.folgaDoMapinha`), assim o reino do canto
-  sai de baixo dele; o botão ao lado da casinha fecha e abre o mapinha. Ao escolher um prédio para construir
+  sai de baixo dele; o botão ao lado da casinha fecha e abre o mapinha. Com mais de 6 prédios liberados, o menu Construir se divide em abas: **Economia**, **Exército** e **Defesa** (`_categoriaDe`). Ao escolher um prédio para construir
   ou seguir o conselho do Leo, a câmera vai sozinha até o lugar.
 - Soldado parado guarda o lugar: briga com quem chega perto e volta.
 - **Veteranos (seus soldados):** ganham experiência batendo (+0,15), derrubando (+1,15) e batendo em prédios (+2).
@@ -239,7 +239,18 @@ valem. Partida salva à parte (`Progresso.partidaLivre`); "Novo reino" sorteia o
   | Mercador | +300 de ouro e renda; exército variado e grande | 5 min, a cada 120 s |
   | Horda bárbara (só na guerra) | chega com 5+ guardas | 90 s depois de chegar |
 
-- **Cada geração vem mais forte** (`Mundo.geracao`, salva): a era sobe uma a cada dois reinos novos, os guardas e os
+- **Os vizinhos evoluem** (`Comandante` com `economiaCompleta`, só no modo livre): mais aldeões com o tempo (até 32),
+  até duas obras ao mesmo tempo, e o plano `_planoDoReino` (forja, mercado, armadilhas, centro de pesquisa, balista,
+  quartéis, buraco, centro de batalha...), mais fazendas e torres. Vendem a sobra no mercado por ouro e pesquisam
+  melhorias (`_pesquisar`). O exército que fica em casa cresce com o tempo, mesmo em paz.
+- **Atacam com inteligência:** escolhem a vila do jogador mais fácil (perto, pouco defendida, vila conquistada antes da
+  principal: `_alvoMaisFraco`) e juntam gente para vencer quem a defende (soldados perto + torres e balistas valendo 2).
+  Sozinhos fracos demais, chamam os outros reinos em guerra para atacar juntos; depois de esperar 3 intervalos vão
+  assim mesmo.
+- **Tomam vilas:** reino inimigo que derruba o Centro de uma vila que o jogador conquistou fica com ela (Centro,
+  prédios em volta e aldeões da vila: `Mundo._tomarVila`); aviso na tela. Retoma-se derrubando o Centro de novo.
+- Briga com bicho não acaba a paz com o jogador (`_quebrarPaz`).
+ (`Mundo.geracao`, salva): a era sobe uma a cada dois reinos novos, os guardas e os
   grupos de ataque crescem (até a 8ª geração). A cada dois reinos novos chega **um vizinho a mais** (até 3: vermelho,
   laranja, roxo), que também é salvo e volta ao continuar.
 - Depois de tomar um Centro, os soldados que o atacavam se espalham em volta dele (`_lugarDeGuarda`) em vez de ficar

@@ -73,3 +73,4 @@ for d, px in {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192
 frente.resize((288, 288), Image.LANCZOS).save('drawable-nodpi/abertura_icone.png')
 PY
 ```
+| `05-construir-exercito` | Menu Construir com as abas Economia, Exército e Defesa; aba Exército escolhida |

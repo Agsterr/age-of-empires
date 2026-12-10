@@ -103,6 +103,47 @@ class Comandante {
 
   int get _metaDeAldeoes => aldeoesAlvo ?? const [4, 6, 9, 12][nivel.clamp(0, 3)];
 
+  /// Modo livre: o reino não para de crescer (mais aldeões com o tempo, até [maximoDeAldeoesDoLivre]).
+  static const maximoDeAldeoesDoLivre = 32;
+  int _metaDoReino(Mundo m) =>
+      economiaCompleta ? min(maximoDeAldeoesDoLivre, 8 + nivel * 2 + m.tempo ~/ 90) : _metaDeAldeoes;
+
+  /// Exército que fica em casa: no modo livre cresce com o tempo (vizinho deixado em paz vira ameaça de verdade).
+  int _exercitoEmCasa(Mundo m) =>
+      economiaCompleta ? min(45, max(onda + 1 + nivel + m.tempo ~/ 150, _precisa + 3)) : onda + 1 + nivel;
+
+  /// Quantos soldados o último alvo pedia (o exército em casa cresce até lá).
+  int _precisa = 0;
+
+  /// Força que defende o prédio [p]: soldados do jogador perto, torres e balistas valem mais.
+  static double _defesa(Mundo m, Predio p) {
+    var f = 0.0;
+    for (final u in m.unidadesDe(Lado.jogador)) {
+      if (u.soldado && p.distancia(u.x, u.y) < 10) f += 1;
+    }
+    for (final o in m.prediosDe(Lado.jogador)) {
+      if ((o.tipo == TipoPredio.torre || o.tipo == TipoPredio.balista) && o.distancia(p.cx, p.cy) < 8) f += 2;
+    }
+    return f;
+  }
+
+  /// Modo livre: ataca a vila do jogador mais fácil de tomar (perto, pouco defendida; vila conquistada primeiro).
+  Predio? _alvoMaisFraco(Mundo m) {
+    final casa = m.centroDe(lado);
+    final centros = m.prediosDe(Lado.jogador).where((p) => p.tipo == TipoPredio.centro).toList();
+    if (centros.isEmpty) return m.prediosDe(Lado.jogador).firstOrNull;
+    Predio? melhor;
+    var nota = double.infinity;
+    for (final c in centros) {
+      final n = (casa == null ? 0 : casa.distancia(c.cx, c.cy) / 5) + _defesa(m, c) * 1.5 + (c.conquistado ? 0 : 6);
+      if (n < nota) {
+        nota = n;
+        melhor = c;
+      }
+    }
+    return melhor;
+  }
+
   /// Chamado a cada passo do mundo.
   void passo(Mundo m, double dt) {
     if (renda > 0) {
@@ -144,13 +185,74 @@ class Comandante {
       if (m.ocioso(u)) break;
     }
     final aldeoes = m.aldeoesDe(lado).length + centro.fila.length;
-    if (aldeoes < _metaDeAldeoes && centro.fila.isEmpty) m.treinar(centro.id, TipoUnidade.aldeao);
+    if (aldeoes < _metaDoReino(m) && centro.fila.isEmpty) m.treinar(centro.id, TipoUnidade.aldeao);
     _obras(m);
+    if (economiaCompleta) {
+      // Sobra de comida ou madeira vira ouro no mercado (para pesquisar e para os soldados fortes).
+      if (m.recurso(lado, Recurso.ouro) < 400) {
+        for (final r in [Recurso.madeira, Recurso.comida]) {
+          if (m.recurso(lado, r) > 800) m.vender(lado, r);
+        }
+      }
+      _pesquisar(m);
+    }
+  }
+
+  /// Ordem em que o reino do modo livre evolui: prédio e quantos aldeões precisa ter para fazer.
+  static const _planoDoReino = [
+    (TipoPredio.ferraria, 8),
+    (TipoPredio.mercado, 9),
+    (TipoPredio.armadilha, 9),
+    (TipoPredio.centroPesquisa, 10),
+    (TipoPredio.balista, 11),
+    (TipoPredio.quartel, 13),
+    (TipoPredio.armadilha, 13),
+    (TipoPredio.buraco, 14),
+    (TipoPredio.centroBatalha, 15),
+    (TipoPredio.balista, 17),
+    (TipoPredio.armadilha, 18),
+    (TipoPredio.quartel, 20),
+    (TipoPredio.buraco, 22),
+    (TipoPredio.balista, 24),
+  ];
+
+  /// Modo livre: com a economia de pé, faz os prédios que faltam do plano, mais fazendas e mais torres.
+  bool _crescer(Mundo m) {
+    final aldeoes = m.aldeoesDe(lado).length;
+    int quantos(TipoPredio t) => m.prediosDe(lado).where((p) => p.tipo == t).length;
+    final feitos = <TipoPredio, int>{};
+    for (final (tipo, precisa) in _planoDoReino) {
+      feitos[tipo] = (feitos[tipo] ?? 0) + 1;
+      if (aldeoes < precisa || quantos(tipo) >= feitos[tipo]!) continue;
+      final frente = tipo == TipoPredio.quartel || tipo == TipoPredio.balista || armadilhas.contains(tipo);
+      if (_construir(m, tipo, frente: frente)) return true;
+    }
+    // Fazendas para tanta gente (as frutas acabam).
+    if (quantos(TipoPredio.fazenda) < (aldeoes * 0.3).ceil() && _construir(m, TipoPredio.fazenda)) return true;
+    // Mais torres com o tempo.
+    final torresQuer = min(6, torres + m.tempo ~/ 400);
+    if (aldeoes >= 10 && quantos(TipoPredio.torre) < torresQuer && _construir(m, TipoPredio.torre, frente: true)) {
+      return true;
+    }
+    return false;
+  }
+
+  /// Modo livre: pesquisa melhorias quando sobra recurso (o reino fica mais forte com o tempo).
+  void _pesquisar(Mundo m) {
+    for (final t in Tecnologia.values) {
+      if (m.tem(lado, t) || m.prediosDe(lado).any((p) => p.pesquisa == t)) continue;
+      if (t.requer != null && !m.tem(lado, t.requer!)) continue;
+      // Guarda para aldeões e soldados: só pesquisa com folga.
+      if (!Recurso.values.every((r) => m.recurso(lado, r) >= t.custo.de(r) + (t.custo.de(r) > 0 ? 100 : 0))) continue;
+      final onde = m.prediosDe(lado).where((p) => p.tipo == t.onde && p.pronto && p.pesquisa == null).firstOrNull;
+      if (onde != null && m.pesquisar(onde.id, t)) return;
+    }
   }
 
   void _obras(Mundo m) {
     final obras = m.prediosDe(lado).where((p) => !p.pronto).length;
-    if (obras > 0) return;
+    // No modo livre o reino tem gente para tocar duas obras ao mesmo tempo.
+    if (obras >= (economiaCompleta && m.aldeoesDe(lado).length >= 10 ? 2 : 1)) return;
     final pop = m.populacao(lado), limite = m.limitePopulacao(lado);
     if (pop >= limite - 2 && limite < populacaoMaxima) {
       _construir(m, TipoPredio.casa);
@@ -177,6 +279,8 @@ class Comandante {
         }
       }
     }
+    // Modo livre com sobra de madeira: evolui (prédios novos, defesas) antes de mais fazendas e torres.
+    if (economiaCompleta && m.recurso(lado, Recurso.madeira) >= 200 && _crescer(m)) return;
     if (_semFrutas(m)) {
       final fazendas = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.fazenda).length;
       final querem = (m.aldeoesDe(lado).length * 0.4).ceil();
@@ -198,7 +302,9 @@ class Comandante {
     if (economiaCompleta && !tem(TipoPredio.mina) && m.aldeoesDe(lado).length >= 8) {
       if (_construir(m, TipoPredio.mina)) return;
     }
-    if (nivel >= 2 && quarteis == 1 && m.aldeoesDe(lado).length >= 12) {
+    if (economiaCompleta) {
+      _crescer(m);
+    } else if (nivel >= 2 && quarteis == 1 && m.aldeoesDe(lado).length >= 12) {
       _construir(m, TipoPredio.quartel, frente: true);
     }
   }
@@ -234,10 +340,10 @@ class Comandante {
       if (q.fila.length >= 2) continue;
       // Guarda comida para aldeões enquanto a economia cresce.
       final aldeoes = m.aldeoesDe(lado).length;
-      if (aldeoes < _metaDeAldeoes && m.recurso(lado, Recurso.comida) < 100) continue;
+      if (aldeoes < _metaDoReino(m) && m.recurso(lado, Recurso.comida) < 100) continue;
       // Exército em casa só até o tamanho do próximo ataque (mais um pouco para defender).
       final emCasa = m.soldadosDe(lado).where((s) => s.tarefa != Tarefa.atacarMovendo).length;
-      if (emCasa >= onda + 1 + nivel) continue;
+      if (emCasa >= _exercitoEmCasa(m)) continue;
       for (var i = 0; i < tipos.length; i++) {
         final t = tipos[(_tipo + i) % tipos.length];
         if (m.treinar(q.id, t)) {
@@ -264,17 +370,38 @@ class Comandante {
         .soldadosDe(lado)
         .where((s) => s.tarefa != Tarefa.atacarMovendo && s.tarefa != Tarefa.atacar && s.tarefa != Tarefa.embarcar);
     final prontos = emCasa.length;
-    if (prontos < onda && m.tempo < quando + intervalo) return;
-    if (prontos == 0) return;
-    // Manda só o tamanho da onda; o resto fica defendendo.
-    final grupo = emCasa.take(onda).map((s) => s.id).toList();
-    final alvo = m.centroDe(Lado.jogador) ?? m.prediosDe(Lado.jogador).firstOrNull;
+    final alvo = economiaCompleta
+        ? _alvoMaisFraco(m)
+        : (m.centroDe(Lado.jogador) ?? m.prediosDe(Lado.jogador).firstOrNull);
     if (alvo == null) return;
+    // Modo livre: junta gente para vencer quem defende o alvo (não manda grupinho para morrer).
+    final precisa = economiaCompleta ? max(onda, (_defesa(m, alvo) * 1.3).ceil()) : onda;
+    if (prontos < precisa && m.tempo < quando + intervalo) return;
+    if (prontos == 0) return;
+    var grupo = emCasa.take(max(onda, precisa)).map((s) => s.id).toList();
+    if (economiaCompleta && prontos < precisa * 0.7) {
+      // Sozinho é fraco demais: chama os outros reinos em guerra para atacarem juntos o mesmo alvo.
+      final aliados = [
+        for (final l in m.lados)
+          if (l != lado && l.inimigo && l != Lado.natureza && !m.emPaz.contains(l) && m.centroDe(l) != null)
+            ...m.soldadosDe(l).where((s) => s.tarefa == Tarefa.parado).skip(3), // cada um deixa 3 em casa
+      ];
+      final esperando = m.tempo - quando;
+      if (prontos + aliados.length >= precisa * 0.8 || esperando > intervalo * 3) {
+        // Junto (ou cansou de esperar): vai todo mundo.
+        grupo = [...emCasa.map((s) => s.id), ...aliados.map((s) => s.id)];
+      } else {
+        // Ainda fraco: espera crescer (o exército em casa cresce para chegar lá).
+        _precisa = precisa;
+        return;
+      }
+    }
     if (incendeia && ataques.isOdd) {
       m.atacarCom(lado, Estrategia.incendiar, ids: grupo);
     } else {
       m.moverPara(grupo, alvo.cx, alvo.cy, atacando: true);
     }
+    _precisa = 0;
     ataques++;
     onda = min(ondaMaxima, onda + crescimento);
     _proximoAtaque = m.tempo + intervalo;

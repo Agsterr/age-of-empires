@@ -318,11 +318,7 @@ class Mundo {
   /// [de] põe fogo no prédio (se já estava queimando, aviva). Acaba a paz como um ataque.
   bool atearFogo(Predio p, Lado de) {
     if (!queimavel(p)) return false;
-    if (de != p.lado && emPaz.isNotEmpty) {
-      emPaz
-        ..remove(p.lado)
-        ..remove(de);
-    }
+    if (de != p.lado) _quebrarPaz(p.lado, de);
     p
       ..fogo = max(p.fogo, fogoInicial)
       ..fogoDe = de;
@@ -2277,79 +2273,45 @@ class Mundo {
 
   /// Um reino novo se instala no lugar livre mais longe do jogador: Centro, aldeões, alguns guardas e recursos.
   /// Devolve false se não houver lugar.
-  /// [exercito] são os tipos dos guardas que vêm junto (revezando), [guardas] quantos.
+  /// [exercito] são os tipos dos guardas que vêm junto (revezando), [guardas] quantos; [vila] os prédios que já vêm
+  /// prontos em volta do Centro, [aldeoes] quantos aldeões e [recursos] o estoque de comida e madeira.
   bool novoReino(
     Lado l, {
     required int era,
     required bool emGuerra,
     int? guardas,
     List<TipoUnidade> exercito = const [TipoUnidade.guerreiro, TipoUnidade.arqueiro],
+    List<TipoPredio> vila = const [],
+    int? aldeoes,
+    double? recursos,
   }) {
-    // Longe do jogador; se a vila dele já tomou o mapa, aceita um pouco mais perto; se o mato tomou tudo, derruba
-    // as árvores do lugar.
-    for (final (distancia, derruba) in const [(12.0, false), (8.0, false), (10.0, true)]) {
-      if (_novoReino(l, era, emGuerra, guardas ?? 1 + era, exercito, distancia, derruba)) return true;
+    final lugar = _lugarDeReinoNovo(l);
+    if (lugar == null) return false;
+    final c = porPredio(l, TipoPredio.centro, lugar.x, lugar.y);
+    final r = recursos ?? 200.0 + era * 60;
+    estoque[l] = {Recurso.comida: r, Recurso.madeira: r, Recurso.ouro: r * 0.4 + era * 50};
+    // A vila já vem montada (casas, quartel, fazendas...), como um reino que existe há tempo.
+    for (final tipo in vila) {
+      final p = lugarPara(l, tipo);
+      if (p != null) porPredio(l, tipo, p.x, p.y);
     }
-    return false;
-  }
-
-  bool _novoReino(
-    Lado l,
-    int era,
-    bool emGuerra,
-    int guardas,
-    List<TipoUnidade> exercito,
-    double distancia,
-    bool derruba,
-  ) {
-    final arvores = <int, int>{
-      if (derruba)
-        for (final f in fontes.values)
-          if (f.tipo == TipoFonte.arvore) f.y * largura + f.x: f.id,
-    };
-    bool serve(int i, int j) => livre(i, j) || arvores.containsKey(j * largura + i);
-    Point<int>? melhor;
-    var nota = -double.infinity;
-    final meus = prediosDe(Lado.jogador).toList();
-    for (var x = 3; x < largura - 6; x += 2) {
-      for (var y = 3; y < altura - 6; y += 2) {
-        // Espaço para a vila: 7x7 livres em volta do Centro (3x3).
-        var cabe = true;
-        for (var i = x - 2; i <= x + 4 && cabe; i++) {
-          for (var j = y - 2; j <= y + 4 && cabe; j++) {
-            if (!serve(i, j)) cabe = false;
-          }
-        }
-        if (!cabe) continue;
-        final longe = meus.isEmpty ? 50.0 : meus.map((p) => p.distancia(x + 1.5, y + 1.5)).reduce(min);
-        if (longe < distancia) continue;
-        final n = longe + sorte.nextDouble() * 6;
-        if (n > nota) {
-          nota = n;
-          melhor = Point(x, y);
-        }
-      }
-    }
-    if (melhor == null) return false;
-    for (var i = melhor.x - 2; i <= melhor.x + 4; i++) {
-      for (var j = melhor.y - 2; j <= melhor.y + 4; j++) {
-        final a = arvores[j * largura + i];
-        if (a == null) continue;
-        fontes.remove(a);
-        _bloqueado[j * largura + i] = false;
-      }
-    }
-    final c = porPredio(l, TipoPredio.centro, melhor.x, melhor.y);
-    estoque[l] = {Recurso.comida: 200.0 + era * 60, Recurso.madeira: 200.0 + era * 60, Recurso.ouro: 80.0 + era * 50};
-    for (var i = 0; i < 3 + era; i++) {
+    final n = aldeoes ?? 3 + era;
+    for (var i = 0; i < n; i++) {
       final a = porUnidade(l, TipoUnidade.aldeao, c.cx - 1 + i % 4 * 0.8, c.y + c.tamanho + 0.6 + i ~/ 4 * 0.7);
       _trabalhoNovo(a);
     }
-    for (var i = 0; i < guardas; i++) {
-      final g = porUnidade(l, exercito[i % exercito.length], c.cx - 1.5 + i % 5 * 0.8, c.y - 0.6 - i ~/ 5 * 0.7);
-      g
-        ..guardaX = g.x
-        ..guardaY = g.y;
+    final g = guardas ?? 1 + era;
+    for (var i = 0; i < g; i++) {
+      // Na frente do Centro, depois dos aldeões (atrás dele o desenho do castelo os esconderia).
+      final s = porUnidade(
+        l,
+        exercito[i % exercito.length],
+        c.cx - 1.8 + i % 5 * 0.9,
+        c.y + c.tamanho + 2.2 + i ~/ 5 * 0.8,
+      );
+      s
+        ..guardaX = s.x
+        ..guardaY = s.y;
     }
     if (emGuerra) {
       emPaz.remove(l);
@@ -2360,6 +2322,65 @@ class Mundo {
     chegouReino = tempo;
     _refazerTodosOsCaminhos();
     return true;
+  }
+
+  /// Onde nasce um reino novo: o lugar mais longe dos prédios e do exército do jogador e longe dos outros reinos,
+  /// com espaço para a vila. Se o mato tomou o mapa, derruba as árvores do lugar. Null se não houver lugar nenhum.
+  Point<int>? _lugarDeReinoNovo(Lado l) {
+    final arvores = <int, int>{
+      for (final f in fontes.values)
+        if (f.tipo == TipoFonte.arvore) f.y * largura + f.x: f.id,
+    };
+    final meus = <Point<double>>[
+      for (final p in prediosDe(Lado.jogador)) Point(p.cx, p.cy),
+      for (final u in unidadesDe(Lado.jogador)) Point(u.x, u.y),
+    ];
+    final outros = <Point<double>>[
+      for (final p in predios.values)
+        if (p.lado != l && p.lado != Lado.jogador && p.tipo == TipoPredio.centro) Point(p.cx, p.cy),
+    ];
+    double perto(List<Point<double>> ps, double x, double y) =>
+        ps.isEmpty ? 60.0 : ps.map((p) => _dist(p.x, p.y, x, y)).reduce(min);
+    for (final (doJogador, dosOutros) in const [(14.0, 12.0), (10.0, 8.0), (7.0, 0.0)]) {
+      Point<int>? melhor;
+      var nota = -double.infinity;
+      for (var x = 4; x < largura - 7; x += 2) {
+        for (var y = 4; y < altura - 7; y += 2) {
+          // Espaço para a vila: 9x9 em volta do Centro (3x3) sem água, prédio nem fonte (árvore pode, é derrubada).
+          var cabe = true, mato = 0;
+          for (var i = x - 3; i <= x + 5 && cabe; i++) {
+            for (var j = y - 3; j <= y + 5 && cabe; j++) {
+              if (arvores.containsKey(j * largura + i)) {
+                mato++;
+              } else if (!livre(i, j)) {
+                cabe = false;
+              }
+            }
+          }
+          if (!cabe) continue;
+          final cx = x + 1.5, cy = y + 1.5;
+          final dj = perto(meus, cx, cy), dOutros = perto(outros, cx, cy);
+          if (dj < doJogador || dOutros < dosOutros) continue;
+          final n = min(dj, 30) + min(dOutros, 20) * 0.5 - mato * 0.08 + sorte.nextDouble() * 3;
+          if (n > nota) {
+            nota = n;
+            melhor = Point(x, y);
+          }
+        }
+      }
+      if (melhor == null) continue;
+      // Abre a clareira da vila (11x11 em volta do Centro).
+      for (var i = melhor.x - 4; i <= melhor.x + 6; i++) {
+        for (var j = melhor.y - 4; j <= melhor.y + 6; j++) {
+          final a = arvores[j * largura + i];
+          if (a == null) continue;
+          fontes.remove(a);
+          _bloqueado[j * largura + i] = false;
+        }
+      }
+      return melhor;
+    }
+    return null;
   }
 
   void _passoEmbarque(Unidade u, double dt) {
@@ -2849,12 +2870,15 @@ class Mundo {
     }
   }
 
+  /// Briga entre o jogador e um vizinho em paz acaba a paz com esse vizinho (briga com bicho não conta).
+  void _quebrarPaz(Lado a, Lado b) {
+    if (emPaz.isEmpty) return;
+    if (a == Lado.jogador && b != Lado.natureza) emPaz.remove(b);
+    if (b == Lado.jogador && a != Lado.natureza) emPaz.remove(a);
+  }
+
   void _ferir(Unidade alvo, double dano, Lado de, {Unidade? quem}) {
-    if (emPaz.isNotEmpty) {
-      emPaz
-        ..remove(alvo.lado)
-        ..remove(de);
-    }
+    _quebrarPaz(alvo.lado, de);
     alvo
       ..vida -= dano
       ..apanhouEm = tempo
@@ -2893,15 +2917,15 @@ class Mundo {
   }
 
   void _ferirPredio(Predio p, double dano, Lado de, {Unidade? quem}) {
-    if (emPaz.isNotEmpty) {
-      emPaz
-        ..remove(p.lado)
-        ..remove(de);
-    }
+    _quebrarPaz(p.lado, de);
     p.vida -= dano;
     if (p.vida > 0) return;
     if (quem != null) _ganharXp(quem, 2);
     if (de == Lado.jogador && _ultimoCentro(p)) return _conquistar(p);
+    // Um reino inimigo derrubou o Centro de uma vila que o jogador tinha conquistado: a vila passa a ser dele.
+    if (p.tipo == TipoPredio.centro && p.conquistado && p.lado == Lado.jogador && de.inimigo && de != Lado.natureza) {
+      return _tomarVila(p, de);
+    }
     if (guardaEm(p)) soltar(p);
     predios.remove(p.id);
     if (p.tipo == TipoPredio.muro) _muroEm.remove(p.y * largura + p.x);
@@ -3001,6 +3025,43 @@ class Mundo {
       p.tipo == TipoPredio.centro &&
       p.lado != Lado.jogador &&
       !predios.values.any((o) => o != p && o.lado == p.lado && o.tipo == TipoPredio.centro);
+
+  /// Quando um reino inimigo tomou uma vila do jogador (para o aviso).
+  double? perdeuVila;
+
+  /// O reino [de] toma a vila conquistada do Centro [centro]: o Centro, os prédios em volta (os mais perto dele que
+  /// de outro Centro do jogador) e os aldeões da vila passam para ele.
+  void _tomarVila(Predio centro, Lado de) {
+    final outros = predios.values
+        .where((p) => p != centro && p.lado == Lado.jogador && p.tipo == TipoPredio.centro)
+        .toList();
+    for (final p in prediosDe(Lado.jogador).toList()) {
+      if (p == centro) continue;
+      final d = p.distancia(centro.cx, centro.cy);
+      if (d > raioDaCidade || outros.any((o) => o.distancia(p.cx, p.cy) < d)) continue;
+      if (guardaEm(p)) soltar(p);
+      p
+        ..fila.clear()
+        ..pesquisa = null
+        ..lado = de;
+    }
+    centro
+      ..lado = de
+      ..conquistado = false
+      ..fila.clear()
+      ..vida = centro.dados.vida * vidaDaConquista;
+    for (final u in unidadesDe(Lado.jogador).where((u) => u.aldeao && u.vila == centro.id).toList()) {
+      u
+        ..lado = de
+        ..vila = null
+        ..tarefa = Tarefa.parado
+        ..alvo = null
+        ..caminho = [];
+      _trabalhoNovo(u);
+    }
+    perdeuVila = tempo;
+    _refazerTodosOsCaminhos();
+  }
 
   /// Vida com que o Centro conquistado fica (parte da vida cheia).
   static const vidaDaConquista = 0.4;

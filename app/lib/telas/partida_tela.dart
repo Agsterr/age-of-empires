@@ -20,6 +20,24 @@ import 'textos_do_jogo.dart';
 
 enum _Menu { reino, construir, colocar, ataque }
 
+/// Categorias do menu Construir (quando há prédios demais para uma fila só).
+enum _Categoria { economia, exercito, defesa }
+
+_Categoria _categoriaDe(TipoPredio p) => switch (p) {
+  TipoPredio.quartel ||
+  TipoPredio.quartelGeneral ||
+  TipoPredio.ferraria ||
+  TipoPredio.centroBatalha => _Categoria.exercito,
+  TipoPredio.torre ||
+  TipoPredio.balista ||
+  TipoPredio.muro ||
+  TipoPredio.armadilha ||
+  TipoPredio.buraco ||
+  TipoPredio.areia ||
+  TipoPredio.fogo => _Categoria.defesa,
+  _ => _Categoria.economia,
+};
+
 /// A partida em tempo real: recursos em cima, mapa no meio, comandos embaixo.
 class PartidaTela extends StatefulWidget {
   const PartidaTela({super.key, required this.servicos, required this.fase, this.jogo, this.parado = false});
@@ -107,6 +125,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   final selecionadas = <int>{};
   int? predioSelecionado;
   _Menu _menu = _Menu.reino;
+  _Categoria _categoria = _Categoria.economia;
   TipoPredio? colocando;
   (TipoPredio, int, int, bool)? _fantasma;
   final _marcas = <Marca>[];
@@ -128,6 +147,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   double _saqueVisto = 0;
   double _semBarcoVisto = -1;
   double _reinoVisto = -1;
+  double _vilaVista = -1;
   int _moedasGanhas = 0;
   int _estrelas = 0;
   bool _dobrou = false;
@@ -230,6 +250,14 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
         _domarVisto = quando;
         if (mounted) _aviso(texto);
         if (quando == m.domouEm) _vibrar();
+      }
+    }
+    final perdeu = m.perdeuVila;
+    if (perdeu != null && perdeu > _vilaVista) {
+      _vilaVista = perdeu;
+      if (mounted) {
+        _aviso(context.t.vilaTomada);
+        _vibrar();
       }
     }
     final semBarco = m.faltouBarco;
@@ -2028,11 +2056,42 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     final liberados = todos.where(m.prediosLiberados.contains).toList();
     final trancados = todos.where((p) => !m.prediosLiberados.contains(p)).toList()
       ..sort((a, b) => faseQueLiberaPredio(a).compareTo(faseQueLiberaPredio(b)));
-    final tipos = [...liberados, ...trancados.take(1)];
+    var tipos = [...liberados, ...trancados.take(1)];
+    // Muitos prédios: separa em Economia, Exército e Defesa (no tutorial, a aba de onde a mãozinha aponta).
+    final abas = liberados.length > 6;
+    final aba = passo == 5 ? _Categoria.economia : (passo == 6 ? _Categoria.exercito : _categoria);
+    if (abas) tipos = tipos.where((p) => _categoriaDe(p) == aba).toList();
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         _cabecalho(t.construir, sub: t.escolhaPredio),
+        if (abas) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (final (i, c) in _Categoria.values.indexed) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: _AbaDeCategoria(
+                    chave: Key('aba-${c.name}'),
+                    texto: switch (c) {
+                      _Categoria.economia => t.catEconomia,
+                      _Categoria.exercito => t.catExercito,
+                      _Categoria.defesa => t.catDefesa,
+                    },
+                    icone: switch (c) {
+                      _Categoria.economia => Icons.agriculture_rounded,
+                      _Categoria.exercito => Icons.shield_rounded,
+                      _Categoria.defesa => Icons.fort_rounded,
+                    },
+                    ativa: c == aba,
+                    onTap: () => setState(() => _categoria = c),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
         const SizedBox(height: 8),
         LayoutBuilder(
           builder: (context, c) {
@@ -2702,6 +2761,53 @@ class _BotaoRedondo extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(7),
         child: Icon(icone, color: Colors.white, size: 20),
+      ),
+    ),
+  );
+}
+
+/// Aba de categoria do menu Construir.
+class _AbaDeCategoria extends StatelessWidget {
+  const _AbaDeCategoria({
+    required this.chave,
+    required this.texto,
+    required this.icone,
+    required this.ativa,
+    required this.onTap,
+  });
+  final Key chave;
+  final String texto;
+  final IconData icone;
+  final bool ativa;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    key: chave,
+    onTap: onTap,
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      height: 34,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: ativa ? Cores.menta : Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: ativa ? Cores.menta : Colors.white24, width: 1.5),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icone, size: 17, color: ativa ? const Color(0xFF053B22) : Colors.white70),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              texto,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: estilo(13, cor: ativa ? const Color(0xFF053B22) : Colors.white70),
+            ),
+          ),
+        ],
       ),
     ),
   );

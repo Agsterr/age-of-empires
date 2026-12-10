@@ -1203,4 +1203,16 @@ class TextosPt extends Textos {
 
   @override
   String get reinoHorda => 'Uma Horda Bárbara chegou ao mapa e já vem atacando!';
+
+  @override
+  String get vilaTomada => 'Um reino inimigo tomou uma das suas vilas! Retome derrubando o Centro dela.';
+
+  @override
+  String get catEconomia => 'Economia';
+
+  @override
+  String get catExercito => 'Exército';
+
+  @override
+  String get catDefesa => 'Defesa';
 }

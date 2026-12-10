@@ -370,5 +370,9 @@
   "reinoArqueiros": "Llegó el Reino de los Arqueros: flechas y torres. Búscalo en el minimapa.",
   "reinoFortaleza": "Llegó el Reino Fortaleza: torres y catapultas, tarda pero llega fuerte.",
   "reinoMercador": "Llegó el Reino Mercader: rico en oro, forma ejércitos grandes.",
-  "reinoHorda": "¡Una Horda Bárbara llegó al mapa y ya viene atacando!"
+  "reinoHorda": "¡Una Horda Bárbara llegó al mapa y ya viene atacando!",
+  "vilaTomada": "¡Un reino enemigo tomó una de tus aldeas! Recupérala derribando su Centro.",
+  "catEconomia": "Economía",
+  "catExercito": "Ejército",
+  "catDefesa": "Defensa"
 }

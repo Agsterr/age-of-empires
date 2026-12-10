@@ -2318,6 +2318,30 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'Uma Horda Bárbara chegou ao mapa e já vem atacando!'**
   String get reinoHorda;
+
+  /// No description provided for @vilaTomada.
+  ///
+  /// In pt, this message translates to:
+  /// **'Um reino inimigo tomou uma das suas vilas! Retome derrubando o Centro dela.'**
+  String get vilaTomada;
+
+  /// No description provided for @catEconomia.
+  ///
+  /// In pt, this message translates to:
+  /// **'Economia'**
+  String get catEconomia;
+
+  /// No description provided for @catExercito.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exército'**
+  String get catExercito;
+
+  /// No description provided for @catDefesa.
+  ///
+  /// In pt, this message translates to:
+  /// **'Defesa'**
+  String get catDefesa;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

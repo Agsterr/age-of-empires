@@ -126,7 +126,17 @@ class Jogo {
       final jeito = _sortearJeito(l, m);
       final era = eraDoReinoNovo(l, geracao).index;
       final (exercito, guardas) = exercitoDoJeito(jeito, era, geracao);
-      if (!m.novoReino(lado, era: era, emGuerra: l.guerra, guardas: guardas, exercito: exercito)) {
+      final g = min(geracao, 8);
+      if (!m.novoReino(
+        lado,
+        era: era,
+        emGuerra: l.guerra,
+        guardas: guardas,
+        exercito: exercito,
+        vila: vilaDoJeito(jeito, era),
+        aldeoes: jeito == Jeito.horda ? 4 + era : 6 + era + min(g, 6),
+        recursos: 400.0 + era * 100 + g * 50,
+      )) {
         m.reinoNovoEm[lado] = m.tempo + 30; // sem lugar agora: tenta de novo daqui a pouco
         continue;
       }
@@ -559,16 +569,40 @@ Era eraDoReinoNovo(ModoLivre l, int g) => Era.values[min(Era.values.length - 1, 
 (List<TipoUnidade>, int) exercitoDoJeito(Jeito j, int era, int geracao) {
   final g = min(geracao, 8);
   return switch (j) {
-    Jeito.cavaleiros => (const [TipoUnidade.cavaleiro, TipoUnidade.guerreiro], 2 + era + g),
-    Jeito.arqueiros => (const [TipoUnidade.arqueiro, TipoUnidade.arqueiro, TipoUnidade.guerreiro], 2 + era + g),
-    Jeito.fortaleza => (const [TipoUnidade.guerreiro, TipoUnidade.arqueiro], 2 + era + g),
-    Jeito.mercador => (const [TipoUnidade.guerreiro, TipoUnidade.arqueiro, TipoUnidade.cavaleiro], 2 + era + g),
+    Jeito.cavaleiros => (const [TipoUnidade.cavaleiro, TipoUnidade.guerreiro], 4 + era + g),
+    Jeito.arqueiros => (const [TipoUnidade.arqueiro, TipoUnidade.arqueiro, TipoUnidade.guerreiro], 4 + era + g),
+    Jeito.fortaleza => (const [TipoUnidade.guerreiro, TipoUnidade.arqueiro], 4 + era + g),
+    Jeito.mercador => (const [TipoUnidade.guerreiro, TipoUnidade.arqueiro, TipoUnidade.cavaleiro], 4 + era + g),
     Jeito.horda => (
       const [TipoUnidade.guerreiro, TipoUnidade.cavaleiro, TipoUnidade.arqueiro],
       min(18, 5 + era + 2 * g),
     ),
   };
 }
+
+/// Prédios que o reino novo já traz prontos: uma vila de verdade (casas, quartel, fazendas, madeireira) e o que é do
+/// jeito dele (torres, mercado...). A horda é nômade: só acampamento.
+List<TipoPredio> vilaDoJeito(Jeito j, int era) => [
+  TipoPredio.casa,
+  TipoPredio.casa,
+  TipoPredio.quartel,
+  if (j != Jeito.horda) ...[
+    TipoPredio.casa,
+    TipoPredio.fazenda,
+    TipoPredio.fazenda,
+    TipoPredio.madeireira,
+    if (era >= 1) TipoPredio.fazenda,
+    if (era >= 2) TipoPredio.ferraria,
+    TipoPredio.torre,
+  ],
+  ...switch (j) {
+    Jeito.arqueiros => const [TipoPredio.torre, TipoPredio.torre],
+    Jeito.fortaleza => const [TipoPredio.torre, TipoPredio.torre, TipoPredio.torre, TipoPredio.quartel],
+    Jeito.mercador => const [TipoPredio.mercado, TipoPredio.fazenda, TipoPredio.casa],
+    Jeito.cavaleiros => const [TipoPredio.quartel],
+    Jeito.horda => const <TipoPredio>[],
+  },
+];
 
 /// Cérebro de um vizinho do modo livre: vive a vida dele (economia completa); na guerra ataca sem crescer demais.
 /// Reinos novos ([jeito]) brigam cada um do seu modo e ficam mais fortes a cada [geracao]; [agora] é quando chegaram.

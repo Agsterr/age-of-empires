@@ -1256,13 +1256,7 @@ void main() {
       final j = modo.fase.nova();
       final m = j.mundo;
       void derrubar() {
-        final c = m.centroDe(Lado.vermelho)!..vida = 1;
-        final g = m.porUnidade(Lado.jogador, TipoUnidade.catapulta, c.cx, c.cy + 4);
-        m.mandar([g.id], c.id);
-        for (var t = 0.0; t < 30 && m.centroDe(Lado.vermelho) != null; t += 0.1) {
-          j.passo(0.1);
-        }
-        expect(m.centroDe(Lado.vermelho), isNull);
+        m.predios.remove(m.centroDe(Lado.vermelho)!.id);
         for (var t = 0.0; t < Jogo.esperaPorReinoNovo + 5 && m.centroDe(Lado.vermelho) == null; t += 0.1) {
           j.passo(0.1);
         }
@@ -1275,6 +1269,23 @@ void main() {
       final primeiro = m.jeitoQueChegou!;
       expect(primeiro, isNot(Jeito.horda), reason: 'em paz não chega horda');
       expect(j.inimigos.first.origem, (primeiro, 1));
+      // Nasce como um reino de verdade (vila, aldeões e exército), longe do jogador e do outro reino.
+      final novo = m.centroDe(Lado.vermelho)!;
+      expect(
+        m.prediosDe(Lado.vermelho).where((p) => p.tipo == TipoPredio.quartel && p.distancia(novo.cx, novo.cy) < 12),
+        isNotEmpty,
+      );
+      expect(m.prediosDe(Lado.vermelho).where((p) => p.tipo == TipoPredio.casa).length, greaterThanOrEqualTo(2));
+      expect(m.aldeoesDe(Lado.vermelho).length, greaterThanOrEqualTo(6));
+      expect(m.soldadosDe(Lado.vermelho).length, greaterThanOrEqualTo(4));
+      final casaDoJogador = m.centroDe(Lado.jogador)!;
+      expect(novo.distancia(casaDoJogador.cx, casaDoJogador.cy), greaterThanOrEqualTo(10));
+      final laranja = m.centroDe(Lado.laranja)!;
+      expect(
+        novo.distancia(laranja.cx, laranja.cy),
+        greaterThanOrEqualTo(8),
+        reason: 'não nasce colado em outro reino',
+      );
       expect(j.inimigos.length, 2);
 
       derrubar();
@@ -1293,6 +1304,43 @@ void main() {
       expect(outro.inimigos.map((c) => c.lado), containsAll([Lado.vermelho, Lado.laranja, Lado.roxo]));
       expect(outro.inimigos.firstWhere((c) => c.lado == Lado.vermelho).origem, (segundo, 2));
       expect(outro.mundo.geracao, 3);
+    });
+
+    test('vizinhos do modo livre evoluem: mais aldeões, prédios novos, defesas e pesquisas', () {
+      final j = const ModoLivre(vizinhos: 1, era: Era.bronze, semente: 7, tamanho: 1).fase.nova();
+      final m = j.mundo;
+      final piloto = PilotoAutomatico();
+      for (var t = 0.0; t < 1500; t += 0.1) {
+        piloto.passo(m, 0.1);
+        j.passo(0.1);
+      }
+      final l = Lado.vermelho;
+      final tem = m.prediosDe(l).map((p) => p.tipo).toSet();
+      expect(m.aldeoesDe(l).length, greaterThanOrEqualTo(15), reason: 'o reino cresce além de 6 aldeões');
+      expect(tem, containsAll([TipoPredio.ferraria, TipoPredio.balista, TipoPredio.armadilha]));
+      expect(m.tecnologias[l], isNotEmpty, reason: 'pesquisa melhorias');
+      expect(m.soldadosDe(l).length, greaterThanOrEqualTo(8), reason: 'o exército cresce mesmo em paz');
+    });
+
+    test('reino inimigo que derruba o Centro de uma vila conquistada toma a vila', () {
+      final j = const ModoLivre(vizinhos: 1, guerra: true, semente: 5).fase.nova();
+      final m = j.mundo;
+      final casa = m.centroDe(Lado.jogador)!;
+      final vila = m.porPredio(Lado.jogador, TipoPredio.centro, casa.x - 9, casa.y - 8)..conquistado = true;
+      final casinha = m.porPredio(Lado.jogador, TipoPredio.casa, vila.x + 4, vila.y);
+      final morador = m.porUnidade(Lado.jogador, TipoUnidade.aldeao, vila.cx, vila.cy + 2.5)..vila = vila.id;
+      vila.vida = 1;
+      final g = m.porUnidade(Lado.vermelho, TipoUnidade.guerreiro, vila.cx + 2.5, vila.cy);
+      m.mandar([g.id], vila.id);
+      for (var t = 0.0; t < 20 && vila.lado == Lado.jogador; t += 0.1) {
+        j.passo(0.1);
+      }
+      expect(vila.lado, Lado.vermelho);
+      expect(m.predios.containsKey(vila.id), isTrue, reason: 'o Centro não some: muda de dono');
+      expect(casinha.lado, Lado.vermelho);
+      expect(morador.lado, Lado.vermelho);
+      expect(casa.lado, Lado.jogador, reason: 'a vila principal continua sua');
+      expect(m.perdeuVila, isNotNull);
     });
 
     test('reinos novos ficam mais fortes a cada geração e a horda chega atacando', () {

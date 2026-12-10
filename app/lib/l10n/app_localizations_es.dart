@@ -1204,4 +1204,16 @@ class TextosEs extends Textos {
 
   @override
   String get reinoHorda => '¡Una Horda Bárbara llegó al mapa y ya viene atacando!';
+
+  @override
+  String get vilaTomada => '¡Un reino enemigo tomó una de tus aldeas! Recupérala derribando su Centro.';
+
+  @override
+  String get catEconomia => 'Economía';
+
+  @override
+  String get catExercito => 'Ejército';
+
+  @override
+  String get catDefesa => 'Defensa';
 }

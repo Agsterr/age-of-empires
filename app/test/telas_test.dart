@@ -191,8 +191,12 @@ void main() {
       await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 150), '05-construir', ms: 300);
       await tester.tap(find.text('Construir'));
       await esperar(tester, 500);
-      expect(find.text('Quartel'), findsWidgets);
       await capturar(tester, '05-construir');
+      // Aba Exército: quartel e o que treina soldados.
+      await tester.tap(find.byKey(const Key('aba-exercito')));
+      await esperar(tester, 300);
+      expect(find.text('Quartel'), findsWidgets);
+      await capturar(tester, '05-construir-exercito');
     });
 
     testWidgets('civilização: vila com mercado, forja, mina, madeireira, viveiro e muro', (tester) async {
@@ -295,6 +299,8 @@ void main() {
       await abrirPartida(tester, s, faseNumero(24), j, '', ms: 300);
       await tester.tap(find.text('Construir'));
       await esperar(tester, 500);
+      await tester.tap(find.byKey(const Key('aba-defesa')));
+      await esperar(tester, 300);
       await tester.drag(find.byKey(const Key('listaConstruir')), const Offset(-3000, 0));
       await esperar(tester, 500);
       await capturar(tester, '55-construir-armadilhas');
@@ -583,6 +589,8 @@ void main() {
       }
       expect(m.geracao, 1);
       final novo = m.centroDe(Lado.vermelho)!;
+      // Um batedor seu chega perto: o exército da cidade (que fica escondido) aparece.
+      m.porUnidade(Lado.jogador, TipoUnidade.cavaleiro, novo.cx + 3.5, novo.cy + 6);
       m
         ..semComidaParaDomar =
             null // só o aviso do reino novo

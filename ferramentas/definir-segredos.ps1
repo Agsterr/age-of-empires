@@ -10,7 +10,9 @@ function Put([string]$nome, [string]$valor) {
   $tmp = New-TemporaryFile
   try {
     [IO.File]::WriteAllText($tmp.FullName, $valor, (New-Object Text.UTF8Encoding($false)))
-    Get-Content -Raw $tmp.FullName | gh secret set $nome -R $repo
+    # Pelo pipe o PowerShell 5 acrescenta uma quebra de linha (o base64 da chave fica inválido no CI): o cmd lê o arquivo.
+    cmd /c "gh secret set $nome -R $repo < `"$($tmp.FullName)`""
+    if ($LASTEXITCODE -ne 0) { throw "Falhou ao gravar $nome" }
     Write-Host "  $nome ok"
   } finally { Remove-Item $tmp.FullName -Force }
 }

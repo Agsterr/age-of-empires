@@ -39,7 +39,7 @@ Crie o app no AdMob e **três blocos**: banner, intersticial e premiado. Ligue o
 |---|---|
 | `ANDROID_KEYSTORE_BASE64` | saída do `base64` acima |
 | `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` | senhas da chave |
-| `ANDROID_KEY_ALIAS` | `reinosmax` |
+| `ANDROID_KEY_ALIAS` | `upload` |
 | `ADMOB_APP_ID` | `ca-app-pub-…~…` |
 | `ADMOB_BANNER`, `ADMOB_INTERSTICIAL`, `ADMOB_PREMIADO` | `ca-app-pub-…/…` |
 | `PLAY_SERVICE_ACCOUNT_JSON` | JSON da conta de serviço com acesso de "Lançamento" ao app no Play Console (pode ser a mesma dos outros jogos) |

@@ -906,7 +906,8 @@ class TextosEn extends Textos {
   String get livreGuerra => 'At war';
 
   @override
-  String get livrePazTexto => 'They only fight if you come near their village.';
+  String get livrePazTexto =>
+      'They won\'t attack you (unless you come near their village). Among themselves, nobody is a friend.';
 
   @override
   String get livreGuerraTexto => 'They attack every so often. Defend yourself!';
@@ -1221,4 +1222,13 @@ class TextosEn extends Textos {
 
   @override
   String get catDefesa => 'Defense';
+
+  @override
+  String get livreSalvoTitulo => 'Saved kingdom';
+
+  @override
+  String get livreSalvoTexto => 'You have a kingdom in progress. Continue where you left off or start a new one?';
+
+  @override
+  String get comecarDeNovo => 'Start over';
 }

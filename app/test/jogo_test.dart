@@ -1168,16 +1168,103 @@ void main() {
       expect(j.mundo.fim, Fim.emAndamento);
     });
 
-    test('sem limite de população para o jogador (os vizinhos ainda precisam de casas)', () {
+    test('aldeão que vê soldado inimigo corre para o Centro e volta ao serviço quando o perigo passa', () {
+      final j = const ModoLivre(vizinhos: 0, semente: 3).fase.nova();
+      final m = j.mundo;
+      for (final u in m.unidadesDe(Lado.natureza).toList()) {
+        m.unidades.remove(u.id);
+      }
+      final casa = m.centroDe(Lado.jogador)!;
+      final a = m.aldeoesDe(Lado.jogador).first;
+      final fonte = m.fonteMaisPerto(Lado.jogador, Recurso.madeira, x: casa.cx, y: casa.cy)!;
+      m.mandar([a.id], fonte);
+      for (var t = 0.0; t < 20 && a.tarefa == Tarefa.coletar && !a.trabalhando; t += 0.1) {
+        j.passo(0.1);
+      }
+      final f = m.coisa(fonte)! as Fonte;
+      final inimigo = m.porUnidade(Lado.vermelho, TipoUnidade.guerreiro, f.cx + 2, f.cy + 2)..tarefa = Tarefa.parado;
+      m.lados.add(Lado.vermelho);
+      for (var t = 0.0; t < 6; t += 0.1) {
+        inimigo
+          ..x = a.x + 2
+          ..y = a.y + 2
+          ..presoAte = m.tempo + 1; // fica parado ali, sem bater
+        j.passo(0.1);
+      }
+      expect(a.tarefaAntes, Tarefa.coletar, reason: 'largou o serviço para fugir');
+      expect(casa.distancia(a.x, a.y), lessThan(3), reason: 'correu para o Centro');
+      m.unidades.remove(inimigo.id);
+      for (var t = 0.0; t < 3; t += 0.1) {
+        j.passo(0.1);
+      }
+      expect(a.tarefa, Tarefa.coletar, reason: 'o perigo passou: voltou ao serviço');
+      expect(a.tarefaAntes, isNull);
+    });
+
+    test('soldado que acaba com o inimigo clicado continua a briga com os outros que estão perto', () {
+      final j = const ModoLivre(vizinhos: 1, guerra: true, semente: 5).fase.nova();
+      final m = j.mundo;
+      final casa = m.centroDe(Lado.jogador)!;
+      final meu = m.porUnidade(Lado.jogador, TipoUnidade.cavaleiro, casa.cx, casa.cy + 4);
+      final x = casa.cx + 3, y = casa.cy + 5;
+      final alvo = m.porUnidade(Lado.vermelho, TipoUnidade.aldeao, x, y)..vida = 1;
+      final outro = m.porUnidade(Lado.vermelho, TipoUnidade.guerreiro, x + 2, y)..vida = 1000;
+      m.mandar([meu.id], alvo.id);
+      for (var t = 0.0; t < 10 && m.unidades.containsKey(alvo.id); t += 0.1) {
+        outro.presoAte = m.tempo + 1;
+        j.passo(0.1);
+      }
+      expect(m.unidades.containsKey(alvo.id), isFalse);
+      j.passo(0.1);
+      expect(meu.tarefa, Tarefa.atacar);
+      expect(meu.alvo, outro.id, reason: 'não volta deixando o outro inimigo ali');
+    });
+
+    test('ninguém é amigo: os reinos vizinhos brigam entre si', () {
+      final j = const ModoLivre(vizinhos: 2, semente: 5).fase.nova();
+      final m = j.mundo;
+      expect(m.hostis(Lado.vermelho, Lado.laranja), isTrue);
+      expect(m.hostis(Lado.jogador, Lado.vermelho), isFalse, reason: 'em paz com o jogador');
+    });
+
+    test('torre inimiga acerta soldado de guarda: ele sai do alcance', () {
+      final j = const ModoLivre(vizinhos: 1, guerra: true, semente: 5).fase.nova();
+      final m = j.mundo;
+      final c = m.centroDe(Lado.vermelho)!;
+      final torre = m.porPredio(Lado.vermelho, TipoPredio.torre, c.x - 4, c.y);
+      final s = m.porUnidade(Lado.jogador, TipoUnidade.catapulta, torre.cx - 3, torre.cy)
+        ..guardaX = torre.cx - 3
+        ..guardaY = torre.cy;
+      for (var t = 0.0; t < 8 && m.unidades.containsKey(s.id); t += 0.1) {
+        j.passo(0.1);
+        if (s.tarefa == Tarefa.atacar) s.tarefa = Tarefa.parado; // só de guarda: não foi mandado atacar
+      }
+      final alcance = torre.dados.alcance + torre.tamanho / 2;
+      expect(_dist(s.x, s.y, torre.cx, torre.cy), greaterThan(alcance));
+    });
+
+    test('modo livre: casas aumentam a população até 80 (para todos os reinos)', () {
       final j = const ModoLivre(vizinhos: 1, semente: 7).fase.nova();
       final m = j.mundo;
       final casa = m.centroDe(Lado.jogador)!;
-      for (var i = 0; i < populacaoMaxima + 10; i++) {
+      final antes = m.limitePopulacao(Lado.jogador);
+      expect(antes, lessThan(populacaoMaximaDoLivre), reason: 'começa pequeno: precisa de casas');
+      m.porPredio(Lado.jogador, TipoPredio.casa, casa.x, casa.y);
+      expect(m.limitePopulacao(Lado.jogador), antes + 5);
+      for (var i = 0; i < 30; i++) {
+        m.porPredio(Lado.jogador, TipoPredio.casa, casa.x, casa.y);
+      }
+      expect(m.limitePopulacao(Lado.jogador), populacaoMaximaDoLivre);
+      for (var i = 0; i < 30; i++) {
+        m.porPredio(Lado.vermelho, TipoPredio.casa, casa.x, casa.y);
+      }
+      expect(m.limitePopulacao(Lado.vermelho), populacaoMaximaDoLivre);
+      // Cheio: não treina mais.
+      for (var i = m.populacao(Lado.jogador); i < populacaoMaximaDoLivre; i++) {
         m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, casa.cx + i % 10 * 0.5, casa.cy + 4 + i ~/ 10 * 0.5);
       }
       m.estoque[Lado.jogador]![Recurso.comida] = 1000;
-      expect(m.treinar(casa.id, TipoUnidade.aldeao), isTrue);
-      expect(m.limitePopulacao(Lado.vermelho), lessThanOrEqualTo(populacaoMaxima));
+      expect(m.treinar(casa.id, TipoUnidade.aldeao), isFalse);
     });
 
     test('sozinho: só o reino do jogador', () {
@@ -1198,7 +1285,8 @@ void main() {
           piloto.passo(j.mundo, 0.1);
           j.passo(0.1);
         }
-        expect(j.mundo.prediosDe(Lado.vermelho).any((p) => p.tipo == TipoPredio.madeireira), isTrue);
+        // Em paz cada um cuida da sua economia; em guerra eles também brigam entre si (um pode acabar com o outro).
+        expect(j.inimigos.any((c) => j.mundo.prediosDe(c.lado).any((p) => p.tipo == TipoPredio.madeireira)), isTrue);
         return j.inimigos.fold(0, (n, c) => n + c.ataques);
       }
 
@@ -1670,3 +1758,5 @@ void main() {
     });
   });
 }
+
+double _dist(double x0, double y0, double x1, double y1) => sqrt((x0 - x1) * (x0 - x1) + (y0 - y1) * (y0 - y1));

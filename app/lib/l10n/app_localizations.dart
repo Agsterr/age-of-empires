@@ -1782,7 +1782,7 @@ abstract class Textos {
   /// No description provided for @livrePazTexto.
   ///
   /// In pt, this message translates to:
-  /// **'Só brigam se você chegar perto da vila deles.'**
+  /// **'Não atacam você (só se chegar perto da vila deles). Entre eles, ninguém é amigo.'**
   String get livrePazTexto;
 
   /// No description provided for @livreGuerraTexto.
@@ -2342,6 +2342,24 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'Defesa'**
   String get catDefesa;
+
+  /// No description provided for @livreSalvoTitulo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reino salvo'**
+  String get livreSalvoTitulo;
+
+  /// No description provided for @livreSalvoTexto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você tem um reino em andamento. Quer continuar de onde parou ou começar um reino novo?'**
+  String get livreSalvoTexto;
+
+  /// No description provided for @comecarDeNovo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Começar de novo'**
+  String get comecarDeNovo;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

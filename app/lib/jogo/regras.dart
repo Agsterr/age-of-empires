@@ -475,5 +475,8 @@ const cargaMaxima = 10.0;
 /// População máxima.
 const populacaoMaxima = 50;
 
+/// No modo livre o teto é maior (as casas ainda são necessárias: cada uma dá 5 de população).
+const populacaoMaximaDoLivre = 80;
+
 /// Distância em que soldados parados enxergam e atacam sozinhos.
 const visao = 6.0;

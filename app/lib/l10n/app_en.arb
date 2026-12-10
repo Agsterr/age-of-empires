@@ -281,7 +281,7 @@
   "livreAtitude": "The neighbors are",
   "livrePaz": "At peace",
   "livreGuerra": "At war",
-  "livrePazTexto": "They only fight if you come near their village.",
+  "livrePazTexto": "They won't attack you (unless you come near their village). Among themselves, nobody is a friend.",
   "livreGuerraTexto": "They attack every so often. Defend yourself!",
   "livreEra": "Age",
   "lobo": "Wolf",
@@ -374,5 +374,8 @@
   "vilaTomada": "An enemy kingdom took one of your villages! Win it back by knocking down its Town Center.",
   "catEconomia": "Economy",
   "catExercito": "Army",
-  "catDefesa": "Defense"
+  "catDefesa": "Defense",
+  "livreSalvoTitulo": "Saved kingdom",
+  "livreSalvoTexto": "You have a kingdom in progress. Continue where you left off or start a new one?",
+  "comecarDeNovo": "Start over"
 }

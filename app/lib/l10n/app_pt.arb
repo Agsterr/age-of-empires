@@ -384,7 +384,7 @@
   "livreAtitude": "Os vizinhos ficam",
   "livrePaz": "Em paz",
   "livreGuerra": "Em guerra",
-  "livrePazTexto": "Só brigam se você chegar perto da vila deles.",
+  "livrePazTexto": "Não atacam você (só se chegar perto da vila deles). Entre eles, ninguém é amigo.",
   "livreGuerraTexto": "Atacam de tempos em tempos. Defenda-se!",
   "livreEra": "Era",
   "lobo": "Lobo",
@@ -503,9 +503,21 @@
   "formacaoEspalhada": "Espalhada",
   "loboDomesticado": "Lobo domesticado! Agora é o seu cão de guarda.",
   "semComidaParaDomar": "Falta comida: domesticar custa {n}.",
-  "@semComidaParaDomar": {"placeholders": {"n": {"type": "int"}}},
+  "@semComidaParaDomar": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "caesDemais": "Você já tem {n} cães.",
-  "@caesDemais": {"placeholders": {"n": {"type": "int"}}},
+  "@caesDemais": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "cDomar": "Lobo perto da vila! Toque em Fazer para domesticar (30 de comida).",
   "navio": "Navio de guerra",
   "descNavio": "Atira de longe em barcos, na margem e nas armas da costa.",
@@ -517,5 +529,8 @@
   "vilaTomada": "Um reino inimigo tomou uma das suas vilas! Retome derrubando o Centro dela.",
   "catEconomia": "Economia",
   "catExercito": "Exército",
-  "catDefesa": "Defesa"
+  "catDefesa": "Defesa",
+  "livreSalvoTitulo": "Reino salvo",
+  "livreSalvoTexto": "Você tem um reino em andamento. Quer continuar de onde parou ou começar um reino novo?",
+  "comecarDeNovo": "Começar de novo"
 }

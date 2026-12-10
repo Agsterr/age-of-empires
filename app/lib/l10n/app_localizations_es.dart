@@ -907,7 +907,7 @@ class TextosEs extends Textos {
   String get livreGuerra => 'En guerra';
 
   @override
-  String get livrePazTexto => 'Solo pelean si te acercas a su aldea.';
+  String get livrePazTexto => 'No te atacan (salvo si te acercas a su aldea). Entre ellos, nadie es amigo.';
 
   @override
   String get livreGuerraTexto => 'Atacan de vez en cuando. ¡Defiéndete!';
@@ -1216,4 +1216,13 @@ class TextosEs extends Textos {
 
   @override
   String get catDefesa => 'Defensa';
+
+  @override
+  String get livreSalvoTitulo => 'Reino guardado';
+
+  @override
+  String get livreSalvoTexto => 'Tienes un reino en curso. ¿Quieres continuar donde lo dejaste o empezar uno nuevo?';
+
+  @override
+  String get comecarDeNovo => 'Empezar de nuevo';
 }

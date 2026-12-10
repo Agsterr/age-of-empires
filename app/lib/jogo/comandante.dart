@@ -78,7 +78,8 @@ class Comandante {
   final int torres;
 
   double? _proximoAtaque;
-  double _pensar = 0;
+  // Cada reino pensa num momento diferente do segundo (não pesam todos no mesmo quadro).
+  late double _pensar = lado.index * 0.29;
   int _tipo = 0;
   int ataques = 0;
 
@@ -115,33 +116,39 @@ class Comandante {
   /// Quantos soldados o último alvo pedia (o exército em casa cresce até lá).
   int _precisa = 0;
 
-  /// Força que defende o prédio [p]: soldados do jogador perto, torres e balistas valem mais.
+  /// Força que defende o prédio [p]: soldados do dono perto, torres e balistas valem mais.
   static double _defesa(Mundo m, Predio p) {
     var f = 0.0;
-    for (final u in m.unidadesDe(Lado.jogador)) {
+    for (final u in m.unidadesDe(p.lado)) {
       if (u.soldado && p.distancia(u.x, u.y) < 10) f += 1;
     }
-    for (final o in m.prediosDe(Lado.jogador)) {
+    for (final o in m.prediosDe(p.lado)) {
       if ((o.tipo == TipoPredio.torre || o.tipo == TipoPredio.balista) && o.distancia(p.cx, p.cy) < 8) f += 2;
     }
     return f;
   }
 
-  /// Modo livre: ataca a vila do jogador mais fácil de tomar (perto, pouco defendida; vila conquistada primeiro).
+  /// Modo livre: ninguém é amigo. Ataca a vila mais fácil de tomar, seja do jogador ou de outro reino
+  /// (perto, pouco defendida; vila que o jogador conquistou primeiro).
   Predio? _alvoMaisFraco(Mundo m) {
     final casa = m.centroDe(lado);
-    final centros = m.prediosDe(Lado.jogador).where((p) => p.tipo == TipoPredio.centro).toList();
-    if (centros.isEmpty) return m.prediosDe(Lado.jogador).firstOrNull;
     Predio? melhor;
     var nota = double.infinity;
-    for (final c in centros) {
-      final n = (casa == null ? 0 : casa.distancia(c.cx, c.cy) / 5) + _defesa(m, c) * 1.5 + (c.conquistado ? 0 : 6);
+    for (final c in m.predios.values) {
+      if (c.tipo != TipoPredio.centro || !m.hostis(lado, c.lado) || c.lado == Lado.natureza) continue;
+      if (c.lado == Lado.jogador && m.emPaz.contains(lado)) continue;
+      // Reino que acabou de chegar (ou eu mesmo recém-chegado): deixa crescer antes de brigar com outro reino.
+      if (c.lado != Lado.jogador && (m.crescendo(c.lado) || m.crescendo(lado))) continue;
+      final n =
+          (casa == null ? 0 : casa.distancia(c.cx, c.cy) / 5) +
+          _defesa(m, c) * 1.5 +
+          (c.lado == Lado.jogador && c.conquistado ? 0 : 6);
       if (n < nota) {
         nota = n;
         melhor = c;
       }
     }
-    return melhor;
+    return melhor ?? m.prediosDe(Lado.jogador).firstOrNull;
   }
 
   /// Chamado a cada passo do mundo.
@@ -173,6 +180,7 @@ class Comandante {
     for (final p in m.prediosDe(lado).where((p) => p.queimando).toList()) {
       m.mandarApagar(p, n: 2);
     }
+    _tentouObra = false;
     _economia(m, centro);
     _exercito(m);
     _atacar(m);
@@ -254,7 +262,7 @@ class Comandante {
     // No modo livre o reino tem gente para tocar duas obras ao mesmo tempo.
     if (obras >= (economiaCompleta && m.aldeoesDe(lado).length >= 10 ? 2 : 1)) return;
     final pop = m.populacao(lado), limite = m.limitePopulacao(lado);
-    if (pop >= limite - 2 && limite < populacaoMaxima) {
+    if (pop >= limite - 2 && limite < m.tetoDePopulacao) {
       _construir(m, TipoPredio.casa);
       return;
     }
@@ -320,9 +328,21 @@ class Comandante {
     return !m.fontes.values.any((f) => f.tipo == TipoFonte.frutas && c.distancia(f.cx, f.cy) < 10);
   }
 
+  /// Prédio que não coube (ou faltou recurso): só tenta de novo depois desse tempo.
+  final _naoDeu = <TipoPredio, double>{};
+
+  /// Já tentou uma obra neste pensamento (procurar lugar custa caro: uma por segundo).
+  bool _tentouObra = false;
+
   bool _construir(Mundo m, TipoPredio tipo, {bool frente = false}) {
+    if (_tentouObra || (_naoDeu[tipo] ?? -1) > m.tempo) return false;
+    if (!m.podePagar(lado, dadosDoPredio[tipo]!.custo)) return false;
+    _tentouObra = true;
     final p = m.lugarPara(lado, tipo, frente: frente);
-    if (p == null) return false;
+    if (p == null) {
+      _naoDeu[tipo] = m.tempo + 30;
+      return false;
+    }
     final quem = m.aldeaoMaisPerto(lado, p.x + 1.0, p.y + 1.0, menos: Recurso.comida);
     if (quem == null) return false;
     return m.construir(lado, tipo, p.x, p.y, construtores: [quem.id]) != null;
@@ -356,7 +376,12 @@ class Comandante {
 
   void _defender(Mundo m, Predio centro) {
     final invasor = m.unidades.values
-        .where((u) => m.hostis(u.lado, lado) && m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 6))
+        .where(
+          (u) =>
+              m.hostis(u.lado, lado) &&
+              (u.lado == Lado.jogador || u.bicho || !(m.crescendo(u.lado) || m.crescendo(lado))) &&
+              m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 6),
+        )
         .firstOrNull;
     if (invasor == null) return;
     final perto = m.soldadosDe(lado).where((s) => s.tarefa == Tarefa.parado || s.tarefa == Tarefa.mover);
@@ -379,22 +404,10 @@ class Comandante {
     if (prontos < precisa && m.tempo < quando + intervalo) return;
     if (prontos == 0) return;
     var grupo = emCasa.take(max(onda, precisa)).map((s) => s.id).toList();
-    if (economiaCompleta && prontos < precisa * 0.7) {
-      // Sozinho é fraco demais: chama os outros reinos em guerra para atacarem juntos o mesmo alvo.
-      final aliados = [
-        for (final l in m.lados)
-          if (l != lado && l.inimigo && l != Lado.natureza && !m.emPaz.contains(l) && m.centroDe(l) != null)
-            ...m.soldadosDe(l).where((s) => s.tarefa == Tarefa.parado).skip(3), // cada um deixa 3 em casa
-      ];
-      final esperando = m.tempo - quando;
-      if (prontos + aliados.length >= precisa * 0.8 || esperando > intervalo * 3) {
-        // Junto (ou cansou de esperar): vai todo mundo.
-        grupo = [...emCasa.map((s) => s.id), ...aliados.map((s) => s.id)];
-      } else {
-        // Ainda fraco: espera crescer (o exército em casa cresce para chegar lá).
-        _precisa = precisa;
-        return;
-      }
+    if (economiaCompleta && prontos < precisa * 0.7 && m.tempo - quando <= intervalo * 3) {
+      // Sozinho é fraco demais: espera o exército crescer (cresce até [_precisa]); cansou de esperar, vai assim mesmo.
+      _precisa = precisa;
+      return;
     }
     if (incendeia && ataques.isOdd) {
       m.atacarCom(lado, Estrategia.incendiar, ids: grupo);
@@ -417,7 +430,7 @@ class Conselheiro {
   int exercitoParaAtacar(Mundo m) {
     final deles = m.unidades.values.where((u) => m.hostis(u.lado, lado) && u.soldado).length;
     final torres = m.predios.values.where((p) => m.hostis(p.lado, lado) && p.tipo == TipoPredio.torre).length;
-    return max(4, (deles * 1.3).ceil() + 2 + torres * 2);
+    return max(4, (deles * 1.3).ceil() + 3 + torres * 2);
   }
 
   static const lado = Lado.jogador;
@@ -473,7 +486,7 @@ class Conselheiro {
     if (lobo != null) yield Conselho.domar;
     final pop = m.populacao(lado), limite = m.limitePopulacao(lado);
     final casaEmObra = obras.any((p) => p.tipo == TipoPredio.casa);
-    if (pop >= limite - 1 && limite < populacaoMaxima && !casaEmObra && paga(TipoPredio.casa)) {
+    if (pop >= limite - 1 && limite < m.tetoDePopulacao && !casaEmObra && paga(TipoPredio.casa)) {
       yield Conselho.casa;
     }
     final aldeoes = m.aldeoesDe(lado).length + centro.fila.length;
@@ -603,7 +616,12 @@ class Conselheiro {
         return fogo.isEmpty ? null : Point(fogo.first.cx, fogo.first.cy);
       case Conselho.defender:
         final invasor = m.unidades.values
-            .where((u) => m.hostis(u.lado, lado) && m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 6))
+            .where(
+              (u) =>
+                  m.hostis(u.lado, lado) &&
+                  (u.lado == Lado.jogador || u.bicho || !(m.crescendo(u.lado) || m.crescendo(lado))) &&
+                  m.prediosDe(lado).any((p) => p.distancia(u.x, u.y) < 6),
+            )
             .firstOrNull;
         if (invasor == null) return null;
         m.soltarTodos(lado);

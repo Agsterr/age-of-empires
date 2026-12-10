@@ -39,6 +39,60 @@ class _LivreTelaState extends State<LivreTela> {
   Cenario cenario = Cenario.campo;
   bool mar = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // Tem reino salvo: pergunta logo se continua ou começa de novo.
+    if (s.progresso.partidaLivre != null) WidgetsBinding.instance.addPostFrameCallback((_) => _perguntar());
+  }
+
+  Future<void> _perguntar() async {
+    final salva = s.progresso.partidaLivre;
+    if (salva == null || !mounted) return;
+    final t = context.t;
+    final continuar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const ValueKey('perguntaLivre'),
+        title: Text(t.livreSalvoTitulo, style: estilo(26, cor: Cores.ouro)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              t.livreSalvoTexto,
+              textAlign: TextAlign.center,
+              style: estilo(16, cor: Colors.white, peso: FontWeight.w500, altura: 1.25),
+            ),
+            const SizedBox(height: 14),
+            BotaoGrande(
+              key: const ValueKey('perguntaContinuar'),
+              texto: t.continuar,
+              subtitulo: '${nomeDaEra(context, salva.modo.era)} · ${tempoEmTexto(salva.tempo)}',
+              icone: Icons.restore_rounded,
+              altura: 60,
+              tamanhoTexto: 22,
+              cores: BotaoGrande.verde,
+              corTexto: const Color(0xFF053B22),
+              onTap: () => Navigator.pop(context, true),
+            ),
+            const SizedBox(height: 10),
+            BotaoGrande(
+              key: const ValueKey('perguntaNovo'),
+              texto: t.comecarDeNovo,
+              icone: Icons.refresh_rounded,
+              altura: 50,
+              tamanhoTexto: 18,
+              cores: BotaoGrande.azul,
+              corTexto: Colors.white,
+              onTap: () => Navigator.pop(context, false),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (continuar == true && mounted) await _jogar(salva.modo);
+  }
+
   Future<void> _jogar(ModoLivre modo) async {
     await Navigator.of(context).push(rota<void>(PartidaTela(servicos: s, fase: modo.fase)));
     if (mounted) setState(() {});

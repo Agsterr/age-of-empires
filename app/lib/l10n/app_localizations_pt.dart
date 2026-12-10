@@ -906,7 +906,7 @@ class TextosPt extends Textos {
   String get livreGuerra => 'Em guerra';
 
   @override
-  String get livrePazTexto => 'Só brigam se você chegar perto da vila deles.';
+  String get livrePazTexto => 'Não atacam você (só se chegar perto da vila deles). Entre eles, ninguém é amigo.';
 
   @override
   String get livreGuerraTexto => 'Atacam de tempos em tempos. Defenda-se!';
@@ -1215,4 +1215,14 @@ class TextosPt extends Textos {
 
   @override
   String get catDefesa => 'Defesa';
+
+  @override
+  String get livreSalvoTitulo => 'Reino salvo';
+
+  @override
+  String get livreSalvoTexto =>
+      'Você tem um reino em andamento. Quer continuar de onde parou ou começar um reino novo?';
+
+  @override
+  String get comecarDeNovo => 'Começar de novo';
 }

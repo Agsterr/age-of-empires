@@ -182,11 +182,16 @@ Leo continuam com o ataque "pela frente".
 ## Modo livre (`ModoLivre` em `fases.dart`, tela `livre_tela.dart`)
 Botão **MODO LIVRE** na tela inicial. Sem vitória nem relógio: viver no reino. O jogador escolhe 0 a 3 reinos
 vizinhos, **em paz** ou **em guerra**, e a era (só as já liberadas nas fases). Mapa grande, tudo liberado, poderes
-valem. Partida salva à parte (`Progresso.partidaLivre`); "Novo reino" sorteia outro mapa.
+valem. Partida salva à parte (`Progresso.partidaLivre`); "Novo reino" sorteia outro mapa. Ao abrir o modo livre com
+  reino salvo, a tela pergunta logo: **Continuar** ou **Começar de novo** (que só fecha a pergunta; o salvo só some
+  ao tocar em "Novo reino").
 - **Em paz:** os vizinhos não atacam; se os seus soldados chegarem perto do Centro deles (9 casas) ou se alguém ferir
   alguém, entram em guerra (`Mundo.emPaz`, `hostis`). Torres não atiram em quem está em paz.
 - **Em guerra:** ataques a partir de 6 min, a cada ~2 min, ondas que crescem até um teto pela era.
-- Os vizinhos não brigam entre si (`vizinhosAliados`, só no modo livre) e têm economia completa.
+- **Ninguém é amigo:** os reinos brigam entre si (`hostis`; a paz é só com o jogador). O comandante escolhe o alvo mais
+  fácil entre o jogador e os outros reinos; os guardas defendem a própria vila mas não ficam se gastando na fronteira
+  (`_brigaDeFronteira`: só brigam com outro reino a até 5 casas dos prédios deles). Reino recém-chegado tem 150 s para
+  crescer sem ser atacado por outro reino (`Mundo.nasceuEm`, `tempoDeCrescer`), e nasce a 13+ casas dos outros.
 - Perder o Centro acaba com aquele reino (apaga o salvo).
 - **Sem nada engessado:** o jogador constrói em qualquer canto do mapa (`Mundo.obraLivre`), só não a menos de 7 casas
   de um Centro inimigo (`distanciaDoInimigo`); a madeireira ainda precisa de árvores e a mina de um veio de ouro.
@@ -194,8 +199,8 @@ valem. Partida salva à parte (`Progresso.partidaLivre`); "Novo reino" sorteia o
 - **Auto e Leo no modo livre:** querem 24 aldeões (mais 8 por Centro a mais, até 60; `Conselheiro.metaDeAldeoes`)
   em vez de 16, e mantêm gente no ouro: se há menos aldeões no ouro que o peso dele pede, mandam mais
   (`Conselho.ouro`); com menos de 200 de ouro e comida ou madeira sobrando, o peso do ouro sobe de 0,22 para 0,35.
-- **Sem limite de população** (`Mundo.populacaoLivre`): o jogador treina quantos quiser, sem precisar de casas; no
-  topo aparece só quantos são. Os vizinhos continuam com o teto de sempre (`populacaoMaxima`).
+- **População até 80** (`populacaoMaximaDoLivre`, `Mundo.tetoDePopulacao`): como os vizinhos, o jogador precisa de
+  casas (+5 cada; o Centro +5) e o teto é 80 para todos (50 nas fases). No topo aparece população/limite.
 - **Tamanho do mapa** (`ModoLivre.tamanho`, `tamanhosDoLivre`): Grande 30x40, Enorme 46x64 (padrão), Gigante 64x90.
   Nos mapas novos há bosques, minas e frutas espalhados pelo mapa todo (`_espalhar`).
 - **Cenário** (`Cenario`): Campo; Deserto (areia, palmeiras e cactos, metade das árvores, mais ouro, oásis com
@@ -245,11 +250,27 @@ valem. Partida salva à parte (`Progresso.partidaLivre`); "Novo reino" sorteia o
   melhorias (`_pesquisar`). O exército que fica em casa cresce com o tempo, mesmo em paz.
 - **Atacam com inteligência:** escolhem a vila do jogador mais fácil (perto, pouco defendida, vila conquistada antes da
   principal: `_alvoMaisFraco`) e juntam gente para vencer quem a defende (soldados perto + torres e balistas valendo 2).
-  Sozinhos fracos demais, chamam os outros reinos em guerra para atacar juntos; depois de esperar 3 intervalos vão
-  assim mesmo.
+  Sozinhos fracos demais, esperam o exército crescer; depois de esperar 3 intervalos vão assim mesmo.
 - **Tomam vilas:** reino inimigo que derruba o Centro de uma vila que o jogador conquistou fica com ela (Centro,
   prédios em volta e aldeões da vila: `Mundo._tomarVila`); aviso na tela. Retoma-se derrubando o Centro de novo.
 - Briga com bicho não acaba a paz com o jogador (`_quebrarPaz`).
+
+## Inteligência dos personagens
+
+- **Aldeão foge do perigo** (do jogador sempre; de todos no modo livre): a cada 0,4 s olha em volta (`Mundo.ameaca`):
+  soldado ou bicho bravo inimigo a até 4,5 casas (arqueiro: alcance + 1,5) ou torre/Centro inimigo que alcança ali.
+  Larga o serviço e corre para o Centro (ou quartel/QG) mais perto que não esteja ameaçado; sem casa segura, corre
+  para o lado contrário. Passado o perigo, volta ao que fazia se o lugar estiver seguro, ou procura outra fonte
+  (`_fugir`, `_voltarDaFuga`). Ordem do jogador vale por 3 s antes de ele fugir de novo. Na hora de escolher onde
+  trabalhar, pula fontes perto de soldados e bichos bravos inimigos (`fonteMaisPerto`), além das perto de prédios
+  inimigos.
+- **Soldado continua a briga:** acabou com o inimigo que você tocou e há outro soldado inimigo a até 6 casas? Ataca
+  esse (não volta deixando os outros). Mandar atacar alguém muda o ponto de guarda para lá.
+- **Saem do alcance da torre:** soldado de guarda (parado) que leva flechada de torre ou Centro inimigo recua para fora
+  do alcance (`_sairDoAlcance`).
+- **Escolta para domesticar:** aldeão indo domesticar um lobo de um bando chama até 4 soldados parados a até 18 casas,
+  que ficam de guarda ao lado dele (`_escoltar`). O bando quieto ninguém mata: só brigam com lobo que avançar.
+- **Cão tem faro:** lobo domesticado vê o inimigo a 9 casas (os outros a 6) e corre para morder.
  (`Mundo.geracao`, salva): a era sobe uma a cada dois reinos novos, os guardas e os
   grupos de ataque crescem (até a 8ª geração). A cada dois reinos novos chega **um vizinho a mais** (até 3: vermelho,
   laranja, roxo), que também é salvo e volta ao continuar.

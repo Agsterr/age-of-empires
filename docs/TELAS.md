@@ -35,7 +35,7 @@ O banner aparece como uma faixa cinza "Anúncio (banner)" nas capturas, para mos
 | `46-construir-tudo`, `46-construir-tudo-rolado` | Lista de construir rolando de lado com todos os prédios |
 | `47-heroi` | Soldado Herói escolhido (posto no painel) |
 | `48-pequena-mercado`, `48-pequena-forja`, `49-tablet-vila` | Mercado e forja na tela pequena e no tablet |
-| `50-livre-escolha`, `50-livre-continuar`, `51-livre-dica` | Modo livre: escolher vizinhos, paz/guerra e era; com reino salvo; dica do Leo (`fluxo_test`) |
+| `50-livre-escolha`, `50-livre-continuar`, `51-livre-dica` | Modo livre: escolher vizinhos, paz/guerra e era; com reino salvo (pergunta continuar ou começar de novo); dica do Leo (`fluxo_test`) |
 | `52-armadilhas` | Estacas disparando, buraco, fogo aceso e areia movediça na frente da vila, com saque subindo |
 | `53-centro-pesquisa`, `54-centro-batalha` | Painéis dos centros (Disciplina trancada até o Treinamento) |
 | `55-construir-armadilhas` | Fim da lista de construir com os centros e as armadilhas |

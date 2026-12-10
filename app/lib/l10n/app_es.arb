@@ -281,7 +281,7 @@
   "livreAtitude": "Los vecinos están",
   "livrePaz": "En paz",
   "livreGuerra": "En guerra",
-  "livrePazTexto": "Solo pelean si te acercas a su aldea.",
+  "livrePazTexto": "No te atacan (salvo si te acercas a su aldea). Entre ellos, nadie es amigo.",
   "livreGuerraTexto": "Atacan de vez en cuando. ¡Defiéndete!",
   "livreEra": "Era",
   "lobo": "Lobo",
@@ -374,5 +374,8 @@
   "vilaTomada": "¡Un reino enemigo tomó una de tus aldeas! Recupérala derribando su Centro.",
   "catEconomia": "Economía",
   "catExercito": "Ejército",
-  "catDefesa": "Defensa"
+  "catDefesa": "Defensa",
+  "livreSalvoTitulo": "Reino guardado",
+  "livreSalvoTexto": "Tienes un reino en curso. ¿Quieres continuar donde lo dejaste o empezar uno nuevo?",
+  "comecarDeNovo": "Empezar de nuevo"
 }

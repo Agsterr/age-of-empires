@@ -53,8 +53,19 @@ void main() {
       expect(s.progresso.partidaSalva, isNull, reason: 'o salvo das fases não muda');
       await tester.pumpWidget(const SizedBox());
       await abrir(tester, s, LivreTela(servicos: s), '50-livre-continuar');
-      expect(find.text('CONTINUAR'), findsOneWidget);
-      await tester.tap(find.text('CONTINUAR'));
+      // Tem reino salvo: pergunta logo se continua ou começa de novo.
+      expect(find.byKey(const ValueKey('perguntaLivre')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('perguntaNovo')));
+      await esperar(tester, 400);
+      expect(find.byKey(const ValueKey('perguntaLivre')), findsNothing);
+      expect(
+        find.text('CONTINUAR'),
+        findsOneWidget,
+        reason: 'começar de novo só fecha a pergunta: o salvo continua lá',
+      );
+      await tester.pumpWidget(const SizedBox());
+      await abrir(tester, s, LivreTela(servicos: s), '');
+      await tester.tap(find.byKey(const ValueKey('perguntaContinuar')));
       await esperar(tester, 900);
       final volta = tester.state<PartidaTelaState>(find.byType(PartidaTela));
       expect(volta.retomada, isTrue);

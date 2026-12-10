@@ -1341,6 +1341,47 @@ void main() {
       expect(m.unidadesDe(Lado.natureza), isNotEmpty);
     });
 
+    test('lobo: enquanto um é domesticado o bando fica manso; soldado, cão e torre não matam (só mandando)', () {
+      final j = const ModoLivre(vizinhos: 0, semente: 31, tamanho: 1, cenario: Cenario.gelo).fase.nova();
+      final m = j.mundo;
+      for (final u in m.unidadesDe(Lado.natureza).toList()) {
+        m.unidades.remove(u.id);
+      }
+      final casa = m.centroDe(Lado.jogador)!;
+      m.estoque[Lado.jogador]![Recurso.comida] = 500;
+      final lobos = [
+        for (var i = 0; i < 3; i++) m.porUnidade(Lado.natureza, TipoUnidade.lobo, casa.cx + 4 + i * 0.4, casa.cy - 4),
+      ];
+      final aldeao = m.porUnidade(Lado.jogador, TipoUnidade.aldeao, casa.cx + 1, casa.cy - 4);
+      final guarda = m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, casa.cx + 1, casa.cy - 3);
+      guarda
+        ..guardaX = guarda.x
+        ..guardaY = guarda.y;
+      m.porPredio(Lado.jogador, TipoPredio.torre, (casa.cx + 2).floor(), (casa.cy - 6).floor());
+      m.mandar([guarda.id, aldeao.id], lobos[0].id);
+      for (var t = 0.0; t < 40; t += 0.1) {
+        j.passo(0.1);
+        if (aldeao.tarefa != Tarefa.domesticar) {
+          final selvagens = lobos.where((l) => l.bicho).toList();
+          if (selvagens.isNotEmpty) m.mandar([aldeao.id], selvagens.first.id);
+        }
+      }
+      expect(
+        lobos.every((l) => m.unidades.containsKey(l.id) && l.lado == Lado.jogador),
+        isTrue,
+        reason: 'os 3 viraram cães',
+      );
+      expect(m.unidades.containsKey(aldeao.id), isTrue);
+      // Mandar atacar um lobo manso ainda funciona.
+      final outro = m.porUnidade(Lado.natureza, TipoUnidade.lobo, casa.cx - 4, casa.cy + 5);
+      outro.mansoAte = m.tempo + 30;
+      m.mandar([guarda.id], outro.id);
+      for (var t = 0.0; t < 30 && m.unidades.containsKey(outro.id); t += 0.1) {
+        j.passo(0.1);
+      }
+      expect(m.unidades.containsKey(outro.id), isFalse);
+    });
+
     test('lobo: aldeão com 30 de comida domestica, vira cão do reino; no máximo 5', () {
       const modo = ModoLivre(vizinhos: 0, semente: 31, tamanho: 1, cenario: Cenario.gelo);
       final j = modo.fase.nova();

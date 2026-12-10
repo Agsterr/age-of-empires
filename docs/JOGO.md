@@ -219,7 +219,7 @@ valem. Partida salva à parte (`Progresso.partidaLivre`); "Novo reino" sorteia o
   (`Jogo.voltaDosBichos`), se sobrou pouco bicho, chega um bando novo (`Mundo.soltarBando`).
 - **Domesticar lobo:** com aldeão escolhido, toque num lobo selvagem: o aldeão mais perto leva 30 de comida
   (`Mundo.comidaParaDomar`), chega perto e, depois de 4 s ao lado dele (`tempoParaDomar`), o lobo vira **cão** do
-  reino (lenço na cor do dono). Desde que o aldeão sai para domesticar, o lobo fica quieto (o resto do bando ainda morde), e os seus soldados não o atacam. O cão briga
+  reino (lenço na cor do dono). Desde que o aldeão sai para domesticar, o **bando todo** (lobos a até 5 casas) fica manso por 30 s (`Mundo.tempoManso`, renovado enquanto há alguém domesticando): não morde, e soldados, cães e torres não o atacam sozinhos, então dá para domar o bando inteiro. Mandar atacar um lobo manso, ou ele apanhar, faz ele voltar a brigar. O cão briga
   como soldado, não ocupa vaga na população e o máximo é 5 (`maximoDeCaes`). Urso não se domestica. Só o jogador
   domestica (`Tarefa.domesticar`).
   Quando um lobo chega a 14 casas da vila e dá para domesticar, o **Leo sugere** ("Lobo perto da vila!") e o botão

@@ -134,6 +134,9 @@ class Unidade {
   /// Quando levou o último golpe (quem apanhou há pouco não se cura na base).
   double apanhouEm = -100;
 
+  /// Bicho manso até esse tempo: o bando de um lobo que está sendo domesticado fica quieto e ninguém ataca sozinho.
+  double mansoAte = -100;
+
   /// O que fazer depois de atravessar o mar (ou, no barco, onde deixar o pessoal).
   Tarefa? depois;
   int? alvoDepois;
@@ -1302,6 +1305,7 @@ class Mundo {
         case Unidade a when a.bicho && a.tipo == TipoUnidade.lobo && u.aldeao && u.lado == Lado.jogador:
           _domesticar(u, a);
         case Unidade a when a.lado != u.lado:
+          a.mansoAte = -100; // mandou atacar um bicho manso: ele volta a ser alvo
           _atacar(u, a.id);
         case Predio p:
           moverPara([u.id], p.cx, p.cy + p.tamanho / 2 + 1);
@@ -1939,7 +1943,7 @@ class Mundo {
       u.vida = min(u.vidaMaxima, u.vida + curaNaBase * dt);
     }
     // Lobo que um aldeão vem domesticar fica quieto esperando (os outros do bando ainda mordem).
-    if (u.bicho && _sendoDomado(u.id)) {
+    if (_manso(u)) {
       u
         ..tarefa = Tarefa.parado
         ..alvo = null
@@ -2027,6 +2031,21 @@ class Mundo {
 
   bool _sendoDomado(int id) => unidades.values.any((v) => v.tarefa == Tarefa.domesticar && v.alvo == id);
 
+  /// Por quanto tempo o bando fica manso depois de um aldeão ir domesticar um dos lobos (dá tempo de domar o resto).
+  static const tempoManso = 30.0;
+
+  /// Bicho quieto: sendo domesticado ou do bando de um que está (ninguém ataca sozinho; só mandando).
+  bool _manso(Unidade u) => u.bicho && (u.mansoAte > tempo || _sendoDomado(u.id));
+
+  /// Acalma o bando em volta do lobo [lobo] (lobos selvagens a até 5 casas).
+  void _acalmarBando(Unidade lobo) {
+    for (final b in unidades.values) {
+      if (b.bicho && b.tipo == TipoUnidade.lobo && _dist(b.x, b.y, lobo.x, lobo.y) <= 5) {
+        b.mansoAte = max(b.mansoAte, tempo + tempoManso);
+      }
+    }
+  }
+
   void _domesticar(Unidade u, Unidade lobo) {
     if (caesDe(u.lado) >= maximoDeCaes) {
       caesDemais = tempo;
@@ -2049,6 +2068,8 @@ class Mundo {
         ..trabalhando = false;
       return;
     }
+    // O bando todo fica quieto enquanto um deles é domesticado (e um tempo depois, para domar o resto).
+    _acalmarBando(lobo);
     final d = _dist(u.x, u.y, lobo.x, lobo.y);
     if (d > 1.3) {
       // Apanhou ou o lobo fugiu: recomeça quando chegar perto de novo.
@@ -2507,7 +2528,7 @@ class Mundo {
     }
     // O alvo deixou de ser inimigo (reino conquistado, paz): para de bater.
     final dono = alvo is Unidade ? alvo.lado : (alvo as Predio).lado;
-    if (dono == u.lado) {
+    if (dono == u.lado || (alvo is Unidade && _manso(alvo))) {
       u.alvo = null;
       _depoisDaBriga(u);
       return;
@@ -2836,7 +2857,8 @@ class Mundo {
     }
     alvo
       ..vida -= dano
-      ..apanhouEm = tempo;
+      ..apanhouEm = tempo
+      ..mansoAte = -100; // bicho que apanha volta a brigar
     if (quem != null) _ganharXp(quem, alvo.vida <= 0 ? 1.15 : 0.15);
     if (alvo.vida <= 0) {
       unidades.remove(alvo.id);
@@ -3112,10 +3134,8 @@ class Mundo {
       if (soSoldados && u.aldeao) continue;
       final d = _dist(x, y, u.x, u.y);
       if (d > raio) continue;
-      // Lobo que um aldeão do reino está domesticando: os soldados deixam em paz.
-      if (u.bicho && unidades.values.any((v) => v.lado == l && v.tarefa == Tarefa.domesticar && v.alvo == u.id)) {
-        continue;
-      }
+      // Lobo manso (sendo domesticado ou do bando dele): soldados, cães e torres deixam em paz.
+      if (_manso(u)) continue;
       final n = d + (u.aldeao ? 2.5 : 0) - (prefere.contains(u.tipo) ? 2.5 : 0);
       if (n < nota) {
         nota = n;

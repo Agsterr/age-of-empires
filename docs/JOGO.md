@@ -203,7 +203,7 @@ valem. Partida salva à parte (`Progresso.partidaLivre`); "Novo reino" sorteia o
 - **Mar** (`ModoLivre.mar`): um mar de ponta a ponta no meio, sem ponte. **Porto** (2x2, 150 madeira) encostado
   na água faz **Barco** (140 madeira, 240 de vida, não briga, leva 10). Mandou alguém para a outra terra? Ele vai
   até a margem, o barco busca, atravessa e deixa todos seguindo a ordem (`Tarefa.embarcar/buscar/levar`,
-  `Mundo.abordo`). Barco afundado leva quem está dentro. Sem barco, ninguém anda na água e aparece um aviso. Os
+  `Mundo.abordo`). Barco afundado leva quem está dentro. Sem barco, ninguém anda na água e aparece um aviso. O passo de quem é de terra nunca entra na água (e o do barco nunca sai dela): sem caminho, a unidade desliza pela margem ou para ali (`Mundo._passo`). O barco só espera numa margem aonde dá para chegar a pé (`_chaoAlcancavel`); se não der, quem ia embarcar procura outro barco. Os
   vizinhos também fazem porto e barco quando o mar os separa do jogador.
 - **Navio de guerra** (`TipoUnidade.navio`, no Porto: 160 madeira e 60 ouro; 320 de vida, ataque 9, alcance 7):
   anda só na água, vigia perto do porto e atira em barcos, em quem está na margem e nos prédios da costa (dano dobrado

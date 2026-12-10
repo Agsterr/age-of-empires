@@ -1054,6 +1054,22 @@ void main() {
       expect(m.unidades.containsKey(navio.id), isFalse);
     });
 
+    test('sem caminho, ninguém anda por cima do mar (para na margem)', () {
+      final (m, _) = mundoComMar();
+      final g = m.porUnidade(Lado.vermelho, TipoUnidade.guerreiro, 15.5, 6.5);
+      // Como quando o caminho não é achado: vai reto para o outro lado.
+      g
+        ..tarefa = Tarefa.atacarMovendo
+        ..destinoX = 15.5
+        ..destinoY = 15.5
+        ..caminho = [];
+      for (var t = 0.0; t < 10; t += 0.1) {
+        m.passo(0.1);
+        expect(m.ehAgua(g.x.floor(), g.y.floor()), isFalse, reason: 'em t=$t está na água');
+      }
+      expect(g.y, lessThan(9.2));
+    });
+
     test('mar separa as terras; porto só encostado na água', () {
       final (m, _) = mundoComMar();
       expect(m.separados(9.5, 17.5, 9.5, 3.5), isTrue);

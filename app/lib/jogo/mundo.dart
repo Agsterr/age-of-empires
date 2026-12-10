@@ -628,7 +628,9 @@ class Mundo {
   }
 
   /// Casa de água do mar [mar] encostada na terra [ilha], a mais perto de (x, y).
-  Point<int>? costa(int ilha, int mar, double x, double y) {
+  ///
+  /// Com [chao], só vale margem cujo chão está nesse conjunto (casas aonde quem embarca consegue andar).
+  Point<int>? costa(int ilha, int mar, double x, double y, {Set<int>? chao}) {
     Point<int>? melhor;
     var d = double.infinity;
     final mapa = _mapaDeIlhas;
@@ -638,7 +640,12 @@ class Mundo {
       for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
         final nx = a.x + dx, ny = a.y + dy;
         // A margem precisa de chão livre (sem árvore nem prédio) para a gente chegar até o barco.
-        if (dentro(nx, ny) && mapa[ny * largura + nx] == ilha && livre(nx, ny)) encosta = true;
+        if (dentro(nx, ny) &&
+            mapa[ny * largura + nx] == ilha &&
+            livre(nx, ny) &&
+            (chao == null || chao.contains(ny * largura + nx))) {
+          encosta = true;
+        }
       }
       if (!encosta) continue;
       final dd = _dist(a.x + 0.5, a.y + 0.5, x, y);
@@ -2145,6 +2152,8 @@ class Mundo {
   /// Quem vai atravessar o mar: chama um barco do lado e vai para a margem. Devolve false se não há barco.
   bool _embarcar(Unidade u, double x, double y) {
     final ilha = ilhaEm(u.x, u.y), destino = ilhaEm(x, y);
+    // Só serve margem aonde dá para chegar a pé (não um cantinho fechado por prédio, árvore ou água).
+    final chao = _chaoAlcancavel(u);
     Unidade? escolhido;
     Point<int>? cais;
     var melhor = double.infinity;
@@ -2154,14 +2163,15 @@ class Mundo {
       // Barco já buscando gente nesta terra serve; senão o mais perto que alcança as duas margens.
       if (b.tarefa == Tarefa.buscar && ilhaEm(b.depoisX, b.depoisY) == destino) {
         final c = Point(b.guardaX.floor(), b.guardaY.floor());
-        if (costa(ilha, mar, c.x + 0.5, c.y + 0.5) == c) {
+        if (costa(ilha, mar, c.x + 0.5, c.y + 0.5, chao: chao) == c) {
           escolhido = b;
           cais = c;
           break;
         }
       }
-      if (b.tarefa == Tarefa.levar) continue;
-      final aqui = costa(ilha, mar, u.x, u.y);
+      // Barco ocupado (levando, ou esperando gente noutra margem) não serve.
+      if (b.tarefa == Tarefa.levar || b.tarefa == Tarefa.buscar) continue;
+      final aqui = costa(ilha, mar, u.x, u.y, chao: chao);
       if (aqui == null || costa(destino, mar, x, y) == null) continue;
       final d = _dist(b.x, b.y, aqui.x + 0.5, aqui.y + 0.5);
       if (d < melhor) {
@@ -2192,6 +2202,23 @@ class Mundo {
       ..alvo = b.id
       ..caminho = [];
     return true;
+  }
+
+  /// Casas de chão livre aonde [u] chega andando (a partir de onde está, mesmo que esteja num lugar ocupado).
+  Set<int> _chaoAlcancavel(Unidade u) {
+    final sx = u.x.floor().clamp(0, largura - 1), sy = u.y.floor().clamp(0, altura - 1);
+    final visto = <int>{sy * largura + sx};
+    final fila = [sy * largura + sx];
+    while (fila.isNotEmpty) {
+      final c = fila.removeLast();
+      final cx = c % largura, cy = c ~/ largura;
+      for (final (dx, dy) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final nx = cx + dx, ny = cy + dy;
+        if (!dentro(nx, ny) || !livre(nx, ny)) continue;
+        if (visto.add(ny * largura + nx)) fila.add(ny * largura + nx);
+      }
+    }
+    return visto;
   }
 
   /// Quer atravessar o mar mas o lado não tem barco: fica onde está (e o jogador é avisado).
@@ -2290,7 +2317,16 @@ class Mundo {
       u._procurar -= dt;
       if (u._procurar > 0) return;
       u._procurar = 1;
-      u.caminho = _aEstrela(u, (cx, cy) => _dist(cx + 0.5, cy + 0.5, px, py) <= 1.5, px, py) ?? [];
+      final rota = _aEstrela(u, (cx, cy) => _dist(cx + 0.5, cy + 0.5, px, py) <= 1.5, px, py);
+      if (rota == null) {
+        // Não dá para chegar a pé até esse barco: procura outro (ou desiste e fica em terra).
+        u
+          ..tarefa = u.depois ?? Tarefa.parado
+          ..alvo = u.alvoDepois;
+        if (!_embarcar(u, u.depoisX, u.depoisY)) _semBarco(u);
+        return;
+      }
+      u.caminho = rota;
       if (u.caminho.isEmpty) return;
     }
     _seguir(u, dt);
@@ -3105,7 +3141,13 @@ class Mundo {
     if (u.caminho.isEmpty) {
       final d = _dist(u.x, u.y, u.destinoX, u.destinoY);
       if (d < 0.15) return true;
-      _passo(u, u.destinoX, u.destinoY, dt);
+      // Sem caminho e a água no meio: para na margem (ninguém anda por cima do mar).
+      if (!_passo(u, u.destinoX, u.destinoY, dt)) {
+        u
+          ..guardaX = u.x
+          ..guardaY = u.y;
+        return true;
+      }
       return _dist(u.x, u.y, u.destinoX, u.destinoY) < 0.15;
     }
     _seguir(u, dt);
@@ -3145,10 +3187,12 @@ class Mundo {
     if (_dist(u.x, u.y, tx, ty) < 0.12) u.caminho.removeAt(0);
   }
 
-  void _passo(Unidade u, double tx, double ty, double dt) {
+  /// Anda em linha reta até (tx, ty). Quem é de terra não entra na água e barco não sai dela: desliza pela margem
+  /// ou para. Devolve false se não conseguiu sair do lugar.
+  bool _passo(Unidade u, double tx, double ty, double dt) {
     final dx = tx - u.x, dy = ty - u.y;
     final d = sqrt(dx * dx + dy * dy);
-    if (d < 1e-6) return;
+    if (d < 1e-6) return false;
     final emMarcha = u.ritmo > 0 && (u.tarefa == Tarefa.mover || u.tarefa == Tarefa.atacarMovendo);
     final s = min(
       d,
@@ -3157,10 +3201,29 @@ class Mundo {
           (_armadilhaEm.isNotEmpty && naAreia(u) ? lentidaoDaAreia : 1) *
           dt,
     );
-    u
-      ..x += dx / d * s
-      ..y += dy / d * s;
     if (dx.abs() > 0.01) u.direcao = dx > 0 ? 1 : -1;
+    final nx = u.x + dx / d * s, ny = u.y + dy / d * s;
+    // Quem já está no lugar errado (salvo antigo) pode sair dele.
+    bool pode(double x, double y) =>
+        !dentro(x.floor(), y.floor()) ||
+        ehAgua(x.floor(), y.floor()) == u.barco ||
+        ehAgua(u.x.floor(), u.y.floor()) != u.barco;
+    if (pode(nx, ny)) {
+      u
+        ..x = nx
+        ..y = ny;
+      return true;
+    }
+    // Desliza pela margem.
+    if (dx.abs() > 1e-3 && pode(nx, u.y)) {
+      u.x = nx;
+      return true;
+    }
+    if (dy.abs() > 1e-3 && pode(u.x, ny)) {
+      u.y = ny;
+      return true;
+    }
+    return false;
   }
 
   /// Empurra um pouco as unidades que ficaram umas em cima das outras.

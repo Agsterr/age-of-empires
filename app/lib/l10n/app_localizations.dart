@@ -2040,7 +2040,7 @@ abstract class Textos {
   /// No description provided for @conquista.
   ///
   /// In pt, this message translates to:
-  /// **'Reino conquistado! A vila e todos que moravam nela agora são seus.'**
+  /// **'Reino conquistado! Agora a vila trabalha e paga impostos para você.'**
   String get conquista;
 
   /// No description provided for @quartelGeneral.

@@ -1050,7 +1050,7 @@ class TextosPt extends Textos {
   }
 
   @override
-  String get conquista => 'Reino conquistado! A vila e todos que moravam nela agora são seus.';
+  String get conquista => 'Reino conquistado! Agora a vila trabalha e paga impostos para você.';
 
   @override
   String get quartelGeneral => 'Quartel General';

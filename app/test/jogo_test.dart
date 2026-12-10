@@ -640,7 +640,8 @@ void main() {
       expect(alvo.lado, Lado.jogador, reason: 'o Centro fica de pé, agora seu');
       expect(m.predios[alvo.id]!.vida, greaterThan(0));
       expect(casa.lado, Lado.jogador);
-      expect(m.recurso(Lado.jogador, Recurso.comida), greaterThanOrEqualTo(comida + 200));
+      // Metade da comida deles (menos o que a vila já gastou treinando aldeão).
+      expect(m.recurso(Lado.jogador, Recurso.comida), greaterThanOrEqualTo(comida + 200 - 50));
       expect(m.recurso(Lado.vermelho, Recurso.comida), lessThanOrEqualTo(200));
       expect(aldeoes.every((a) => m.unidades[a.id]?.lado == Lado.jogador), isTrue);
       expect(m.unidades[arqueiro.id]?.lado, Lado.jogador);
@@ -650,6 +651,32 @@ void main() {
       final copia = mundoSimples(objetivo: Objetivo.livre)
         ..restaurar(jsonDecode(jsonEncode(m.salvar())) as Map<String, Object?>);
       expect(copia.predios[casa.id]!.lado, Lado.jogador);
+    });
+
+    test('a vila conquistada trabalha para você: moradores, aldeões novos e impostos', () {
+      final m = mundoSimples(objetivo: Objetivo.livre);
+      // Os aldeões vermelhos morreram na briga: só sobrou o Centro.
+      for (final u in m.unidadesDe(Lado.vermelho).toList()) {
+        m.unidades.remove(u.id);
+      }
+      final c = m.centroDe(Lado.vermelho)!..vida = 1;
+      final g = m.porUnidade(Lado.jogador, TipoUnidade.catapulta, c.cx, c.cy + 4);
+      m.mandar([g.id], c.id);
+      for (var t = 0.0; t < 15 && c.lado != Lado.jogador; t += 0.1) {
+        m.passo(0.1);
+      }
+      expect(c.lado, Lado.jogador);
+      expect(c.conquistado, isTrue);
+      int perto() => m.aldeoesDe(Lado.jogador).where((u) => u.vila == c.id).length;
+      expect(perto(), greaterThanOrEqualTo(Mundo.moradoresDaConquista), reason: 'os moradores ficam');
+      m.estoque[Lado.jogador]![Recurso.comida] = 500;
+      final ouro = m.recurso(Lado.jogador, Recurso.ouro);
+      rodar(m, 60);
+      expect(perto(), greaterThan(Mundo.moradoresDaConquista), reason: 'treinou aldeões sozinha');
+      expect(m.recurso(Lado.jogador, Recurso.ouro), greaterThan(ouro + 10), reason: 'impostos');
+      final copia = mundoSimples(objetivo: Objetivo.livre)
+        ..restaurar(jsonDecode(jsonEncode(m.salvar())) as Map<String, Object?>);
+      expect(copia.predios[c.id]!.conquistado, isTrue);
     });
 
     test('depois de conquistar, os soldados se espalham em volta e ninguém bate no que agora é seu', () {

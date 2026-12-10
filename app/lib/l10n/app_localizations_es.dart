@@ -1051,7 +1051,7 @@ class TextosEs extends Textos {
   }
 
   @override
-  String get conquista => '¡Reino conquistado! La aldea y todos los que vivían en ella ahora son tuyos.';
+  String get conquista => '¡Reino conquistado! Ahora la aldea trabaja y paga impuestos para ti.';
 
   @override
   String get quartelGeneral => 'Cuartel General';

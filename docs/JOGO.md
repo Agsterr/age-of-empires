@@ -74,6 +74,10 @@ derrubar o último Centro de um reino **conquista o reino** (`Mundo._conquistar`
 vida, agora seu, e todos os prédios, aldeões e soldados que sobraram (até os do QG) passam para o seu lado, mais
 metade do estoque dele. Com dois ou mais Centros, constrói-se perto de qualquer um. Na campanha isso também vence a
 fase de derrubar o Centro.
+O Centro conquistado vira uma **vila que trabalha para você** (`Predio.conquistado`): se sobraram menos de 4
+aldeões, os moradores voltam (`moradoresDaConquista`); a cada 5 s ela treina sozinha um aldeão (pagando do seu
+estoque) até ter 8 trabalhando (`aldeoesDaVila`, contados por `Unidade.vila`); e paga impostos o tempo todo
+(`impostos`: 0,4 de comida e madeira e 0,2 de ouro por segundo).
 
 Construir: **Construir → prédio → toque no mapa** (ou "Pôr no lugar que brilha"). Só perto do seu Centro (9 casas),
 nunca em cima de árvore, mina ou outro prédio. Os aldeões escolhidos (ou o mais perto) vão erguer o prédio.

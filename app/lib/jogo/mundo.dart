@@ -49,6 +49,9 @@ class Predio {
   /// Incêndio: 0 = apagado, até 1 = no máximo. [fogoDe]: quem pôs o fogo (conta como dano desse lado).
   double fogo = 0;
   Lado? fogoDe;
+
+  /// Centro tomado de outro reino: a vila trabalha sozinha para o dono (treina aldeões e paga impostos).
+  bool conquistado = false;
   bool get queimando => fogo > 0;
 
   DadosPredio get dados => dadosDoPredio[tipo]!;
@@ -124,6 +127,9 @@ class Unidade {
 
   /// Barco em que está (enquanto atravessa o mar fica fora do mapa, em [Mundo.abordo]).
   int? barcoId;
+
+  /// Aldeão de uma vila conquistada (id do Centro dela): conta para a vila treinar mais gente.
+  int? vila;
 
   /// O que fazer depois de atravessar o mar (ou, no barco, onde deixar o pessoal).
   Tarefa? depois;
@@ -771,6 +777,7 @@ class Mundo {
             'pesquisa': p.pesquisa?.name,
             'progressoPesquisa': p.progressoPesquisa,
             if (p.queimando) 'fogo': [p.fogo, (p.fogoDe ?? p.lado).index],
+            if (p.conquistado) 'conquistado': true,
           },
       ],
       'unidades': [
@@ -778,6 +785,7 @@ class Mundo {
           {
             if (guarnicao.containsKey(u.id)) 'dentro': true,
             'barco': ?u.barcoId,
+            'vila': ?u.vila,
             if (u.depois != null) 'depois': [u.depois!.index, u.alvoDepois, u.depoisX, u.depoisY],
             if (u.barco) 'cais': [u.esperou, u.depoisX, u.depoisY],
             'entrar': ?u.entrar,
@@ -893,6 +901,7 @@ class Mundo {
           ..pesquisa = Tecnologia.values.byName(m['pesquisa'] as String)
           ..progressoPesquisa = d(m['progressoPesquisa']);
       }
+      p.conquistado = m['conquistado'] == true;
       final fogo = m['fogo'] as List?;
       if (fogo != null) {
         p
@@ -949,6 +958,7 @@ class Mundo {
       _bonusDaUnidade(u);
       u.vida = vida;
       u.barcoId = (m['barco'] as num?)?.toInt();
+      u.vila = (m['vila'] as num?)?.toInt();
       if (m['depois'] case [final int t, final Object? a, final num x, final num y]) {
         u
           ..depois = Tarefa.values[t]
@@ -1780,6 +1790,7 @@ class Mundo {
         }
       }
     }
+    if (p.conquistado && p.tipo == TipoPredio.centro) _passoVilaConquistada(p, dt);
     if (p.tipo == TipoPredio.mercado) {
       _render(p.lado, Recurso.ouro, ouroDoMercado * (tem(p.lado, Tecnologia.comercio) ? 2 : 1) * dt);
     }
@@ -1801,6 +1812,7 @@ class Mundo {
         if (u.barco) {
           // O barco espera no porto.
         } else if (u.aldeao) {
+          if (p.conquistado) u.vila = p.id;
           _trabalhoNovo(u);
         } else if (qg != null) {
           _irPara(u, qg);
@@ -2807,6 +2819,27 @@ class Mundo {
   /// Vida com que o Centro conquistado fica (parte da vida cheia).
   static const vidaDaConquista = 0.4;
 
+  /// Aldeões que a vila conquistada mantém trabalhando (treina sozinha até esse número).
+  static const aldeoesDaVila = 8;
+
+  /// Aldeões que ficam na vila na hora da conquista (moradores que se rendem), se sobraram menos.
+  static const moradoresDaConquista = 4;
+
+  /// Impostos da vila conquistada, por segundo.
+  static const impostos = {Recurso.comida: 0.4, Recurso.madeira: 0.4, Recurso.ouro: 0.2};
+
+  /// Aldeões da vila conquistada (os que moravam nela e os que ela treinou).
+  int _aldeoesDaVila(Predio p) => aldeoesDe(p.lado).where((u) => u.vila == p.id).length;
+
+  /// Vila conquistada: paga impostos e, a cada 5 s, treina um aldeão se faltar gente (pagando do estoque).
+  void _passoVilaConquistada(Predio p, double dt) {
+    impostos.forEach((r, q) => _render(p.lado, r, q * dt));
+    if ((tempo / 5).floor() == ((tempo - dt) / 5).floor()) return;
+    if (p.fila.isNotEmpty || _aldeoesDaVila(p) >= aldeoesDaVila) return;
+    if (populacao(p.lado) >= limitePopulacao(p.lado)) return;
+    treinar(p.id, TipoUnidade.aldeao);
+  }
+
   /// O jogador derrubou o último Centro de um reino: a vila inteira passa a ser dele (prédios, aldeões e o exército
   /// que sobrou se rende), mais metade do que o reino tinha guardado.
   void _conquistar(Predio centro) {
@@ -2825,14 +2858,19 @@ class Mundo {
         ..fila.clear()
         ..lado = Lado.jogador;
     }
-    centro.vida = centro.dados.vida * vidaDaConquista;
+    centro
+      ..vida = centro.dados.vida * vidaDaConquista
+      ..conquistado = true;
     var aldeoes = 0;
     for (final u in [
       ...unidadesDe(l),
       ...guarnicao.values.where((u) => u.lado == l),
       ...abordo.values.where((u) => u.lado == l),
     ]) {
-      if (u.aldeao) aldeoes++;
+      if (u.aldeao) {
+        aldeoes++;
+        u.vila = centro.id;
+      }
       u
         ..lado = Lado.jogador
         ..tarefa = Tarefa.parado
@@ -2845,6 +2883,12 @@ class Mundo {
         ..guardaX = u.x
         ..guardaY = u.y;
       if (u.aldeao && unidades.containsKey(u.id)) _trabalhoNovo(u);
+    }
+    // Os moradores que se escondiam voltam: a vila nunca fica sem ninguém para trabalhar.
+    for (var i = _aldeoesDaVila(centro); i < moradoresDaConquista; i++) {
+      final c = _casaPerto(centro);
+      _trabalhoNovo(porUnidade(Lado.jogador, TipoUnidade.aldeao, c.x + 0.5, c.y + 0.5)..vila = centro.id);
+      aldeoes++;
     }
     emPaz.remove(l);
     baixasInimigo++;

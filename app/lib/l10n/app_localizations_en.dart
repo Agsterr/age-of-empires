@@ -1056,7 +1056,7 @@ class TextosEn extends Textos {
   }
 
   @override
-  String get conquista => 'Kingdom conquered! The village and everyone living there are now yours.';
+  String get conquista => 'Kingdom conquered! Now the village works and pays taxes for you.';
 
   @override
   String get quartelGeneral => 'Headquarters';

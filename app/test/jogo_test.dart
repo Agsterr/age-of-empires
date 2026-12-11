@@ -1243,7 +1243,7 @@ void main() {
       expect(_dist(s.x, s.y, torre.cx, torre.cy), greaterThan(alcance));
     });
 
-    test('modo livre: casas aumentam a população até 80 (para todos os reinos)', () {
+    test('modo livre: casas aumentam a população até 80 por reino (para todos os reinos)', () {
       final j = const ModoLivre(vizinhos: 1, semente: 7).fase.nova();
       final m = j.mundo;
       final casa = m.centroDe(Lado.jogador)!;
@@ -1259,8 +1259,15 @@ void main() {
         m.porPredio(Lado.vermelho, TipoPredio.casa, casa.x, casa.y);
       }
       expect(m.limitePopulacao(Lado.vermelho), populacaoMaximaDoLivre);
+      // Cada reino (Centro) a mais soma outros 80.
+      m.porPredio(Lado.jogador, TipoPredio.centro, casa.x, casa.y);
+      expect(m.limitePopulacao(Lado.jogador), 2 * populacaoMaximaDoLivre);
+      for (var i = 0; i < 4; i++) {
+        m.porPredio(Lado.jogador, TipoPredio.centro, casa.x, casa.y);
+      }
+      expect(m.tetoDasCasas(Lado.jogador), Mundo.reinosQueContam * populacaoMaximaDoLivre);
       // Cheio: não treina mais.
-      for (var i = m.populacao(Lado.jogador); i < populacaoMaximaDoLivre; i++) {
+      for (var i = m.populacao(Lado.jogador); i < m.limitePopulacao(Lado.jogador); i++) {
         m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, casa.cx + i % 10 * 0.5, casa.cy + 4 + i ~/ 10 * 0.5);
       }
       m.estoque[Lado.jogador]![Recurso.comida] = 1000;

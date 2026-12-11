@@ -275,7 +275,7 @@ class Comandante {
     int quantos(TipoPredio t) => m.prediosDe(lado).where((p) => p.tipo == t).length;
     if (pop >= limite - 2 && limite < m.tetoDe(lado)) {
       // Casas só até o teto de sempre; depois dele, só a água potável dá lugar para mais gente.
-      if (limite < m.tetoDePopulacao || !moderno) {
+      if (limite < m.tetoDasCasas(lado) || !moderno) {
         _construir(m, TipoPredio.casa);
         return;
       }
@@ -512,13 +512,13 @@ class Conselheiro {
     if (lobo != null) yield Conselho.domar;
     final pop = m.populacao(lado), limite = m.limitePopulacao(lado);
     final casaEmObra = obras.any((p) => p.tipo == TipoPredio.casa);
-    if (pop >= limite - 1 && limite < m.tetoDePopulacao && !casaEmObra && paga(TipoPredio.casa)) {
+    if (pop >= limite - 1 && limite < m.tetoDasCasas(lado) && !casaEmObra && paga(TipoPredio.casa)) {
       yield Conselho.casa;
     }
     // Era Moderna: casas já no teto, a estação de água dá lugar para mais gente.
     final estacoes = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.estacaoAgua).length;
     if (pop >= limite - 1 &&
-        limite >= m.tetoDePopulacao &&
+        limite >= m.tetoDasCasas(lado) &&
         estacoes < estacoesQueContam &&
         paga(TipoPredio.estacaoAgua) &&
         obras.isEmpty) {

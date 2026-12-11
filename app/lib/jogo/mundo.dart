@@ -1070,8 +1070,15 @@ class Mundo {
   /// Maior população possível: 50 nas fases, 80 no modo livre (para todos os reinos).
   int get tetoDePopulacao => populacaoLivre ? populacaoMaximaDoLivre : populacaoMaxima;
 
-  /// Teto do lado: o [tetoDePopulacao] mais a água potável ([populacaoDaAgua] por estação, até [estacoesQueContam]).
-  int tetoDe(Lado l) => tetoDePopulacao + populacaoDaAgua * min(estacoesQueContam, _prontos(l, TipoPredio.estacaoAgua));
+  /// Teto que as casas alcançam: nas fases o [tetoDePopulacao]; no modo livre ele vale por reino (cada Centro da
+  /// Vila, o seu e os conquistados, soma mais 80), até [reinosQueContam] reinos.
+  int tetoDasCasas(Lado l) =>
+      populacaoLivre ? tetoDePopulacao * _prontos(l, TipoPredio.centro).clamp(1, reinosQueContam) : tetoDePopulacao;
+
+  static const reinosQueContam = 4;
+
+  /// Teto do lado: o [tetoDasCasas] mais a água potável ([populacaoDaAgua] por estação, até [estacoesQueContam]).
+  int tetoDe(Lado l) => tetoDasCasas(l) + populacaoDaAgua * min(estacoesQueContam, _prontos(l, TipoPredio.estacaoAgua));
 
   /// Casas (e Centros, estações de água) dão lugar para gente, até o [tetoDe] do lado.
   int limitePopulacao(Lado l) =>

@@ -398,5 +398,7 @@
   "novTanqueTitulo": "¡Tanque!",
   "novTanqueTexto": "El tanque derriba soldados y edificios con su cañón, pero solo sale de una aldea con energía. ¡Cuidado con las balistas: son el arma antitanque!",
   "novSolarTitulo": "Planta solar",
-  "novSolarTexto": "La planta solar genera el doble de energía que la torre eólica. Cuentan hasta 6 de energía."
+  "novSolarTexto": "La planta solar genera el doble de energía que la torre eólica. Cuentan hasta 6 de energía.",
+  "exercitoCheio": "Ejército en el límite ({n} soldados): el resto de la población es para los aldeanos. Construye casas o conquista aldeas para tener más.",
+  "ouroNovo": "¡Apareció una veta de oro nueva en el mapa! Búscala en el minimapa y pon una mina."
 }

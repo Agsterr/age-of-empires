@@ -1296,4 +1296,12 @@ class TextosEs extends Textos {
   @override
   String get novSolarTexto =>
       'La planta solar genera el doble de energía que la torre eólica. Cuentan hasta 6 de energía.';
+
+  @override
+  String exercitoCheio(int n) {
+    return 'Ejército en el límite ($n soldados): el resto de la población es para los aldeanos. Construye casas o conquista aldeas para tener más.';
+  }
+
+  @override
+  String get ouroNovo => '¡Apareció una veta de oro nueva en el mapa! Búscala en el minimapa y pon una mina.';
 }

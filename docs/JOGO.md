@@ -212,9 +212,14 @@ valem. Partida salva à parte (`Progresso.partidaLivre`); "Novo reino" sorteia o
   em vez de 16, e mantêm gente no ouro: se há menos aldeões no ouro que o peso dele pede, mandam mais
   (`Conselho.ouro`); com menos de 200 de ouro e comida ou madeira sobrando, o peso do ouro sobe de 0,22 para 0,35.
 - **População até 80** (`populacaoMaximaDoLivre`, `Mundo.tetoDePopulacao`): como os vizinhos, o jogador precisa de
-  casas (+5 cada; o Centro +5) e o teto é 80 **por reino**: cada Centro da Vila (o seu e cada vila conquistada) soma
-  mais 80, até 4 reinos = 320 (`Mundo.tetoDasCasas`, `reinosQueContam`). Vale para os vizinhos também. Nas fases o
-  teto é 50. No topo aparece população/limite.
+  casas (+5 cada; o Centro +5) e o teto é 80, mais 40 por vila conquistada, até 4 reinos = 200
+  (`Mundo.tetoDasCasas`, `reinosQueContam`, `populacaoPorReino`; mais que isso pesa no celular). Vale para os vizinhos
+  também. Nas fases o teto é 50. No topo aparece população/limite.
+- **Exército até 60% da população** (`Mundo.parteDoExercito`, `limiteDoExercito`, `cabeSoldado`; só no modo livre): o
+  resto fica para os aldeões. Soldados em campo, guardados, a bordo e na fila contam; cães e barcos não. Tentar treinar
+  com o exército cheio mostra um aviso, e o Leo não sugere treinar.
+- **O ouro volta:** a cada 180 s (`Jogo.voltaDoOuro`), se há menos de 6 veios de ouro por reino no mapa, aparece um
+  veio novo (3–4 pedaços) num lugar livre a 8+ casas dos Centros (`Mundo.veioNovo`), com aviso.
 - **Tamanho do mapa** (`ModoLivre.tamanho`, `tamanhosDoLivre`): Grande 30x40, Enorme 46x64 (padrão), Gigante 64x90.
   Nos mapas novos há bosques, minas e frutas espalhados pelo mapa todo (`_espalhar`).
 - **Cenário** (`Cenario`): Campo; Deserto (areia, palmeiras e cactos, metade das árvores, mais ouro, oásis com

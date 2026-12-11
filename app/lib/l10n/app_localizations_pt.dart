@@ -1294,4 +1294,12 @@ class TextosPt extends Textos {
 
   @override
   String get novSolarTexto => 'A usina solar gera o dobro da energia da torre eólica. Até 6 de energia contam.';
+
+  @override
+  String exercitoCheio(int n) {
+    return 'Exército no limite ($n soldados): o resto da população fica para os aldeões. Construa casas ou conquiste vilas para ter mais.';
+  }
+
+  @override
+  String get ouroNovo => 'Um veio de ouro novo apareceu no mapa! Procure no mapinha e ponha uma mina.';
 }

@@ -1168,6 +1168,49 @@ void main() {
       expect(j.mundo.fim, Fim.emAndamento);
     });
 
+    test('modo livre: o exército fica com no máximo 60% da população; o resto é dos aldeões', () {
+      final j = const ModoLivre(vizinhos: 0, semente: 3).fase.nova();
+      final m = j.mundo;
+      final casa = m.centroDe(Lado.jogador)!;
+      for (var i = 0; i < 20; i++) {
+        m.porPredio(Lado.jogador, TipoPredio.casa, casa.x, casa.y);
+      }
+      final quartel = m.porPredio(Lado.jogador, TipoPredio.quartel, casa.x - 5, casa.y);
+      m.estoque[Lado.jogador] = {for (final r in Recurso.values) r: 100000};
+      final limite = m.limiteDoExercito(Lado.jogador);
+      expect(limite, (populacaoMaximaDoLivre * 0.6).floor());
+      for (var i = m.exercito(Lado.jogador); i < limite; i++) {
+        m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, casa.cx + i % 8 * 0.5, casa.cy + 4 + i ~/ 8 * 0.5);
+      }
+      expect(m.treinar(quartel.id, TipoUnidade.guerreiro), isFalse, reason: 'exército no limite');
+      expect(m.exercitoCheio, isNotNull);
+      expect(m.treinar(casa.id, TipoUnidade.aldeao), isTrue, reason: 'aldeão ainda cabe');
+      expect(Conselheiro().todos(m), isNot(contains(Conselho.treinar)));
+    });
+
+    test('modo livre: sem ouro no mapa, aparece um veio novo', () {
+      final j = const ModoLivre(vizinhos: 1, semente: 3).fase.nova();
+      final m = j.mundo;
+      m.fontes.removeWhere((_, f) => f.recurso == Recurso.ouro);
+      for (var t = 0.0; t < Jogo.voltaDoOuro + 1; t += 0.1) {
+        j.passo(0.1);
+      }
+      final ouro = m.fontes.values.where((f) => f.recurso == Recurso.ouro).toList();
+      expect(ouro.length, greaterThanOrEqualTo(3));
+      expect(m.ouroNovoEm, isNotNull);
+      expect(
+        ouro.any(
+          (f) =>
+              m.podeConstruirEm(Lado.jogador, TipoPredio.mina, f.x - 1, f.y - 1) ||
+              m.podeConstruirEm(Lado.jogador, TipoPredio.mina, f.x + 1, f.y) ||
+              m.podeConstruirEm(Lado.jogador, TipoPredio.mina, f.x, f.y + 1) ||
+              m.podeConstruirEm(Lado.jogador, TipoPredio.mina, f.x - 1, f.y),
+        ),
+        isTrue,
+        reason: 'dá para pôr mina',
+      );
+    });
+
     test('aldeão que vê soldado inimigo corre para o Centro e volta ao serviço quando o perigo passa', () {
       final j = const ModoLivre(vizinhos: 0, semente: 3).fase.nova();
       final m = j.mundo;
@@ -1259,13 +1302,13 @@ void main() {
         m.porPredio(Lado.vermelho, TipoPredio.casa, casa.x, casa.y);
       }
       expect(m.limitePopulacao(Lado.vermelho), populacaoMaximaDoLivre);
-      // Cada reino (Centro) a mais soma outros 80.
+      // Cada reino (Centro) a mais soma outros 40, até 4 reinos (200).
       m.porPredio(Lado.jogador, TipoPredio.centro, casa.x, casa.y);
-      expect(m.limitePopulacao(Lado.jogador), 2 * populacaoMaximaDoLivre);
+      expect(m.limitePopulacao(Lado.jogador), populacaoMaximaDoLivre + Mundo.populacaoPorReino);
       for (var i = 0; i < 4; i++) {
         m.porPredio(Lado.jogador, TipoPredio.centro, casa.x, casa.y);
       }
-      expect(m.tetoDasCasas(Lado.jogador), Mundo.reinosQueContam * populacaoMaximaDoLivre);
+      expect(m.tetoDasCasas(Lado.jogador), 200);
       // Cheio: não treina mais.
       for (var i = m.populacao(Lado.jogador); i < m.limitePopulacao(Lado.jogador); i++) {
         m.porUnidade(Lado.jogador, TipoUnidade.guerreiro, casa.cx + i % 10 * 0.5, casa.cy + 4 + i ~/ 10 * 0.5);

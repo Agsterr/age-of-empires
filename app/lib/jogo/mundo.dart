@@ -1062,6 +1062,42 @@ class Mundo {
       abordo.values.where((u) => u.lado == l).length +
       prediosDe(l).fold(0, (n, p) => n + p.fila.length);
 
+  /// Quando o jogador tentou treinar com o exército no limite (para o aviso).
+  double? exercitoCheio;
+
+  /// Quando apareceu o último veio de ouro novo (modo livre, para o aviso).
+  double? ouroNovoEm;
+
+  /// Modo livre: o ouro do mapa acaba; se sobrou pouco, um veio novo aparece num lugar livre longe dos Centros.
+  /// Devolve false se não achou lugar.
+  bool veioNovo() {
+    for (var tentativa = 0; tentativa < 80; tentativa++) {
+      final x = 2 + sorte.nextInt(largura - 5), y = 2 + sorte.nextInt(altura - 5);
+      final casas = [
+        for (var i = 0; i < 2; i++)
+          for (var j = 0; j < 2; j++) Point(x + i, y + j),
+      ];
+      // Espaço em volta para a mina e para os aldeões chegarem.
+      var livreEmVolta = true;
+      for (var i = x - 1; i <= x + 2 && livreEmVolta; i++) {
+        for (var j = y - 1; j <= y + 2; j++) {
+          if (!dentro(i, j) || !livre(i, j)) {
+            livreEmVolta = false;
+            break;
+          }
+        }
+      }
+      if (!livreEmVolta) continue;
+      if (predios.values.any((p) => p.tipo == TipoPredio.centro && p.distancia(x + 1.0, y + 1.0) < 8)) continue;
+      for (final c in casas.take(3 + sorte.nextInt(2))) {
+        porFonte(TipoFonte.mina, c.x, c.y);
+      }
+      ouroNovoEm = tempo;
+      return true;
+    }
+    return false;
+  }
+
   /// Modo livre: o jogador não tem limite de população (casas viram só enfeite e abrigo).
   bool populacaoLivre = false;
 
@@ -1071,11 +1107,34 @@ class Mundo {
   int get tetoDePopulacao => populacaoLivre ? populacaoMaximaDoLivre : populacaoMaxima;
 
   /// Teto que as casas alcançam: nas fases o [tetoDePopulacao]; no modo livre ele vale por reino (cada Centro da
-  /// Vila, o seu e os conquistados, soma mais 80), até [reinosQueContam] reinos.
-  int tetoDasCasas(Lado l) =>
-      populacaoLivre ? tetoDePopulacao * _prontos(l, TipoPredio.centro).clamp(1, reinosQueContam) : tetoDePopulacao;
+  /// Vila conquistado soma mais [populacaoPorReino]), até [reinosQueContam] reinos: 80, 120, 160, 200.
+  /// (Mais que isso pesa demais no celular.)
+  int tetoDasCasas(Lado l) => populacaoLivre
+      ? tetoDePopulacao + populacaoPorReino * (_prontos(l, TipoPredio.centro).clamp(1, reinosQueContam) - 1)
+      : tetoDePopulacao;
 
-  static const reinosQueContam = 4;
+  static const reinosQueContam = 4, populacaoPorReino = 40;
+
+  /// Modo livre: o exército ocupa no máximo esta parte da população (o resto fica para os aldeões).
+  static const parteDoExercito = 0.6;
+
+  /// Quantos soldados o lado pode ter (modo livre: [parteDoExercito] do limite; nas fases, sem conta à parte).
+  int limiteDoExercito(Lado l) => populacaoLivre ? (limitePopulacao(l) * parteDoExercito).floor() : 1 << 30;
+
+  /// Soldados do lado (em campo, guardados, a bordo e na fila); cães e barcos não contam.
+  int exercito(Lado l) {
+    bool conta(Unidade u) => u.lado == l && u.soldado && u.tipo != TipoUnidade.lobo;
+    return unidades.values.where(conta).length +
+        guarnicao.values.where(conta).length +
+        abordo.values.where(conta).length +
+        prediosDe(l).fold(0, (n, p) => n + p.fila.where(_eSoldado).length);
+  }
+
+  static bool _eSoldado(TipoUnidade t) =>
+      t != TipoUnidade.aldeao && t != TipoUnidade.barco && t != TipoUnidade.navio && t != TipoUnidade.lobo;
+
+  /// Ainda cabe soldado novo?
+  bool cabeSoldado(Lado l) => exercito(l) < limiteDoExercito(l);
 
   /// Teto do lado: o [tetoDasCasas] mais a água potável ([populacaoDaAgua] por estação, até [estacoesQueContam]).
   int tetoDe(Lado l) => tetoDasCasas(l) + populacaoDaAgua * min(estacoesQueContam, _prontos(l, TipoPredio.estacaoAgua));
@@ -1135,6 +1194,10 @@ class Mundo {
     final custo = dadosDaUnidade[tipo]!.custo;
     if (!podePagar(p.lado, custo)) return false;
     if (populacao(p.lado) >= limitePopulacao(p.lado)) return false;
+    if (_eSoldado(tipo) && !cabeSoldado(p.lado)) {
+      if (p.lado == Lado.jogador) exercitoCheio = tempo;
+      return false;
+    }
     pagar(p.lado, custo);
     p.fila.add(tipo);
     return true;

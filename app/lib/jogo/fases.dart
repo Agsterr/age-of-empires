@@ -103,6 +103,18 @@ class Jogo {
     mundo.passo(dt);
     _reinosNovos();
     _bichos(dt);
+    _ouro(dt);
+  }
+
+  /// Modo livre: a cada [voltaDoOuro] s, se sobraram poucos veios de ouro no mapa, aparece um novo.
+  static const voltaDoOuro = 180.0;
+
+  void _ouro(double dt) {
+    final m = mundo;
+    if (livre == null || (m.tempo / voltaDoOuro).floor() == ((m.tempo - dt) / voltaDoOuro).floor()) return;
+    final veios = m.fontes.values.where((f) => f.recurso == Recurso.ouro && !f.acabou).length;
+    final reinos = m.lados.where((l) => l != Lado.natureza && m.centroDe(l) != null).length;
+    if (veios < 6 * max(1, reinos)) m.veioNovo();
   }
 
   /// Modo livre em mapa novo: a cada [voltaDosBichos] s, se sobrou pouco bicho, chega outro bando.

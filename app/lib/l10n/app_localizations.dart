@@ -2486,6 +2486,18 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'A usina solar gera o dobro da energia da torre eólica. Até 6 de energia contam.'**
   String get novSolarTexto;
+
+  /// No description provided for @exercitoCheio.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exército no limite ({n} soldados): o resto da população fica para os aldeões. Construa casas ou conquiste vilas para ter mais.'**
+  String exercitoCheio(int n);
+
+  /// No description provided for @ouroNovo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Um veio de ouro novo apareceu no mapa! Procure no mapinha e ponha uma mina.'**
+  String get ouroNovo;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

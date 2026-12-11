@@ -398,5 +398,7 @@
   "novTanqueTitulo": "Tank!",
   "novTanqueTexto": "The tank knocks down soldiers and buildings with its cannon, but it only comes from a village with power. Watch out for ballistas: they are the anti-tank weapon!",
   "novSolarTitulo": "Solar plant",
-  "novSolarTexto": "The solar plant makes twice the power of a wind turbine. Up to 6 power counts."
+  "novSolarTexto": "The solar plant makes twice the power of a wind turbine. Up to 6 power counts.",
+  "exercitoCheio": "Army at its limit ({n} soldiers): the rest of the population is for villagers. Build houses or conquer villages to get more.",
+  "ouroNovo": "A new gold vein appeared on the map! Find it on the minimap and build a mine."
 }

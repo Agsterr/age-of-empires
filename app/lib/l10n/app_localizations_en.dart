@@ -1300,4 +1300,12 @@ class TextosEn extends Textos {
 
   @override
   String get novSolarTexto => 'The solar plant makes twice the power of a wind turbine. Up to 6 power counts.';
+
+  @override
+  String exercitoCheio(int n) {
+    return 'Army at its limit ($n soldiers): the rest of the population is for villagers. Build houses or conquer villages to get more.';
+  }
+
+  @override
+  String get ouroNovo => 'A new gold vein appeared on the map! Find it on the minimap and build a mine.';
 }

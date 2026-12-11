@@ -553,5 +553,14 @@
   "novTanqueTitulo": "Tanque!",
   "novTanqueTexto": "O tanque derruba soldados e prédios com o canhão, mas só sai de uma vila com energia. Cuidado com as balistas: elas são a arma antitanque!",
   "novSolarTitulo": "Usina solar",
-  "novSolarTexto": "A usina solar gera o dobro da energia da torre eólica. Até 6 de energia contam."
+  "novSolarTexto": "A usina solar gera o dobro da energia da torre eólica. Até 6 de energia contam.",
+  "exercitoCheio": "Exército no limite ({n} soldados): o resto da população fica para os aldeões. Construa casas ou conquiste vilas para ter mais.",
+  "ouroNovo": "Um veio de ouro novo apareceu no mapa! Procure no mapinha e ponha uma mina.",
+  "@exercitoCheio": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

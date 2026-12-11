@@ -570,7 +570,12 @@ class Conselheiro {
       yield Conselho.energia;
     }
     final q = m.prediosDe(lado).where((p) => p.tipo == TipoPredio.quartel && p.pronto).firstOrNull;
-    final podeTreinar = q != null && q.fila.length < 2 && melhorSoldado(m, q) != null;
+    final podeTreinar =
+        q != null &&
+        q.fila.length < 2 &&
+        melhorSoldado(m, q) != null &&
+        m.populacao(lado) < m.limitePopulacao(lado) &&
+        m.cabeSoldado(lado);
     if (precisaExercito && podeTreinar && soldados.length < 4 + m.lados.length) yield Conselho.treinar;
     // Forja: ferraria pronta e parada, com dinheiro sobrando e o exército formado: pesquisar uma melhoria.
     // (O Leo não manda construir a ferraria: isso fica a gosto do jogador.)

@@ -245,6 +245,8 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
       (m.domouEm, context.t.loboDomesticado),
       (m.semComidaParaDomar, context.t.semComidaParaDomar(Mundo.comidaParaDomar.round())),
       (m.caesDemais, context.t.caesDemais(Mundo.maximoDeCaes)),
+      (m.exercitoCheio, context.t.exercitoCheio(m.limiteDoExercito(Lado.jogador))),
+      (m.ouroNovoEm, context.t.ouroNovo),
     ]) {
       if (quando != null && quando > _domarVisto) {
         _domarVisto = quando;

@@ -776,86 +776,279 @@ void pintarUnidade(Canvas canvas, Offset p, double t, Unidade u, double agora, {
     return;
   }
 
+  final montado = u.tipo == TipoUnidade.cavaleiro;
   var corpoTopo = p.translate(0, -k * 0.55 - pulo);
-  if (u.tipo == TipoUnidade.cavaleiro) {
-    // Cavalo.
-    final cavalo = Paint()..color = const Color(0xFF8B5A2B);
-    final perna = Paint()
-      ..color = const Color(0xFF5C3A1A)
-      ..strokeWidth = k * 0.07
-      ..strokeCap = StrokeCap.round;
-    final passo = andando ? sin(agora * 14 + u.id) * k * 0.06 : 0.0;
-    for (final dx in [-0.22, 0.22]) {
-      canvas.drawLine(p.translate(dx * k + passo, -k * 0.25 - pulo), p.translate(dx * k - passo, 0), perna);
-    }
-    final corpo = Rect.fromCenter(center: p.translate(0, -k * 0.32 - pulo), width: k * 0.72, height: k * 0.3);
-    canvas.drawOval(corpo, cavalo);
-    canvas.drawOval(corpo, contorno);
-    final cabeca = p.translate(s * k * 0.38, -k * 0.5 - pulo);
-    canvas.drawOval(Rect.fromCenter(center: cabeca, width: k * 0.26, height: k * 0.2), cavalo);
-    canvas.drawRect(
-      Rect.fromCenter(center: p.translate(0, -k * 0.4 - pulo), width: k * 0.3, height: k * 0.08),
-      Paint()..color = cor,
-    );
+  if (montado) {
+    _cavalo(canvas, p, k, u, agora, contorno, andando, pulo);
     corpoTopo = p.translate(0, -k * 0.82 - pulo);
+  } else {
+    // Perninhas com botas, que se alternam ao andar.
+    final passoPerna = andando ? sin(agora * 14 + u.id) * k * 0.07 : 0.0;
+    final perna = Paint()
+      ..color = Color.lerp(cor, const Color(0xFF3A2A1A), 0.55)!
+      ..strokeWidth = k * 0.11
+      ..strokeCap = StrokeCap.round;
+    for (final f in [-1.0, 1.0]) {
+      final topo = p.translate(f * k * 0.09, -k * 0.2 - pulo);
+      final pe = p.translate(f * k * 0.09 + f * passoPerna, f * passoPerna.abs() * -0.3);
+      canvas.drawLine(topo, pe, perna);
+      canvas.drawOval(
+        Rect.fromCenter(center: pe.translate(s * k * 0.03, -k * 0.01), width: k * 0.17, height: k * 0.09),
+        Paint()..color = const Color(0xFF4A3420),
+      );
+    }
   }
 
-  // Corpo (túnica na cor do lado) e cabeça.
-  final corpo = Rect.fromCenter(center: corpoTopo.translate(0, k * 0.16), width: k * 0.4, height: k * 0.38);
-  canvas.drawRRect(RRect.fromRectAndRadius(corpo, Radius.circular(k * 0.14)), Paint()..color = cor);
-  canvas.drawRRect(RRect.fromRectAndRadius(corpo, Radius.circular(k * 0.14)), contorno);
-  final cabeca = corpoTopo.translate(0, -k * 0.12);
-  canvas.drawCircle(cabeca, k * 0.16, pele);
-  canvas.drawCircle(cabeca, k * 0.16, contorno);
-  canvas.drawCircle(cabeca.translate(s * k * 0.06, -k * 0.01), k * 0.025, Paint()..color = const Color(0xFF2A1A0A));
+  final tunica = Paint()..color = cor;
+  final corpo = Rect.fromCenter(center: corpoTopo.translate(0, k * 0.16), width: k * 0.42, height: k * 0.38);
+  final forma = RRect.fromRectAndRadius(corpo, Radius.circular(k * 0.15));
+  canvas.drawRRect(forma, tunica);
+  canvas.save();
+  canvas.clipRRect(forma);
+  // Sombra embaixo e um brilho em cima, para dar volume.
+  canvas.drawRect(
+    Rect.fromLTWH(corpo.left, corpo.top + corpo.height * 0.6, corpo.width, corpo.height * 0.4),
+    Paint()..color = const Color(0x26000000),
+  );
+  canvas.drawOval(
+    Rect.fromCenter(
+      center: corpo.topLeft.translate(corpo.width * 0.32, corpo.height * 0.25),
+      width: k * 0.16,
+      height: k * 0.2,
+    ),
+    Paint()..color = const Color(0x33FFFFFF),
+  );
+  // Cinto com fivela.
+  final cinto = Rect.fromLTWH(corpo.left, corpo.top + corpo.height * 0.62, corpo.width, k * 0.06);
+  canvas.drawRect(cinto, Paint()..color = const Color(0xFF5A3A1E));
+  canvas.drawRect(
+    Rect.fromCenter(center: cinto.center.translate(s * k * 0.05, 0), width: k * 0.07, height: k * 0.06),
+    Paint()..color = const Color(0xFFF2C94C),
+  );
+  canvas.restore();
+  canvas.drawRRect(forma, contorno);
 
+  // Escudo e carga ficam do lado de trás; a mão de trás aparece por baixo.
+  final maoTras = corpoTopo.translate(-s * k * 0.22, k * 0.2);
   final mao = corpoTopo.translate(s * k * 0.24, k * 0.16);
+
+  // Cabeça grande e simpática.
+  final cabeca = corpoTopo.translate(0, -k * 0.14);
+  final r = k * 0.19;
+  canvas.drawCircle(cabeca, r, pele);
+  canvas.drawCircle(cabeca.translate(s * r * 0.5, r * 0.3), r * 0.2, Paint()..color = const Color(0x40E5304F));
+  canvas.drawCircle(cabeca, r, contorno);
+  // Olho: branco com pupila olhando para onde vai, e sobrancelha.
+  final olho = cabeca.translate(s * r * 0.38, -r * 0.02);
+  canvas.drawOval(Rect.fromCenter(center: olho, width: r * 0.5, height: r * 0.6), Paint()..color = Colors.white);
+  canvas.drawCircle(olho.translate(s * r * 0.08, 0), r * 0.15, Paint()..color = const Color(0xFF2A1A0A));
+  canvas.drawLine(
+    olho.translate(-r * 0.22, -r * 0.34),
+    olho.translate(r * 0.22, -r * (u.tipo == TipoUnidade.guerreiro ? 0.22 : 0.4)),
+    Paint()
+      ..color = const Color(0xFF3A2410)
+      ..strokeWidth = max(1, k * 0.03)
+      ..strokeCap = StrokeCap.round,
+  );
+  // Sorrisinho.
+  canvas.drawArc(
+    Rect.fromCenter(center: cabeca.translate(s * r * 0.35, r * 0.5), width: r * 0.5, height: r * 0.3),
+    0.3,
+    pi - 0.6,
+    false,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..color = const Color(0xFF7A3E2A)
+      ..strokeWidth = max(1, k * 0.025),
+  );
+
+  Paint metal(Color c) => Paint()..color = c;
+  void maos(Offset a) {
+    canvas.drawCircle(a, k * 0.065, pele);
+    canvas.drawCircle(a, k * 0.065, contorno);
+  }
+
   switch (u.tipo) {
     case TipoUnidade.aldeao:
-      // Chapéu de palha.
-      canvas.drawOval(
-        Rect.fromCenter(center: cabeca.translate(0, -k * 0.1), width: k * 0.42, height: k * 0.1),
-        Paint()..color = const Color(0xFFE8C46A),
+      // Cabelo e chapéu de palha com fita.
+      canvas.drawArc(
+        Rect.fromCircle(center: cabeca, radius: r * 1.02),
+        pi * 0.95,
+        pi * 1.1,
+        true,
+        metal(const Color(0xFF6B4423)),
       );
-      canvas.drawCircle(cabeca.translate(0, -k * 0.14), k * 0.1, Paint()..color = const Color(0xFFE8C46A));
+      final aba = Rect.fromCenter(center: cabeca.translate(0, -r * 0.55), width: k * 0.56, height: k * 0.12);
+      canvas.drawOval(aba, metal(const Color(0xFFE8C46A)));
+      canvas.drawOval(aba, contorno);
+      final copa = Rect.fromCenter(center: cabeca.translate(0, -r * 0.8), width: k * 0.3, height: k * 0.2);
+      canvas.drawArc(copa, pi, pi, true, metal(const Color(0xFFF0D27F)));
+      canvas.drawRect(
+        Rect.fromLTWH(copa.left, cabeca.dy - r * 0.78, copa.width, k * 0.04),
+        metal(const Color(0xFFD2452E)),
+      );
+      maos(maoTras);
       final ofi = u.tarefa == Tarefa.construir ? null : u.oficio;
       _ferramenta(canvas, mao, k, s, balanco, u.tarefa == Tarefa.construir ? 3 : (ofi?.index ?? -1));
+      maos(mao);
       if (u.cargaQtd > 0 && u.carga != null) {
-        canvas.drawCircle(corpoTopo.translate(-s * k * 0.22, k * 0.08), k * 0.12, Paint()..color = u.carga!.cor);
-        canvas.drawCircle(corpoTopo.translate(-s * k * 0.22, k * 0.08), k * 0.12, contorno);
+        final saco = corpoTopo.translate(-s * k * 0.26, k * 0.1);
+        canvas.drawCircle(saco, k * 0.13, Paint()..color = u.carga!.cor);
+        canvas.drawCircle(saco.translate(-k * 0.04, -k * 0.04), k * 0.04, Paint()..color = const Color(0x55FFFFFF));
+        canvas.drawCircle(saco, k * 0.13, contorno);
       }
-    case TipoUnidade.guerreiro:
-      // Capacete, espada e escudo.
+    case TipoUnidade.guerreiro || TipoUnidade.cavaleiro:
+      final cav = u.tipo == TipoUnidade.cavaleiro;
+      // Capacete com protetor de nariz e penacho na cor do reino.
+      final capacete = Rect.fromCircle(center: cabeca.translate(0, -r * 0.05), radius: r * 1.1);
+      final penacho = Path()
+        ..moveTo(cabeca.dx - s * r * 0.2, cabeca.dy - r * 1.05)
+        ..quadraticBezierTo(
+          cabeca.dx - s * r * 1.2,
+          cabeca.dy - r * (1.5 + (andando ? sin(agora * 14 + u.id) * 0.25 : 0.0)),
+          cabeca.dx - s * r * 1.35,
+          cabeca.dy - r * 0.35,
+        )
+        ..quadraticBezierTo(cabeca.dx - s * r * 0.7, cabeca.dy - r * 0.8, cabeca.dx - s * r * 0.2, cabeca.dy - r * 0.7)
+        ..close();
+      canvas.drawPath(penacho, tunica);
+      canvas.drawPath(penacho, contorno);
+      canvas.drawArc(capacete, pi, pi, true, metal(cav ? const Color(0xFFD7DCE3) : const Color(0xFF9CA3AF)));
       canvas.drawArc(
-        Rect.fromCircle(center: cabeca, radius: k * 0.17),
-        pi,
-        pi,
-        true,
-        Paint()..color = const Color(0xFF9CA3AF),
-      );
-      final ang = -0.9 + balanco * 0.9;
-      final ponta = mao + Offset(s * cos(ang) * k * 0.42, sin(ang) * k * 0.42);
-      canvas.drawLine(
-        mao,
-        ponta,
+        capacete.deflate(r * 0.3),
+        pi * 1.1,
+        pi * 0.5,
+        false,
         Paint()
-          ..color = const Color(0xFFE5E7EB)
-          ..strokeWidth = max(1.5, k * 0.07)
+          ..style = PaintingStyle.stroke
+          ..color = const Color(0x66FFFFFF)
+          ..strokeWidth = max(1, k * 0.04),
+      );
+      canvas.drawArc(capacete, pi, pi, true, contorno);
+      canvas.drawLine(
+        cabeca.translate(s * r * 0.78, -r * 0.4),
+        cabeca.translate(s * r * 0.78, r * 0.1),
+        Paint()
+          ..color = const Color(0xFF6B7280)
+          ..strokeWidth = max(1.5, k * 0.05)
           ..strokeCap = StrokeCap.round,
       );
-      final escudo = corpoTopo.translate(-s * k * 0.2, k * 0.18);
-      canvas.drawCircle(escudo, k * 0.14, Paint()..color = Color.lerp(cor, Colors.white, 0.35)!);
-      canvas.drawCircle(escudo, k * 0.14, contorno);
+      if (cav) {
+        // Lança com bandeirola.
+        final base = mao.translate(-s * k * 0.12, k * 0.08);
+        final topo = mao + Offset(s * k * 0.5, -k * 0.5);
+        canvas.drawLine(
+          base,
+          topo,
+          Paint()
+            ..color = const Color(0xFF8B5A2B)
+            ..strokeWidth = max(1.5, k * 0.06)
+            ..strokeCap = StrokeCap.round,
+        );
+        canvas.drawLine(
+          topo,
+          topo.translate(s * k * 0.08, -k * 0.1),
+          Paint()
+            ..color = const Color(0xFFE5E7EB)
+            ..strokeWidth = max(1.5, k * 0.07)
+            ..strokeCap = StrokeCap.round,
+        );
+        final vento = sin(agora * 8 + u.id) * k * 0.03;
+        final bandeira = Path()
+          ..moveTo(topo.dx - s * k * 0.01, topo.dy + k * 0.02)
+          ..quadraticBezierTo(
+            topo.dx - s * k * 0.13,
+            topo.dy + k * 0.0 + vento,
+            topo.dx - s * k * 0.24,
+            topo.dy + k * 0.06 + vento,
+          )
+          ..lineTo(topo.dx - s * k * 0.01, topo.dy + k * 0.12)
+          ..close();
+        canvas.drawPath(bandeira, tunica);
+        maos(maoTras);
+        maos(mao);
+      } else {
+        // Escudo redondo com detalhe, no braço de trás, e espada com guarda no da frente.
+        final escudo = corpoTopo.translate(-s * k * 0.2, k * 0.2);
+        canvas.drawCircle(escudo, k * 0.17, metal(Color.lerp(cor, Colors.white, 0.3)!));
+        canvas.drawCircle(
+          escudo,
+          k * 0.17,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..color = const Color(0xFFB8BEC9)
+            ..strokeWidth = k * 0.045,
+        );
+        canvas.drawCircle(escudo, k * 0.06, metal(const Color(0xFFF2C94C)));
+        canvas.drawCircle(escudo, k * 0.17, contorno);
+        final ang = -0.9 + balanco * 0.9;
+        final dir = Offset(s * cos(ang), sin(ang));
+        final ponta = mao + dir * k * 0.46;
+        canvas.drawLine(
+          mao,
+          ponta,
+          Paint()
+            ..color = const Color(0xAA000000)
+            ..strokeWidth = max(2.4, k * 0.1)
+            ..strokeCap = StrokeCap.round,
+        );
+        canvas.drawLine(
+          mao,
+          ponta,
+          Paint()
+            ..color = const Color(0xFFEFF2F6)
+            ..strokeWidth = max(1.5, k * 0.065)
+            ..strokeCap = StrokeCap.round,
+        );
+        final lado = Offset(-dir.dy, dir.dx);
+        canvas.drawLine(
+          mao + lado * k * 0.09,
+          mao - lado * k * 0.09,
+          Paint()
+            ..color = const Color(0xFFF2C94C)
+            ..strokeWidth = max(1.5, k * 0.05)
+            ..strokeCap = StrokeCap.round,
+        );
+        maos(mao);
+      }
     case TipoUnidade.arqueiro:
-      // Capuz verde e arco.
-      canvas.drawArc(
-        Rect.fromCircle(center: cabeca, radius: k * 0.18),
-        pi * 0.9,
-        pi * 1.2,
-        true,
-        Paint()..color = const Color(0xFF2F8F4F),
+      // Capuz verde pontudo com pena, aljava nas costas e arco (que estica ao atirar).
+      final aljava = corpoTopo.translate(-s * k * 0.2, k * 0.1);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: aljava, width: k * 0.1, height: k * 0.3),
+          Radius.circular(k * 0.04),
+        ),
+        metal(const Color(0xFF7A4E2D)),
       );
-      final arco = Rect.fromCenter(center: mao, width: k * 0.3, height: k * 0.6);
+      for (final dx in [-0.02, 0.03]) {
+        canvas.drawLine(
+          aljava.translate(dx * k, -k * 0.15),
+          aljava.translate(dx * k - s * k * 0.02, -k * 0.24),
+          Paint()
+            ..color = const Color(0xFFE5E7EB)
+            ..strokeWidth = max(1.5, k * 0.04),
+        );
+      }
+      final capuz = Rect.fromCircle(center: cabeca.translate(0, -r * 0.05), radius: r * 1.1);
+      final ponta = Path()
+        ..moveTo(cabeca.dx - s * r * 0.9, cabeca.dy - r * 0.2)
+        ..quadraticBezierTo(cabeca.dx - s * r * 1.4, cabeca.dy - r * 1.4, cabeca.dx - s * r * 0.2, cabeca.dy - r * 1.05)
+        ..close();
+      canvas.drawPath(ponta, metal(const Color(0xFF2F8F4F)));
+      canvas.drawArc(capuz, pi * 0.9, pi * 1.2, true, metal(const Color(0xFF2F8F4F)));
+      canvas.drawArc(capuz, pi * 0.9, pi * 1.2, true, contorno);
+      canvas.drawLine(
+        cabeca.translate(s * r * 0.1, -r * 1.1),
+        cabeca.translate(s * r * 0.55, -r * 1.7),
+        Paint()
+          ..color = const Color(0xFFE5304F)
+          ..strokeWidth = max(1.5, k * 0.045)
+          ..strokeCap = StrokeCap.round,
+      );
+      final puxa = u.trabalhando ? (sin(agora * 5 + u.id) * 0.5 + 0.5) : 0.0;
+      final arcoMao = mao.translate(s * k * 0.1, -k * 0.02);
+      final arco = Rect.fromCenter(center: arcoMao, width: k * 0.3, height: k * 0.64);
       canvas.drawArc(
         arco,
         s > 0 ? -pi / 2 : pi / 2,
@@ -864,31 +1057,26 @@ void pintarUnidade(Canvas canvas, Offset p, double t, Unidade u, double agora, {
         Paint()
           ..style = PaintingStyle.stroke
           ..color = const Color(0xFF8B5A2B)
-          ..strokeWidth = max(1.2, k * 0.06),
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = max(1.5, k * 0.07),
       );
-      canvas.drawLine(
-        arco.topCenter,
-        arco.bottomCenter,
-        Paint()
-          ..color = Colors.white70
-          ..strokeWidth = 1,
-      );
-    case TipoUnidade.cavaleiro:
-      canvas.drawArc(
-        Rect.fromCircle(center: cabeca, radius: k * 0.17),
-        pi,
-        pi,
-        true,
-        Paint()..color = const Color(0xFFD1D5DB),
-      );
-      canvas.drawLine(
-        mao.translate(-s * k * 0.1, k * 0.05),
-        mao + Offset(s * k * 0.55, -k * 0.25),
-        Paint()
-          ..color = const Color(0xFF8B5A2B)
-          ..strokeWidth = max(1.5, k * 0.06)
-          ..strokeCap = StrokeCap.round,
-      );
+      final corda = arcoMao.translate(-s * k * 0.1 * puxa, 0);
+      final fio = Paint()
+        ..color = Colors.white70
+        ..strokeWidth = 1;
+      canvas.drawLine(arco.topCenter, corda, fio);
+      canvas.drawLine(corda, arco.bottomCenter, fio);
+      if (u.trabalhando) {
+        canvas.drawLine(
+          corda,
+          corda.translate(s * k * 0.34, 0),
+          Paint()
+            ..color = const Color(0xFFD9C9A0)
+            ..strokeWidth = max(1.2, k * 0.035),
+        );
+      }
+      maos(maoTras);
+      maos(mao);
     case TipoUnidade.catapulta ||
         TipoUnidade.barco ||
         TipoUnidade.navio ||
@@ -897,6 +1085,94 @@ void pintarUnidade(Canvas canvas, Offset p, double t, Unidade u, double agora, {
         TipoUnidade.tanque:
       break;
   }
+}
+
+/// Cavalo do cavaleiro: pescoço, cabeça, crina, cauda, patas com cascos e manta na cor do reino.
+void _cavalo(Canvas canvas, Offset p, double k, Unidade u, double agora, Paint contorno, bool andando, double pulo) {
+  final s = u.direcao;
+  final pelo = const Color(0xFF9A6234);
+  final escuro = const Color(0xFF4A2C14);
+  final passo = andando ? sin(agora * 14 + u.id) * k * 0.09 : 0.0;
+  final perna = Paint()
+    ..color = Color.lerp(pelo, escuro, 0.45)!
+    ..strokeWidth = k * 0.08
+    ..strokeCap = StrokeCap.round;
+  void pata(double dx, double f) {
+    final topo = p.translate(dx * k, -k * 0.25 - pulo);
+    final pe = p.translate(dx * k + passo * f, passo.abs() * -0.25);
+    canvas.drawLine(topo, pe, perna);
+    canvas.drawCircle(pe, k * 0.045, Paint()..color = escuro);
+  }
+
+  // Patas de trás do corpo (mais escuras) primeiro, depois o corpo, depois as da frente.
+  pata(-s * 0.26, -1);
+  pata(s * 0.2, 1);
+  // Cauda balançando.
+  final balanco = sin(agora * 5 + u.id) * k * 0.05;
+  final cauda = Path()
+    ..moveTo(p.dx - s * k * 0.36, p.dy - k * 0.38 - pulo)
+    ..quadraticBezierTo(p.dx - s * k * 0.55, p.dy - k * 0.3 + balanco, p.dx - s * k * 0.5, p.dy - k * 0.12 + balanco);
+  canvas.drawPath(
+    cauda,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..color = escuro
+      ..strokeWidth = k * 0.09
+      ..strokeCap = StrokeCap.round,
+  );
+  final corpo = Rect.fromCenter(center: p.translate(0, -k * 0.34 - pulo), width: k * 0.78, height: k * 0.32);
+  canvas.drawOval(corpo, Paint()..color = pelo);
+  canvas.drawOval(
+    Rect.fromCenter(center: p.translate(0, -k * 0.27 - pulo), width: k * 0.6, height: k * 0.14),
+    Paint()..color = const Color(0x22000000),
+  );
+  canvas.drawOval(corpo, contorno);
+  pata(-s * 0.12, 1);
+  pata(s * 0.3, -1);
+  // Pescoço e cabeça.
+  final base = p.translate(s * k * 0.28, -k * 0.42 - pulo);
+  final topo = p.translate(s * k * 0.42, -k * 0.66 - pulo);
+  canvas.drawLine(
+    base,
+    topo,
+    Paint()
+      ..color = pelo
+      ..strokeWidth = k * 0.2
+      ..strokeCap = StrokeCap.round,
+  );
+  final cabeca = Rect.fromCenter(center: topo.translate(s * k * 0.1, k * 0.03), width: k * 0.3, height: k * 0.17);
+  canvas.drawOval(cabeca, Paint()..color = pelo);
+  canvas.drawOval(cabeca, contorno);
+  canvas.drawOval(
+    Rect.fromCenter(center: topo.translate(s * k * 0.22, k * 0.06), width: k * 0.1, height: k * 0.09),
+    Paint()..color = const Color(0xFFD9B08A),
+  );
+  canvas.drawCircle(topo.translate(s * k * 0.08, -k * 0.01), k * 0.022, Paint()..color = const Color(0xFF1A0E06));
+  final orelha = Path()
+    ..moveTo(topo.dx - s * k * 0.02, topo.dy - k * 0.04)
+    ..lineTo(topo.dx - s * k * 0.05, topo.dy - k * 0.17)
+    ..lineTo(topo.dx + s * k * 0.05, topo.dy - k * 0.06)
+    ..close();
+  canvas.drawPath(orelha, Paint()..color = pelo);
+  // Crina ao longo do pescoço.
+  for (var i = 0; i < 4; i++) {
+    final f = i / 3;
+    final c = Offset.lerp(base, topo, f)!.translate(-s * k * 0.1, -k * 0.05);
+    canvas.drawCircle(c, k * 0.055, Paint()..color = escuro);
+  }
+  // Manta de sela na cor do reino.
+  final manta = RRect.fromRectAndRadius(
+    Rect.fromCenter(center: p.translate(0, -k * 0.42 - pulo), width: k * 0.34, height: k * 0.14),
+    Radius.circular(k * 0.04),
+  );
+  canvas.drawRRect(manta, Paint()..color = u.lado.cor);
+  canvas.drawRRect(
+    manta,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..color = const Color(0xFFF2C94C)
+      ..strokeWidth = max(1, k * 0.025),
+  );
 }
 
 /// Tanque (Era Moderna): esteiras, casco na cor do lado e torre com canhão virado para onde vai (recua ao atirar).
@@ -948,62 +1224,172 @@ void _pintarTanque(Canvas canvas, Offset p, double k, Unidade u, double agora, P
 }
 
 /// Lobo (cinza; cor de areia no deserto) e urso (marrom; branco no gelo), de quatro patas, andando.
+/// O lobo tem focinho comprido, orelhas pontudas e cauda cheia; o urso é largo, com a corcova nos ombros e orelhas redondas.
 void _pintarBicho(Canvas canvas, Offset p, double t, Unidade u, double agora, Cenario cenario) {
   final urso = u.tipo == TipoUnidade.urso;
   final k = t * (urso ? 1.5 : 1.15);
   final s = u.direcao;
   final andando = u.tarefa != Tarefa.parado;
-  final pelo = Paint()
-    ..color = urso
-        ? (cenario == Cenario.gelo ? const Color(0xFFF4F7FB) : const Color(0xFF7A4E2D))
-        : (cenario == Cenario.deserto ? const Color(0xFFC9A26B) : const Color(0xFF8E96A3));
-  final escuro = Paint()..color = Color.lerp(pelo.color, Colors.black, 0.35)!;
+  final atacando = u.trabalhando;
+  final base = urso
+      ? (cenario == Cenario.gelo ? const Color(0xFFF4F7FB) : const Color(0xFF7A4E2D))
+      : (cenario == Cenario.deserto ? const Color(0xFFC9A26B) : const Color(0xFF8E96A3));
+  final pelo = Paint()..color = base;
+  final escuro = Paint()..color = Color.lerp(base, Colors.black, 0.38)!;
+  final claro = Paint()..color = Color.lerp(base, Colors.white, urso ? 0.28 : 0.45)!;
   final contorno = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = max(1, k * 0.04)
     ..color = const Color(0x99000000);
+  final respira = sin(agora * 3 + u.id) * k * 0.012;
   canvas.drawOval(
-    Rect.fromCenter(center: p.translate(0, k * 0.05), width: k * 0.8, height: k * 0.18),
+    Rect.fromCenter(center: p.translate(0, k * 0.05), width: k * 0.86, height: k * 0.18),
     Paint()..color = const Color(0x44000000),
   );
-  // Patas.
-  final passo = andando ? sin(agora * 12 + u.id) * k * 0.07 : 0.0;
-  final pata = Paint()
-    ..color = escuro.color
-    ..strokeWidth = k * (urso ? 0.11 : 0.07)
-    ..strokeCap = StrokeCap.round;
-  for (final (dx, f) in [(-0.24, 1.0), (-0.12, -1.0), (0.14, -1.0), (0.26, 1.0)]) {
-    canvas.drawLine(p.translate(s * dx * k + passo * f, -k * 0.22), p.translate(s * dx * k - passo * f, 0), pata);
-  }
-  // Corpo e rabo.
-  final corpo = Rect.fromCenter(center: p.translate(0, -k * 0.3), width: k * 0.72, height: k * (urso ? 0.38 : 0.28));
-  if (!urso) {
+  // Patas: as do outro lado ficam mais escuras e vão para trás do corpo.
+  final passo = andando ? sin(agora * 12 + u.id) * k * 0.08 : 0.0;
+  final grossura = k * (urso ? 0.13 : 0.075);
+  void pata(double dx, double f, Paint tinta) {
+    final topo = p.translate(s * dx * k, -k * 0.24);
+    final pe = p.translate(s * dx * k + passo * f, passo.abs() * -0.2);
     canvas.drawLine(
-      p.translate(-s * k * 0.34, -k * 0.32),
-      p.translate(-s * k * 0.52, -k * 0.42),
+      topo,
+      pe,
       Paint()
-        ..color = pelo.color
-        ..strokeWidth = k * 0.09
+        ..color = tinta.color
+        ..strokeWidth = grossura
         ..strokeCap = StrokeCap.round,
     );
+    // Garrinhas claras na ponta.
+    canvas.drawCircle(pe.translate(s * k * 0.02, 0), grossura * 0.5, Paint()..color = tinta.color);
+    if (urso) {
+      for (final g in [-1, 0, 1]) {
+        canvas.drawCircle(
+          pe.translate(s * k * 0.05 + g * k * 0.025, k * 0.005),
+          k * 0.014,
+          Paint()..color = const Color(0xFFEDE6D6),
+        );
+      }
+    }
   }
+
+  pata(-0.22, -1, escuro);
+  pata(0.2, 1, escuro);
+  // Cauda: fina e curta no urso, grande e cheia no lobo (balança).
+  final rabo = sin(agora * 6 + u.id) * k * 0.05;
+  if (urso) {
+    canvas.drawCircle(p.translate(-s * k * 0.38, -k * 0.34), k * 0.06, pelo);
+  } else {
+    final cauda = Path()
+      ..moveTo(p.dx - s * k * 0.34, p.dy - k * 0.34)
+      ..quadraticBezierTo(p.dx - s * k * 0.6, p.dy - k * 0.36 + rabo, p.dx - s * k * 0.56, p.dy - k * 0.14 + rabo)
+      ..quadraticBezierTo(p.dx - s * k * 0.46, p.dy - k * 0.3, p.dx - s * k * 0.3, p.dy - k * 0.28)
+      ..close();
+    canvas.drawPath(cauda, pelo);
+    canvas.drawPath(cauda, contorno);
+    canvas.drawCircle(p.translate(-s * k * 0.56, -k * 0.14 + rabo), k * 0.045, claro);
+  }
+  // Corpo, com barriga clara, corcova (urso) ou pelos eriçados no lombo (lobo).
+  final altura = k * (urso ? 0.42 : 0.28);
+  final corpo = Rect.fromCenter(center: p.translate(0, -k * 0.32 + respira), width: k * 0.78, height: altura);
   canvas.drawOval(corpo, pelo);
+  canvas.save();
+  canvas.clipPath(Path()..addOval(corpo));
+  canvas.drawOval(
+    Rect.fromCenter(center: corpo.center.translate(0, altura * 0.42), width: k * 0.7, height: altura * 0.6),
+    claro,
+  );
+  canvas.drawRect(
+    Rect.fromLTWH(corpo.left, corpo.top, corpo.width, altura * 0.28),
+    Paint()..color = const Color(0x22000000),
+  );
+  canvas.restore();
   canvas.drawOval(corpo, contorno);
-  // Cabeça com orelhas e focinho.
-  final cabeca = p.translate(s * k * 0.36, -k * (urso ? 0.44 : 0.42));
-  final r = k * (urso ? 0.17 : 0.13);
-  for (final dx in [-0.5, 0.5]) {
-    canvas.drawCircle(cabeca.translate(dx * r, -r * 0.9), r * 0.42, urso ? pelo : escuro);
+  if (urso) {
+    canvas.drawOval(
+      Rect.fromCenter(center: p.translate(s * k * 0.14, -k * 0.5 + respira), width: k * 0.34, height: k * 0.22),
+      pelo,
+    );
+  } else {
+    final lombo = Path()..moveTo(p.dx - s * k * 0.3, p.dy - k * 0.44);
+    for (var i = 1; i <= 5; i++) {
+      final f = i / 5;
+      lombo
+        ..lineTo(p.dx - s * k * (0.3 - 0.52 * f) - s * k * 0.04, p.dy - k * (0.5 + (i.isOdd ? 0.04 : 0.0)))
+        ..lineTo(p.dx - s * k * (0.3 - 0.52 * f), p.dy - k * 0.45);
+    }
+    canvas.drawPath(
+      lombo,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..color = escuro.color
+        ..strokeWidth = k * 0.035
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+  pata(-0.1, 1, pelo);
+  pata(0.3, -1, pelo);
+  // Cabeça.
+  final cabeca = p.translate(s * k * (urso ? 0.4 : 0.42), -k * (urso ? 0.46 : 0.45) + respira);
+  final r = k * (urso ? 0.17 : 0.125);
+  // Orelhas: redondas no urso, pontudas no lobo.
+  for (final dx in [-0.55, 0.45]) {
+    final o = cabeca.translate(dx * r, -r * 0.85);
+    if (urso) {
+      canvas.drawCircle(o, r * 0.42, pelo);
+      canvas.drawCircle(o, r * 0.22, escuro);
+    } else {
+      final orelha = Path()
+        ..moveTo(o.dx - r * 0.4, o.dy + r * 0.3)
+        ..lineTo(o.dx, o.dy - r * 0.9)
+        ..lineTo(o.dx + r * 0.45, o.dy + r * 0.3)
+        ..close();
+      canvas.drawPath(orelha, escuro);
+      canvas.drawPath(orelha, contorno);
+    }
   }
   canvas.drawCircle(cabeca, r, pelo);
   canvas.drawCircle(cabeca, r, contorno);
-  canvas.drawOval(
-    Rect.fromCenter(center: cabeca.translate(s * r * 0.8, r * 0.25), width: r * 1.1, height: r * 0.7),
-    pelo,
+  // Focinho: curto e claro no urso; comprido e fino no lobo, com a boca abrindo ao atacar.
+  final comp = urso ? 0.7 : 1.35;
+  final focinho = Rect.fromCenter(
+    center: cabeca.translate(s * r * (urso ? 0.75 : 0.95), r * 0.3),
+    width: r * comp,
+    height: r * (urso ? 0.7 : 0.5),
   );
-  canvas.drawCircle(cabeca.translate(s * r * 1.3, r * 0.2), r * 0.18, Paint()..color = const Color(0xFF2A1A0A));
-  canvas.drawCircle(cabeca.translate(s * r * 0.35, -r * 0.2), r * 0.15, Paint()..color = const Color(0xFF2A1A0A));
-  // Cão do reino: lenço grande na cor do dono, com contorno branco, no pescoço.
+  canvas.drawOval(focinho, urso ? claro : pelo);
+  canvas.drawOval(focinho, contorno);
+  canvas.drawCircle(
+    cabeca.translate(s * r * (urso ? 1.05 : 1.55), r * 0.2),
+    r * (urso ? 0.2 : 0.16),
+    Paint()..color = const Color(0xFF1A1008),
+  );
+  if (atacando) {
+    final dente = Paint()..color = Colors.white;
+    for (final dx in [0.8, 1.15]) {
+      canvas.drawCircle(cabeca.translate(s * r * dx, r * 0.55), r * 0.07, dente);
+    }
+    canvas.drawLine(
+      cabeca.translate(s * r * 0.6, r * 0.52),
+      cabeca.translate(s * r * (urso ? 1.2 : 1.6), r * 0.52),
+      Paint()
+        ..color = const Color(0xFF7A1F1F)
+        ..strokeWidth = max(1.2, k * 0.03),
+    );
+  }
+  // Olho: amarelo e zangado no lobo, pequeno e escuro no urso.
+  final olho = cabeca.translate(s * r * 0.4, -r * 0.2);
+  canvas.drawCircle(olho, r * 0.2, Paint()..color = urso ? const Color(0xFF1A1008) : const Color(0xFFF2C94C));
+  if (!urso) canvas.drawCircle(olho.translate(s * r * 0.04, 0), r * 0.09, Paint()..color = const Color(0xFF1A1008));
+  canvas.drawLine(
+    olho.translate(-r * 0.25, -r * 0.3),
+    olho.translate(r * 0.25, -r * (atacando ? 0.05 : 0.2)),
+    Paint()
+      ..color = escuro.color
+      ..strokeWidth = max(1, k * 0.03)
+      ..strokeCap = StrokeCap.round,
+  );
+  // Cão do reino: lenço grande na cor do dono, com contorno branco, no pescoço (e coleira).
   if (!u.bicho) {
     final pescoco = p.translate(s * k * 0.22, -k * 0.34);
     final lenco = Path()

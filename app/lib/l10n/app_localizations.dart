@@ -213,6 +213,30 @@ abstract class Textos {
   /// **'Sons'**
   String get sons;
 
+  /// No description provided for @fatoColheita.
+  ///
+  /// In pt, this message translates to:
+  /// **'Colheita farta! Chegou comida para o reino.'**
+  String get fatoColheita;
+
+  /// No description provided for @fatoLenhadores.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lenhadores amigos deixaram madeira na vila.'**
+  String get fatoLenhadores;
+
+  /// No description provided for @fatoMercador.
+  ///
+  /// In pt, this message translates to:
+  /// **'Um mercador viajante pagou pela passagem em ouro.'**
+  String get fatoMercador;
+
+  /// No description provided for @fatoRefugiados.
+  ///
+  /// In pt, this message translates to:
+  /// **'Refugiados chegaram e viraram aldeões seus!'**
+  String get fatoRefugiados;
+
   /// No description provided for @musica.
   ///
   /// In pt, this message translates to:

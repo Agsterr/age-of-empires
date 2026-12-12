@@ -74,6 +74,18 @@ class TextosEn extends Textos {
   String get sons => 'Sounds';
 
   @override
+  String get fatoColheita => 'Bumper harvest! Food arrived for the kingdom.';
+
+  @override
+  String get fatoLenhadores => 'Friendly lumberjacks left wood in your village.';
+
+  @override
+  String get fatoMercador => 'A travelling merchant paid his toll in gold.';
+
+  @override
+  String get fatoRefugiados => 'Refugees arrived and became your villagers!';
+
+  @override
   String get musica => 'Music';
 
   @override

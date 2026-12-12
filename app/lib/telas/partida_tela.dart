@@ -164,6 +164,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   final _chaveAtacar = GlobalKey();
   final _chaveTreino = <TipoUnidade, GlobalKey>{for (final u in TipoUnidade.values) u: GlobalKey()};
   final _chaveCartao = <TipoPredio, GlobalKey>{for (final p in TipoPredio.values) p: GlobalKey()};
+  double _fatoVisto = -1;
   int _baixasOuvidas = 0;
   double _disparoOuvido = -1;
   final _chaveRecursos = GlobalKey();
@@ -277,6 +278,20 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
         _aviso(context.t.terraNova);
         _vibrar();
         s.som.tocar(Efeito.terraNova);
+      }
+    }
+    final fato = m.acontecimentoEm;
+    if (fato != null && fato > _fatoVisto) {
+      _fatoVisto = fato;
+      if (mounted) {
+        final t = context.t;
+        _aviso(switch (Acontecimento.values[m.acontecimento]) {
+          Acontecimento.colheita => t.fatoColheita,
+          Acontecimento.lenhadores => t.fatoLenhadores,
+          Acontecimento.mercador => t.fatoMercador,
+          Acontecimento.refugiados => t.fatoRefugiados,
+        });
+        s.som.tocar(Efeito.moeda);
       }
     }
     final semBarco = m.faltouBarco;

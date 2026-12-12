@@ -1164,6 +1164,10 @@ class Mundo {
   /// Quando o jogador tentou treinar com o exército no limite (para o aviso).
   double? exercitoCheio;
 
+  /// Último acontecimento do modo livre (um [Acontecimento]) e quando foi, para o aviso.
+  int acontecimento = -1;
+  double? acontecimentoEm;
+
   /// Quando apareceu o último veio de ouro novo (modo livre, para o aviso).
   double? ouroNovoEm;
 

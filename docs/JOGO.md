@@ -460,3 +460,8 @@ com o tempo parado.
 - Tudo é **gerado por código** (`app/tool/gerar_sons.dart`, sem banco de sons nem serviço externo, então sem direitos de terceiros). Para refazer: `cd app && dart run tool/gerar_sons.dart`.
 - 13 efeitos (clique, construir, moeda, treinar, espada, flecha, catapulta, canhão, vitória, derrota, terra nova, conquista, alerta) e uma trilha de ~29 s em laço, que toca durante a partida.
 - Em Opções: **Sons** e **Música** ligam/desligam cada um (e a Vibração continua à parte). Efeitos iguais têm intervalo mínimo de 90 ms; falha de áudio nunca derruba o jogo.
+
+## Variedade no modo livre
+- **Acontecimentos:** a cada 140 s algo bom acontece no seu reino, sempre diferente do último: colheita farta (comida), lenhadores amigos (madeira), mercador viajante (ouro) ou refugiados (2 aldeões). O prêmio cresce com as gerações de reinos conquistados.
+- **Ataques variados:** os vizinhos do modo livre alternam o jeito de atacar você (de frente, saque de aldeões, golpe nos prédios; os que incendeiam também botam fogo), em vez de repetir a mesma investida.
+- **Recuo:** se um grupo atacante fica com menos de 40% do tamanho, os que sobram voltam para casa e o reino junta gente para a próxima. As 70 fases não mudam.

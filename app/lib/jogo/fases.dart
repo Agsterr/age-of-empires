@@ -47,6 +47,9 @@ enum Novidade {
 }
 
 /// Partida pronta para jogar: o mundo e os cérebros dos inimigos.
+/// Coisas boas que acontecem de vez em quando no modo livre.
+enum Acontecimento { colheita, lenhadores, mercador, refugiados }
+
 class Jogo {
   Jogo(this.mundo, this.inimigos, {this.livre});
   final Mundo mundo;
@@ -104,6 +107,50 @@ class Jogo {
     _reinosNovos();
     _bichos(dt);
     _ouro(dt);
+    _acontecimentos(dt);
+  }
+
+  /// Modo livre: a cada [voltaDosAcontecimentos] s acontece algo bom no reino do jogador (sempre diferente do último),
+  /// para a partida não ficar igual. Cresce com as gerações de reinos conquistados.
+  static const voltaDosAcontecimentos = 140.0;
+
+  void _acontecimentos(double dt) {
+    final m = mundo;
+    if (livre == null ||
+        (m.tempo / voltaDosAcontecimentos).floor() == ((m.tempo - dt) / voltaDosAcontecimentos).floor()) {
+      return;
+    }
+    final centro = m.centroDe(Lado.jogador);
+    if (centro == null) return;
+    final tipos = [
+      for (final a in Acontecimento.values)
+        if (a.index != m.acontecimento) a,
+    ];
+    final a = tipos[m.sorte.nextInt(tipos.length)];
+    final bonus = 100.0 + 25 * min(m.geracao, 8);
+    void dar(Recurso r) => m.estoque[Lado.jogador]![r] = m.recurso(Lado.jogador, r) + bonus;
+    switch (a) {
+      case Acontecimento.colheita:
+        dar(Recurso.comida);
+      case Acontecimento.lenhadores:
+        dar(Recurso.madeira);
+      case Acontecimento.mercador:
+        dar(Recurso.ouro);
+      case Acontecimento.refugiados:
+        if (m.mundoCheio) return;
+        var chegaram = 0;
+        for (var i = 0; i < 12 && chegaram < 2; i++) {
+          final x = centro.cx + (m.sorte.nextDouble() * 2 - 1) * (centro.tamanho / 2 + 3);
+          final y = centro.cy + (m.sorte.nextDouble() * 2 - 1) * (centro.tamanho / 2 + 3);
+          if (!m.livre(x.floor(), y.floor())) continue;
+          m.porUnidade(Lado.jogador, TipoUnidade.aldeao, x, y);
+          chegaram++;
+        }
+        if (chegaram == 0) return;
+    }
+    m
+      ..acontecimento = a.index
+      ..acontecimentoEm = m.tempo;
   }
 
   /// Modo livre: a cada [voltaDoOuro] s, se sobraram poucos veios de ouro no mapa, aparece um novo.

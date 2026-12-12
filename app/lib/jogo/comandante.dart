@@ -87,6 +87,10 @@ class Comandante {
   final int torres;
 
   double? _proximoAtaque;
+
+  /// Quem foi no último ataque e quantos eram (para recuar se a briga estiver perdida; não é salvo).
+  List<int> _grupo = [];
+  int _grupoInicial = 0;
   // Cada reino pensa num momento diferente do segundo (não pesam todos no mesmo quadro).
   late double _pensar = lado.index * 0.29;
   int _tipo = 0;
@@ -185,6 +189,7 @@ class Comandante {
       if (!m.emPaz.contains(lado)) _proximoAtaque = m.tempo + 45;
     }
     _defender(m, centro);
+    _conferirRecuo(m);
     // Fogo na vila: os aldeões mais perto vão apagar.
     for (final p in m.prediosDe(lado).where((p) => p.queimando).toList()) {
       m.mandarApagar(p, n: 2);
@@ -413,6 +418,32 @@ class Comandante {
     m.moverPara(perto.map((s) => s.id).toList(), invasor.x, invasor.y, atacando: true);
   }
 
+  /// Jeito de atacar, que muda a cada investida para o jogador não decorar (só no modo livre, contra o jogador):
+  /// fogo (quem incendeia), depois saque dos aldeões, depois golpe nos prédios, depois ataque de frente.
+  Estrategia? _taticaDoAtaque(Mundo m, Predio alvo) {
+    if (incendeia && ataques.isOdd) return Estrategia.incendiar;
+    if (!economiaCompleta || alvo.lado != Lado.jogador) return null;
+    return switch (ataques % 3) {
+      1 when m.aldeoesDe(Lado.jogador).length >= 4 => Estrategia.aldeoes,
+      2 => Estrategia.predios,
+      _ => null,
+    };
+  }
+
+  /// Quem está perdendo a briga volta para casa em vez de morrer à toa (só no modo livre): se sobrou menos de 40%
+  /// do grupo do ataque, os que restam recuam e o reino junta gente para a próxima.
+  void _conferirRecuo(Mundo m) {
+    if (_grupo.isEmpty) return;
+    final vivos = _grupo.where((id) => m.unidades[id]?.soldado ?? false).toList();
+    if (vivos.isEmpty || vivos.length >= _grupoInicial * 0.4 || _grupoInicial < 5) {
+      if (vivos.isEmpty) _grupo = [];
+      return;
+    }
+    m.recuar(lado, ids: vivos);
+    _grupo = [];
+    _proximoAtaque = m.tempo + intervalo;
+  }
+
   void _atacar(Mundo m) {
     final quando = _proximoAtaque;
     if (quando == null || m.tempo < quando) return;
@@ -434,10 +465,15 @@ class Comandante {
       _precisa = precisa;
       return;
     }
-    if (incendeia && ataques.isOdd) {
-      m.atacarCom(lado, Estrategia.incendiar, ids: grupo);
+    final tatica = _taticaDoAtaque(m, alvo);
+    if (tatica != null) {
+      m.atacarCom(lado, tatica, ids: grupo);
     } else {
       m.moverPara(grupo, alvo.cx, alvo.cy, atacando: true);
+    }
+    if (economiaCompleta) {
+      _grupo = grupo;
+      _grupoInicial = grupo.length;
     }
     _precisa = 0;
     ataques++;

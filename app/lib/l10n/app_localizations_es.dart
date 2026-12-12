@@ -74,6 +74,18 @@ class TextosEs extends Textos {
   String get sons => 'Sonidos';
 
   @override
+  String get fatoColheita => '¡Gran cosecha! Llegó comida al reino.';
+
+  @override
+  String get fatoLenhadores => 'Leñadores amigos dejaron madera en tu aldea.';
+
+  @override
+  String get fatoMercador => 'Un mercader viajero pagó su paso en oro.';
+
+  @override
+  String get fatoRefugiados => '¡Llegaron refugiados y ahora son tus aldeanos!';
+
+  @override
   String get musica => 'Música';
 
   @override

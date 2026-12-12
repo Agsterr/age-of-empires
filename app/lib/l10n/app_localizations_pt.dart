@@ -74,6 +74,18 @@ class TextosPt extends Textos {
   String get sons => 'Sons';
 
   @override
+  String get fatoColheita => 'Colheita farta! Chegou comida para o reino.';
+
+  @override
+  String get fatoLenhadores => 'Lenhadores amigos deixaram madeira na vila.';
+
+  @override
+  String get fatoMercador => 'Um mercador viajante pagou pela passagem em ouro.';
+
+  @override
+  String get fatoRefugiados => 'Refugiados chegaram e viraram aldeões seus!';
+
+  @override
   String get musica => 'Música';
 
   @override

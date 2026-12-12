@@ -1304,4 +1304,16 @@ class TextosEs extends Textos {
 
   @override
   String get ouroNovo => '¡Apareció una veta de oro nueva en el mapa! Búscala en el minimapa y pon una mina.';
+
+  @override
+  String get terraNova =>
+      '¡Tierras nuevas! La niebla se abrió y el mapa creció. Explora: hay bosques, minas y animales.';
+
+  @override
+  String limiteDeObras(int n) {
+    return 'Tu reino ya tiene todos los edificios que aguanta el móvil (máximo $n). Derriba uno para construir otro.';
+  }
+
+  @override
+  String get mundoCheio => '¡El mundo está lleno de gente! Espera a que caiga alguien para entrenar más.';
 }

@@ -111,6 +111,7 @@ class _LivreTelaState extends State<LivreTela> {
         tamanho: tamanho,
         cenario: cenario,
         mar: mar,
+        terras: tamanho > 0,
       ),
     );
   }

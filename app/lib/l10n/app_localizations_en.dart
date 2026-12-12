@@ -1308,4 +1308,15 @@ class TextosEn extends Textos {
 
   @override
   String get ouroNovo => 'A new gold vein appeared on the map! Find it on the minimap and build a mine.';
+
+  @override
+  String get terraNova => 'New lands! The fog lifted and the map grew. Go explore: forests, mines and animals await.';
+
+  @override
+  String limiteDeObras(int n) {
+    return 'Your kingdom has as many buildings as the phone can handle (max $n). Tear one down to build another.';
+  }
+
+  @override
+  String get mundoCheio => 'The world is packed with people! Wait for someone to fall before training more.';
 }

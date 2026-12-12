@@ -1302,4 +1302,16 @@ class TextosPt extends Textos {
 
   @override
   String get ouroNovo => 'Um veio de ouro novo apareceu no mapa! Procure no mapinha e ponha uma mina.';
+
+  @override
+  String get terraNova =>
+      'Terras novas! A névoa se abriu e o mapa cresceu. Explore, tem bosques, minas e bichos por lá.';
+
+  @override
+  String limiteDeObras(int n) {
+    return 'Seu reino já tem prédios demais para o celular aguentar (máximo $n). Derrube algum para construir outro.';
+  }
+
+  @override
+  String get mundoCheio => 'O mundo está lotado de gente! Espere alguém cair para treinar mais.';
 }

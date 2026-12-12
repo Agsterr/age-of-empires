@@ -400,5 +400,8 @@
   "novSolarTitulo": "Solar plant",
   "novSolarTexto": "The solar plant makes twice the power of a wind turbine. Up to 6 power counts.",
   "exercitoCheio": "Army at its limit ({n} soldiers): the rest of the population is for villagers. Build houses or conquer villages to get more.",
-  "ouroNovo": "A new gold vein appeared on the map! Find it on the minimap and build a mine."
+  "ouroNovo": "A new gold vein appeared on the map! Find it on the minimap and build a mine.",
+  "terraNova": "New lands! The fog lifted and the map grew. Go explore: forests, mines and animals await.",
+  "limiteDeObras": "Your kingdom has as many buildings as the phone can handle (max {n}). Tear one down to build another.",
+  "mundoCheio": "The world is packed with people! Wait for someone to fall before training more."
 }

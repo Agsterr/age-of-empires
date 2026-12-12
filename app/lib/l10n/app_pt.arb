@@ -562,5 +562,15 @@
         "type": "int"
       }
     }
+  },
+  "terraNova": "Terras novas! A névoa se abriu e o mapa cresceu. Explore, tem bosques, minas e bichos por lá.",
+  "limiteDeObras": "Seu reino já tem prédios demais para o celular aguentar (máximo {n}). Derrube algum para construir outro.",
+  "mundoCheio": "O mundo está lotado de gente! Espere alguém cair para treinar mais.",
+  "@limiteDeObras": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   }
 }

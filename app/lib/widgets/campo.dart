@@ -150,6 +150,7 @@ class _Pintor extends CustomPainter {
     canvas.clipRRect(RRect.fromRectAndRadius(mapa, Radius.circular(t * 0.8)));
     chao.pintar(canvas, d, size);
     _rio(canvas, d, m, agora);
+    _nevoa(canvas, d, m, agora);
 
     // Fazendas e marcas no chão primeiro (ficam por baixo de tudo).
     bool noChao(Predio p) => p.tipo == TipoPredio.fazenda || armadilhas.contains(p.tipo);
@@ -429,6 +430,43 @@ class _Pintor extends CustomPainter {
   }
 
   /// Água do rio (com ondinhas que andam) e as pontes de tábuas.
+  /// Terras novas (modo livre): os blocos ainda fechados ficam sob uma névoa roxa, com nuvens que respiram.
+  void _nevoa(Canvas canvas, Disposicao d, Mundo m, double agora) {
+    if (!m.temTerras) return;
+    final b = Mundo.blocoDeTerra, t = d.escala;
+    final tela = Offset.zero & d.tamanho;
+    final fundo = Paint()..color = const Color(0xFF241B45);
+    final nuvem = Paint()..color = const Color(0xFF3B2E6B).withValues(alpha: 0.85);
+    final luz = Paint()..color = const Color(0xFF5B4B9E).withValues(alpha: 0.35);
+    for (var j = 0; j < m.altura; j += b) {
+      for (var i = 0; i < m.largura; i += b) {
+        if (!m.fechado(i, j)) continue;
+        final r = d.retangulo(i, j, b);
+        if (!r.overlaps(tela)) continue;
+        canvas.drawRect(r.inflate(0.5), fundo);
+        for (var k = 0; k < 5; k++) {
+          final fase = agora * 0.35 + k * 1.7 + i * 0.13 + j * 0.07;
+          final cx = r.left + r.width * (0.2 + 0.15 * k) + sin(fase) * t * 0.35;
+          final cy = r.top + r.height * (0.25 + 0.12 * ((k * 3) % 5)) + cos(fase * 0.8) * t * 0.3;
+          canvas.drawCircle(Offset(cx, cy), t * (1.5 + 0.25 * (k % 3)), nuvem);
+          canvas.drawCircle(Offset(cx - t * 0.3, cy - t * 0.3), t * 0.7, luz);
+        }
+        // Borda aberta ao lado de terra livre: um brilho para dizer "dá para chegar aqui".
+        for (final (dx, dy) in const [(-1, 0), (1, 0), (0, -1), (0, 1)]) {
+          if (m.dentro(i + dx * b, j + dy * b) && !m.fechado(i + dx * b, j + dy * b)) {
+            final faixa = switch ((dx, dy)) {
+              (-1, 0) => Rect.fromLTWH(r.left, r.top, t * 0.5, r.height),
+              (1, 0) => Rect.fromLTWH(r.right - t * 0.5, r.top, t * 0.5, r.height),
+              (0, -1) => Rect.fromLTWH(r.left, r.top, r.width, t * 0.5),
+              _ => Rect.fromLTWH(r.left, r.bottom - t * 0.5, r.width, t * 0.5),
+            };
+            canvas.drawRect(faixa, luz);
+          }
+        }
+      }
+    }
+  }
+
   void _rio(Canvas canvas, Disposicao d, Mundo m, double agora) {
     if (m.agua.isEmpty) return;
     final t = d.escala;
@@ -1275,6 +1313,15 @@ class _PintorPequeno extends CustomPainter {
     final agua = Paint()..color = era.aguaNo(m.cenario);
     for (final a in m.agua) {
       canvas.drawRect(r(a.x, a.y, 1, 1).inflate(0.3), agua);
+    }
+    if (m.temTerras) {
+      final nevoa = Paint()..color = const Color(0xFF241B45);
+      final b = Mundo.blocoDeTerra;
+      for (var j = 0; j < m.altura; j += b) {
+        for (var i = 0; i < m.largura; i += b) {
+          if (m.fechado(i, j)) canvas.drawRect(r(i, j, b, b).inflate(0.3), nevoa);
+        }
+      }
     }
     final arvore = Paint()..color = const Color(0x55145A2A);
     final ouro = Paint()..color = Cores.ouro;

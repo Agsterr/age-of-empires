@@ -400,5 +400,8 @@
   "novSolarTitulo": "Planta solar",
   "novSolarTexto": "La planta solar genera el doble de energía que la torre eólica. Cuentan hasta 6 de energía.",
   "exercitoCheio": "Ejército en el límite ({n} soldados): el resto de la población es para los aldeanos. Construye casas o conquista aldeas para tener más.",
-  "ouroNovo": "¡Apareció una veta de oro nueva en el mapa! Búscala en el minimapa y pon una mina."
+  "ouroNovo": "¡Apareció una veta de oro nueva en el mapa! Búscala en el minimapa y pon una mina.",
+  "terraNova": "¡Tierras nuevas! La niebla se abrió y el mapa creció. Explora: hay bosques, minas y animales.",
+  "limiteDeObras": "Tu reino ya tiene todos los edificios que aguanta el móvil (máximo {n}). Derriba uno para construir otro.",
+  "mundoCheio": "¡El mundo está lleno de gente! Espera a que caiga alguien para entrenar más."
 }

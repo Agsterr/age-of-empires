@@ -125,7 +125,7 @@ class Jogo {
     if (l == null || (l.tamanho == 0 && l.cenario == Cenario.campo && !l.mar)) return;
     if ((m.tempo / voltaDosBichos).floor() == ((m.tempo - dt) / voltaDosBichos).floor()) return;
     final bichos = m.unidadesDe(Lado.natureza).length;
-    if (bichos < m.largura * m.altura ~/ 250) m.soltarBando();
+    if (bichos < m.areaAberta ~/ 250) m.soltarBando();
   }
 
   /// Cada reino que cai dá lugar, [esperaPorReinoNovo] s depois, a um reino novo de outro jeito ([Jeito]) e mais forte
@@ -257,8 +257,16 @@ class ModoLivre {
     this.tamanho = 0,
     this.cenario = Cenario.campo,
     this.mar = false,
+    this.terras = false,
   });
   final int vizinhos;
+
+  /// Terras novas: o mundo é maior ([tamanho]) mas começa coberto de névoa, só o miolo está aberto; conquistar vilas
+  /// e explorar com soldados abre mais terra (bosques, minas, bichos e reinos novos). Reinos antigos ficam sem isso.
+  final bool terras;
+
+  /// Casas de névoa em volta do miolo aberto (30x40) quando [terras]: enorme 20, gigante 30.
+  int get anel => tamanho >= 2 ? 30 : 20;
   final bool guerra;
   final Era era;
 
@@ -287,9 +295,11 @@ class ModoLivre {
     tamanho: tamanho,
     cenario: cenario,
     mar: mar,
+    terras: terras,
   );
 
   Map<String, Object?> salvar() => {
+    'terras': terras,
     'vizinhos': vizinhos,
     'guerra': guerra,
     'era': era.name,
@@ -313,6 +323,7 @@ class ModoLivre {
         tamanho: ((m['tamanho'] as int?) ?? 0).clamp(0, tamanhosDoLivre.length - 1),
         cenario: Cenario.values.byName((m['cenario'] as String?) ?? Cenario.campo.name),
         mar: (m['mar'] as bool?) ?? false,
+        terras: (m['terras'] as bool?) ?? false,
       );
     } catch (_) {
       return null;
@@ -329,8 +340,8 @@ class ModoLivre {
     unidades: TipoUnidade.values.toSet(),
     predios: TipoPredio.values.toSet(),
     rio: !mar && vizinhos > 0 && era.index >= Era.ouro.index,
-    largura: tamanhosDoLivre[tamanho].$1,
-    altura: tamanhosDoLivre[tamanho].$2,
+    largura: terras ? larguraGrande + 2 * anel : tamanhosDoLivre[tamanho].$1,
+    altura: terras ? alturaGrande + 2 * anel : tamanhosDoLivre[tamanho].$2,
     livre: this,
   );
 }
@@ -770,13 +781,25 @@ void _espalhar(
   Mundo m,
   Random sorte,
   ModoLivre livre,
+  int x0,
+  int y0,
+  int w,
+  int h,
   List<Point<int>> bases,
   Set<Point<int>> reservado,
-  void Function(TipoFonte, int, int) fonte,
-) {
-  final w = m.largura, h = m.altura, area = w * h;
+  void Function(TipoFonte, int, int) fonte, {
+  bool fino = false,
+}) {
+  final area = w * h;
+  // [fino]: pedaço pequeno de terra nova (10x10); a quantidade é sorteada com a parte quebrada da conta.
+  int quantos(int divisor) {
+    if (!fino) return area ~/ divisor;
+    final v = area / divisor;
+    return v.floor() + (sorte.nextDouble() < v - v.floor() ? 1 : 0);
+  }
+
   bool longe(int x, int y) => bases.every((b) => (b.x + 1 - x).abs() + (b.y + 1 - y).abs() > 9);
-  Point<int> ponto() => Point(1 + sorte.nextInt(w - 2), 1 + sorte.nextInt(h - 2));
+  Point<int> ponto() => Point(x0 + 1 + sorte.nextInt(w - 2), y0 + 1 + sorte.nextInt(h - 2));
   void monte(TipoFonte t, int n, {double raio = 1}) {
     final c = ponto();
     if (!longe(c.x, c.y)) return;
@@ -790,9 +813,10 @@ void _espalhar(
   final deserto = livre.cenario == Cenario.deserto, gelo = livre.cenario == Cenario.gelo;
   if (deserto || gelo) {
     // Oásis e lagos: água pequena, longe das bases e do corredor do meio.
-    for (var i = 0; i < area ~/ (deserto ? 260 : 220); i++) {
+    final lagos = fino ? 0 : area ~/ (deserto ? 260 : 220);
+    for (var i = 0; i < lagos; i++) {
       final c = ponto();
-      if (!longe(c.x, c.y) || c.x < 2 || c.x > w - 4 || c.y < 2 || c.y > h - 4) continue;
+      if (!longe(c.x, c.y) || c.x - x0 < 2 || c.x - x0 > w - 4 || c.y - y0 < 2 || c.y - y0 > h - 4) continue;
       final lago = [
         for (var dx = 0; dx < 2; dx++)
           for (var dy = 0; dy < 2; dy++) Point(c.x + dx, c.y + dy),
@@ -812,20 +836,25 @@ void _espalhar(
     }
   }
   // Florestas grandes e muitos bosques pequenos (no deserto bem menos).
-  for (var i = 0; i < area ~/ (deserto ? 600 : 170); i++) {
+  final florestas = quantos(deserto ? 600 : 170),
+      bosques = quantos(deserto ? 80 : 30),
+      minas = quantos(deserto ? 220 : 380),
+      frutas = quantos(gelo ? 600 : 320);
+  for (var i = 0; i < florestas; i++) {
     monte(TipoFonte.arvore, 26 + sorte.nextInt(14), raio: 3.4);
   }
-  for (var i = 0; i < area ~/ (deserto ? 80 : 30); i++) {
+  for (var i = 0; i < bosques; i++) {
     monte(TipoFonte.arvore, 5 + sorte.nextInt(6), raio: 1.8);
   }
-  for (var i = 0; i < area ~/ (deserto ? 220 : 380); i++) {
+  for (var i = 0; i < minas; i++) {
     monte(TipoFonte.mina, 3);
   }
-  for (var i = 0; i < area ~/ (gelo ? 600 : 320); i++) {
+  for (var i = 0; i < frutas; i++) {
     monte(TipoFonte.frutas, 4);
   }
   // Bichos: bandos de lobos e alguns ursos (mais no gelo; no deserto só lobos), longe das vilas.
-  for (var i = 0; i < area ~/ 380; i++) {
+  final bandos = quantos(380);
+  for (var i = 0; i < bandos; i++) {
     final c = ponto();
     if (!bases.every((b) => (b.x + 1 - c.x).abs() + (b.y + 1 - c.y).abs() > 15) || !m.livre(c.x, c.y)) continue;
     if (!deserto && sorte.nextDouble() < (gelo ? 0.5 : 0.25)) {
@@ -848,7 +877,10 @@ Jogo _montar(Fase f, int ajuste) {
   // Mapas novos do modo livre (maiores, com cenário ou mar). Os de antes saem iguais (mesmos sorteios).
   final mapaNovo = livre != null && (livre.tamanho > 0 || livre.cenario != Cenario.campo || livre.mar);
 
-  final w = f.largura, h = f.altura;
+  // Terras novas: o miolo (30x40, como o mapa grande) fica no meio do mundo, que é maior e começa na névoa.
+  final terras = livre != null && livre.terras;
+  final w = terras ? larguraGrande : f.largura, h = terras ? alturaGrande : f.altura;
+  final ox = (f.largura - w) ~/ 2, oy = (f.altura - h) ~/ 2;
   // Bases: jogador embaixo no meio; inimigos em cima (com 3, o do meio fica no alto e os outros dois nos lados).
   final bases = <Lado, Point<int>>{Lado.jogador: Point(w ~/ 2 - 1, h - 5)};
   final inimigos = [Lado.vermelho, Lado.laranja, Lado.roxo].take(f.inimigos).toList();
@@ -891,9 +923,9 @@ Jogo _montar(Fase f, int ajuste) {
     for (var x = 0; x < w; x++) {
       for (final y in [yRio, yRio + 1]) {
         if (ponte(x)) {
-          m.pontes.add(Point(x, y));
+          m.pontes.add(Point(x + ox, y + oy));
         } else {
-          m.porAgua(x, y);
+          m.porAgua(x + ox, y + oy);
         }
       }
     }
@@ -907,12 +939,13 @@ Jogo _montar(Fase f, int ajuste) {
       cima = (cima + sorte.nextInt(3) - 1).clamp(-2, 1);
       baixo = (baixo + sorte.nextInt(3) - 1).clamp(-1, 2);
       for (var y = yMar + cima; y <= yMar + 5 + baixo; y++) {
-        m.porAgua(x, y);
+        m.porAgua(x + ox, y + oy);
       }
     }
   }
 
-  void fonte(TipoFonte t, int x, int y) {
+  // Posições absolutas no mundo (o miolo fica deslocado por ox, oy nas terras novas).
+  void fonteAbs(TipoFonte t, int x, int y) {
     if (!m.dentro(x, y) || !m.livre(x, y)) return;
     // Deserto: metade das árvores; gelo: metade das frutas.
     if (livre?.cenario == Cenario.deserto && t == TipoFonte.arvore && sorte.nextBool()) return;
@@ -922,6 +955,11 @@ Jogo _montar(Fase f, int ajuste) {
       return;
     }
     m.porFonte(t, x, y);
+  }
+
+  void fonte(TipoFonte t, int x, int y) {
+    if (x < 0 || y < 0 || x >= w || y >= h) return;
+    fonteAbs(t, x + ox, y + oy);
   }
 
   // Recursos de cada base: frutas de um lado, mina do outro, bosque atrás.
@@ -984,7 +1022,11 @@ Jogo _montar(Fase f, int ajuste) {
       fonte(TipoFonte.frutas, w ~/ 2 - 5 + i % 2, h - 14 + i ~/ 2);
     }
   }
-  if (mapaNovo) _espalhar(m, sorte, livre, bases.values.toList(), reservado, fonte);
+  if (mapaNovo) {
+    final basesAbs = [for (final b in bases.values) Point(b.x + ox, b.y + oy)];
+    final reservadoAbs = {for (final p in reservado) Point(p.x + ox, p.y + oy)};
+    _espalhar(m, sorte, livre, ox, oy, w, h, basesAbs, reservadoAbs, fonteAbs);
+  }
   if (f.objetivo == Objetivo.sobreviver || f.objetivo == Objetivo.juntar) {
     // Mais frutas e ouro perto de casa.
     fonte(TipoFonte.frutas, bj.x - 2, bj.y - 3);
@@ -1010,7 +1052,7 @@ Jogo _montar(Fase f, int ajuste) {
   );
   m.obraLivre = f.modoLivre;
   m.populacaoLivre = f.modoLivre;
-  final centro = m.porPredio(Lado.jogador, TipoPredio.centro, bj.x, bj.y);
+  final centro = m.porPredio(Lado.jogador, TipoPredio.centro, bj.x + ox, bj.y + oy);
   m.pagar(Lado.jogador, inicio, sinal: 1);
   final aldeoes = f.numero == 1 ? 2 : 3 + f.era.index;
   for (var i = 0; i < aldeoes; i++) {
@@ -1021,7 +1063,7 @@ Jogo _montar(Fase f, int ajuste) {
   final comandantes = <Comandante>[];
   for (final (i, lado) in inimigos.indexed) {
     final b = bases[lado]!;
-    final c = m.porPredio(lado, TipoPredio.centro, b.x, b.y);
+    final c = m.porPredio(lado, TipoPredio.centro, b.x + ox, b.y + oy);
     if (f.tutorial) c.vida = 260;
     m.pagar(
       lado,
@@ -1058,6 +1100,18 @@ Jogo _montar(Fase f, int ajuste) {
     if (f.livre != null && !f.livre!.guerra) m.emPaz.add(lado);
   }
 
+  if (terras) {
+    m.fecharTerras(ox, oy, w, h);
+    final semente = f.livre!.semente;
+    // Terra que se abre ganha bosques, minas, frutas e bichos (sempre os mesmos para a mesma semente).
+    m.aoAbrirTerra = (x, y, bw, bh) {
+      final bases = [
+        for (final p in m.predios.values)
+          if (p.tipo == TipoPredio.centro) Point(p.x, p.y),
+      ];
+      _espalhar(m, Random(semente * 977 + x * 131 + y), f.livre!, x, y, bw, bh, bases, {}, fonteAbs, fino: true);
+    };
+  }
   // Quem chega pelas ondas não tem base: o vermelho existe só como "lado".
   return Jogo(m, comandantes, livre: f.livre);
 }

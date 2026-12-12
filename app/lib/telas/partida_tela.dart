@@ -148,6 +148,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   double _semBarcoVisto = -1;
   double _reinoVisto = -1;
   double _vilaVista = -1;
+  double _terraVista = -1;
   int _moedasGanhas = 0;
   int _estrelas = 0;
   bool _dobrou = false;
@@ -259,6 +260,14 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
       _vilaVista = perdeu;
       if (mounted) {
         _aviso(context.t.vilaTomada);
+        _vibrar();
+      }
+    }
+    final terra = m.abriuTerraEm;
+    if (terra != null && terra > _terraVista) {
+      _terraVista = terra;
+      if (mounted) {
+        _aviso(context.t.terraNova);
         _vibrar();
       }
     }
@@ -690,6 +699,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     if (p == null) return;
     if (!m.unidadesLiberadas.contains(tipo)) return _aviso(t.liberaNaFase(faseQueLibera(tipo)));
     if (m.populacao(Lado.jogador) >= m.limitePopulacao(Lado.jogador)) return _aviso(t.populacaoCheia);
+    if (m.mundoCheio) return _aviso(t.mundoCheio);
     if (!m.podePagar(Lado.jogador, dadosDaUnidade[tipo]!.custo)) return _aviso(t.faltaRecurso);
     if (m.treinar(predio, tipo)) _vibrar();
     setState(() {});
@@ -706,6 +716,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     final t = context.t;
     if (!m.prediosLiberados.contains(tipo)) return _aviso(t.liberaNaFase(faseQueLiberaPredio(tipo)));
     if (!m.podePagar(Lado.jogador, dadosDoPredio[tipo]!.custo)) return _aviso(t.faltaRecurso);
+    if (m.obrasNoLimite(Lado.jogador)) return _aviso(t.limiteDeObras(maximoDePrediosDoLivre));
     setState(() {
       _menu = _Menu.colocar;
       colocando = tipo;

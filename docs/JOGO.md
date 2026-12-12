@@ -220,7 +220,20 @@ valem. Partida salva à parte (`Progresso.partidaLivre`); "Novo reino" sorteia o
   com o exército cheio mostra um aviso, e o Leo não sugere treinar.
 - **O ouro volta:** a cada 180 s (`Jogo.voltaDoOuro`), se há menos de 6 veios de ouro por reino no mapa, aparece um
   veio novo (3–4 pedaços) num lugar livre a 8+ casas dos Centros (`Mundo.veioNovo`), com aviso.
-- **Tamanho do mapa** (`ModoLivre.tamanho`, `tamanhosDoLivre`): Grande 30x40, Enorme 46x64 (padrão), Gigante 64x90.
+- **Terras novas** (`ModoLivre.terras`, ligado nos reinos novos em Enorme e Gigante; Grande e reinos salvos antes
+  ficam como eram): o mundo é maior (Enorme 70x80, Gigante 90x100), mas só o miolo de 30x40 (com você e os vizinhos)
+  começa aberto. O resto é **névoa roxa** em blocos de 10x10 (`Mundo.blocoDeTerra`): ninguém anda nem constrói nela.
+  O bloco se abre (`Mundo.abrirTerras`, a cada 1 s em `_passoDeTerras`) quando **uma vila conquistada** tem o bloco a
+  até 24 casas (`raioDaConquista`) ou quando **um soldado seu** chega colado na borda (explorador). Aparece o aviso
+  "Terras novas!" e cada bloco ganha bosques, minas, frutas e bichos (`aoAbrirTerra` → `_espalhar` com `fino`),
+  sorteados pela semente do reino (sem lagos). As terras abertas ficam no salvo (`'terras'`); o bloco aberto nunca fecha.
+  Reinos novos e bandos de bichos só aparecem em terra aberta (`areaAberta` dosa os bichos).
+- **Limites para o celular não travar** (só no modo livre): cada reino tem no máximo 120 prédios
+  (`maximoDePrediosDoLivre`, muros e armadilhas contam; `Mundo.obrasNoLimite`) e o mundo todo comporta 240 pessoas
+  vivas (`maximoDeGenteNoMundo`, reinos e bichos; `Mundo.mundoCheio`): passou disso ninguém treina até alguém cair.
+  O jogador vê os avisos "prédios demais" e "mundo lotado"; os vizinhos simplesmente esperam.
+- **Tamanho do mapa** (`ModoLivre.tamanho`, `tamanhosDoLivre`): Grande 30x40, Enorme 46x64 (padrão), Gigante 64x90
+  (os dois últimos, nos reinos novos, são o tamanho do mundo com terras novas: veja acima).
   Nos mapas novos há bosques, minas e frutas espalhados pelo mapa todo (`_espalhar`).
 - **Cenário** (`Cenario`): Campo; Deserto (areia, palmeiras e cactos, metade das árvores, mais ouro, oásis com
   frutas); Gelo (neve, pinheiros, lagos, metade das frutas). Só muda o mapa e o desenho, não as regras.

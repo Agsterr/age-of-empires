@@ -537,5 +537,11 @@ const populacaoMaxima = 50;
 /// No modo livre o teto é maior (as casas ainda são necessárias: cada uma dá 5 de população).
 const populacaoMaximaDoLivre = 80;
 
+/// Modo livre, para o celular não travar: cada reino tem no máximo estes prédios (muros e armadilhas contam)...
+const maximoDePrediosDoLivre = 120;
+
+/// ...e o mundo todo (todos os reinos e os bichos) comporta no máximo esta gente viva; passou disso ninguém treina.
+const maximoDeGenteNoMundo = 240;
+
 /// Distância em que soldados parados enxergam e atacam sozinhos.
 const visao = 6.0;

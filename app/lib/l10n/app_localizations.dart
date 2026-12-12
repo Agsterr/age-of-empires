@@ -2498,6 +2498,24 @@ abstract class Textos {
   /// In pt, this message translates to:
   /// **'Um veio de ouro novo apareceu no mapa! Procure no mapinha e ponha uma mina.'**
   String get ouroNovo;
+
+  /// No description provided for @terraNova.
+  ///
+  /// In pt, this message translates to:
+  /// **'Terras novas! A névoa se abriu e o mapa cresceu. Explore, tem bosques, minas e bichos por lá.'**
+  String get terraNova;
+
+  /// No description provided for @limiteDeObras.
+  ///
+  /// In pt, this message translates to:
+  /// **'Seu reino já tem prédios demais para o celular aguentar (máximo {n}). Derrube algum para construir outro.'**
+  String limiteDeObras(int n);
+
+  /// No description provided for @mundoCheio.
+  ///
+  /// In pt, this message translates to:
+  /// **'O mundo está lotado de gente! Espere alguém cair para treinar mais.'**
+  String get mundoCheio;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

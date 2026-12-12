@@ -772,6 +772,11 @@ class Mundo {
       'reinosNovos': {for (final e in reinoNovoEm.entries) e.key.name: e.value},
       'nasceram': {for (final e in nasceuEm.entries) e.key.name: e.value},
       'geracao': geracao,
+      if (_fechado != null)
+        'terras': [
+          for (var i = 0; i < _fechado!.length; i++)
+            if (!_fechado![i]) i,
+        ],
       'fogos': [
         for (final f in fogos) [f.x, f.y, f.lado.index, f.ate],
       ],
@@ -877,6 +882,13 @@ class Mundo {
           Lado.values.byName(e.key as String): (e.value as num).toDouble(),
       });
     geracao = (j['geracao'] as int?) ?? 0;
+    final abertas = j['terras'] as List?;
+    if (abertas != null && _fechado != null) {
+      _fechado!.fillRange(0, _fechado!.length, true);
+      for (final i in abertas) {
+        if ((i as int) < _fechado!.length) _fechado![i] = false;
+      }
+    }
     emPaz
       ..clear()
       ..addAll([for (final l in (j['emPaz'] as List?) ?? const []) Lado.values.byName(l as String)]);
@@ -1023,7 +1035,94 @@ class Mundo {
   // ---------- consultas ----------
 
   bool dentro(int x, int y) => x >= 0 && y >= 0 && x < largura && y < altura;
-  bool livre(int x, int y) => dentro(x, y) && !_bloqueado[y * largura + x];
+  bool livre(int x, int y) => dentro(x, y) && !_bloqueado[y * largura + x] && !fechado(x, y);
+
+  // ---------- terras novas (modo livre) ----------
+
+  /// Lado de cada bloco de terra (casas). O mundo é feito de blocos que começam fechados (névoa) e se abrem.
+  static const blocoDeTerra = 10;
+
+  /// Raio (casas) que se abre em volta de uma vila conquistada.
+  static const raioDaConquista = 24.0;
+
+  /// Raio (casas) que se abre em volta de um soldado que chega à borda da névoa.
+  static const raioDoExplorador = 3.0;
+
+  /// `true` = bloco fechado. Fica `null` fora do modo "terras novas" (mapa inteiro aberto).
+  List<bool>? _fechado;
+
+  /// Quando as terras se abriram pela última vez (para o aviso na tela) e quantos blocos já estão abertos.
+  double? abriuTerraEm;
+
+  /// Chamado ao abrir um bloco (x, y, largura, altura em casas): quem monta o mapa põe bosques, minas e bichos nele.
+  void Function(int x, int y, int w, int h)? aoAbrirTerra;
+
+  bool get temTerras => _fechado != null;
+  int get _colunasDeBloco => (largura + blocoDeTerra - 1) ~/ blocoDeTerra;
+  int get _linhasDeBloco => (altura + blocoDeTerra - 1) ~/ blocoDeTerra;
+  int _blocoDe(int x, int y) => (y ~/ blocoDeTerra) * _colunasDeBloco + x ~/ blocoDeTerra;
+
+  /// Casa ainda sob a névoa (terra desconhecida): ninguém anda nem constrói ali.
+  bool fechado(int x, int y) => _fechado != null && dentro(x, y) && _fechado![_blocoDe(x, y)];
+
+  /// Casas abertas (para dosar bichos no mapa que cresce).
+  int get areaAberta =>
+      _fechado == null ? largura * altura : _fechado!.where((f) => !f).length * blocoDeTerra * blocoDeTerra;
+
+  /// Liga o modo terras novas: tudo fechado, menos os blocos que cobrem o retângulo (x, y, w, h) (múltiplos do bloco).
+  void fecharTerras(int x, int y, int w, int h) {
+    _fechado = List.filled(_colunasDeBloco * _linhasDeBloco, true);
+    for (var i = x ~/ blocoDeTerra; i < (x + w) ~/ blocoDeTerra; i++) {
+      for (var j = y ~/ blocoDeTerra; j < (y + h) ~/ blocoDeTerra; j++) {
+        _fechado![j * _colunasDeBloco + i] = false;
+      }
+    }
+  }
+
+  /// Abre os blocos cujo centro está a até [raio] casas de (cx, cy). Devolve quantos abriu.
+  int abrirTerras(double cx, double cy, double raio) {
+    final f = _fechado;
+    if (f == null) return 0;
+    var n = 0;
+    for (var j = 0; j < _linhasDeBloco; j++) {
+      for (var i = 0; i < _colunasDeBloco; i++) {
+        if (!f[j * _colunasDeBloco + i]) continue;
+        final bx = (i + 0.5) * blocoDeTerra, by = (j + 0.5) * blocoDeTerra;
+        if ((bx - cx) * (bx - cx) + (by - cy) * (by - cy) > raio * raio) continue;
+        f[j * _colunasDeBloco + i] = false;
+        n++;
+        final x0 = i * blocoDeTerra, y0 = j * blocoDeTerra;
+        aoAbrirTerra?.call(x0, y0, min(blocoDeTerra, largura - x0), min(blocoDeTerra, altura - y0));
+      }
+    }
+    if (n > 0) abriuTerraEm = tempo;
+    return n;
+  }
+
+  double _esperaDeTerras = 0;
+
+  /// Vila conquistada abre terra em volta; soldado do jogador na borda da névoa abre o bloco vizinho.
+  void _passoDeTerras(double dt) {
+    if (_fechado == null) return;
+    _esperaDeTerras -= dt;
+    if (_esperaDeTerras > 0) return;
+    _esperaDeTerras = 1;
+    for (final p in prediosDe(Lado.jogador).toList()) {
+      if (p.tipo == TipoPredio.centro && p.conquistado && p.pronto) abrirTerras(p.cx, p.cy, raioDaConquista);
+    }
+    for (final u in unidadesDe(Lado.jogador).toList()) {
+      if (!u.soldado) continue;
+      final r = raioDoExplorador.ceil();
+      for (var i = -r; i <= r; i += r) {
+        for (var j = -r; j <= r; j += r) {
+          final x = u.x.floor() + i, y = u.y.floor() + j;
+          if (fechado(x, y)) {
+            abrirTerras((x ~/ blocoDeTerra + 0.5) * blocoDeTerra, (y ~/ blocoDeTerra + 0.5) * blocoDeTerra, 1);
+          }
+        }
+      }
+    }
+  }
 
   Iterable<Unidade> unidadesDe(Lado l) => unidades.values.where((u) => u.lado == l);
   Iterable<Predio> prediosDe(Lado l) => predios.values.where((p) => p.lado == l);
@@ -1198,6 +1297,7 @@ class Mundo {
       if (p.lado == Lado.jogador) exercitoCheio = tempo;
       return false;
     }
+    if (mundoCheio) return false;
     pagar(p.lado, custo);
     p.fila.add(tipo);
     return true;
@@ -1231,7 +1331,14 @@ class Mundo {
   /// Modo livre: não se constrói a menos disto de um Centro da Vila inimigo.
   static const distanciaDoInimigo = 7.0;
 
+  /// Modo livre: o mundo já tem gente demais (todos os reinos e bichos): ninguém treina até alguém cair.
+  bool get mundoCheio => populacaoLivre && unidades.length + guarnicao.length >= maximoDeGenteNoMundo;
+
+  /// Modo livre: o reino já tem [maximoDePrediosDoLivre] prédios.
+  bool obrasNoLimite(Lado l) => populacaoLivre && prediosDe(l).length >= maximoDePrediosDoLivre;
+
   bool podeConstruirEm(Lado l, TipoPredio tipo, int x, int y) {
+    if (obrasNoLimite(l)) return false;
     if (!lugarLivre(tipo, x, y)) return false;
     final t = dadosDoPredio[tipo]!.tamanho;
     // Com reinos conquistados há mais de um Centro: vale o mais perto.
@@ -1979,6 +2086,7 @@ class Mundo {
     }
     projeteis.removeWhere((p) => p.t >= p.duracao);
     _ondas();
+    _passoDeTerras(dt);
     _conferirFim();
   }
 

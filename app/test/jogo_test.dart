@@ -1950,6 +1950,112 @@ void main() {
       }
     });
   });
+
+  group('terras novas', () {
+    const modo = ModoLivre(vizinhos: 1, guerra: true, semente: 21, tamanho: 1, terras: true);
+
+    test('o mundo é maior que o miolo e o resto começa na névoa', () {
+      final j = modo.fase.nova();
+      final m = j.mundo;
+      expect((m.largura, m.altura), (30 + 2 * modo.anel, 40 + 2 * modo.anel));
+      expect(m.temTerras, isTrue);
+      final casa = m.centroDe(Lado.jogador)!;
+      expect(m.fechado(casa.x, casa.y), isFalse);
+      expect(m.livre(casa.x - 2, casa.y), isTrue);
+      expect(m.fechado(0, 0), isTrue);
+      expect(m.livre(0, 0), isFalse, reason: 'ninguém anda nem constrói na névoa');
+      expect(m.areaAberta, 30 * 40);
+      // Sem terras (reino antigo) o mapa segue inteiro aberto e do mesmo tamanho de antes.
+      final antigo = const ModoLivre(vizinhos: 1, semente: 21, tamanho: 1).fase.nova().mundo;
+      expect((antigo.largura, antigo.altura), (46, 64));
+      expect(antigo.temTerras, isFalse);
+    });
+
+    test('vila conquistada abre terra em volta, com bosques, minas e bichos novos', () {
+      final j = modo.fase.nova();
+      final m = j.mundo;
+      final fontesAntes = m.fontes.length;
+      final c = m.centroDe(Lado.vermelho)!;
+      expect(m.abrirTerras(c.cx, c.cy, Mundo.raioDaConquista), greaterThan(0));
+      expect(m.abriuTerraEm, isNotNull);
+      expect(m.areaAberta, greaterThan(30 * 40));
+      expect(m.fontes.length, greaterThan(fontesAntes), reason: 'a terra nova tem recursos');
+      for (final f in m.fontes.values) {
+        expect(m.fechado(f.x, f.y), isFalse, reason: 'nada fica escondido na névoa');
+      }
+    });
+
+    test('conquistar um reino abre a terra sozinho, e soldado na borda explora', () {
+      final j = modo.fase.nova();
+      final m = j.mundo;
+      final c = m.centroDe(Lado.vermelho)!..vida = 1;
+      final g = m.porUnidade(Lado.jogador, TipoUnidade.catapulta, c.cx, c.cy + 4);
+      m.mandar([g.id], c.id);
+      for (var t = 0.0; t < 30; t += 0.1) {
+        j.passo(0.1);
+      }
+      expect(c.lado, Lado.jogador, reason: 'vila conquistada');
+      expect(m.areaAberta, greaterThan(30 * 40));
+      // Explorador: soldado colado numa casa fechada abre aquele bloco.
+      final j2 = modo.fase.nova();
+      final m2 = j2.mundo;
+      var bx = -1, by = -1;
+      for (var y = 0; y < m2.altura && bx < 0; y++) {
+        for (var x = 0; x < m2.largura; x++) {
+          if (m2.fechado(x, y) && !m2.fechado(x + 1, y) && m2.livre(x + 1, y)) {
+            bx = x + 1;
+            by = y;
+            break;
+          }
+        }
+      }
+      expect(bx, greaterThanOrEqualTo(0));
+      final antes = m2.areaAberta;
+      m2.porUnidade(Lado.jogador, TipoUnidade.guerreiro, bx + 0.5, by + 0.5);
+      rodar(m2, 2);
+      expect(m2.areaAberta, greaterThan(antes));
+    });
+
+    test('as terras abertas ficam salvas e voltam iguais', () {
+      final j = modo.fase.nova();
+      final m = j.mundo;
+      final c = m.centroDe(Lado.vermelho)!;
+      m.abrirTerras(c.cx, c.cy, Mundo.raioDaConquista);
+      final salvo = jsonDecode(jsonEncode(j.salvar())) as Map<String, Object?>;
+      final volta = Jogo.continuar(modo.fase, salvo)!.mundo;
+      expect(volta.areaAberta, m.areaAberta);
+      expect(volta.fontes.length, m.fontes.length);
+      expect(volta.fechado(0, 0), isTrue);
+    });
+
+    test('o mundo cheio não treina mais e o reino tem limite de prédios', () {
+      final j = modo.fase.nova();
+      final m = j.mundo..populacaoLivre = true;
+      for (final r in Recurso.values) {
+        m.estoque[Lado.jogador]![r] = 99999;
+      }
+      final centro = m.centroDe(Lado.jogador)!;
+      expect(m.obrasNoLimite(Lado.jogador), isFalse);
+      expect(m.mundoCheio, isFalse);
+      // Enche o mundo de bichos: ninguém treina até alguém cair.
+      while (m.unidades.length < maximoDeGenteNoMundo) {
+        m.porUnidade(Lado.natureza, TipoUnidade.lobo, 2.5, 2.5);
+      }
+      expect(m.mundoCheio, isTrue);
+      expect(m.treinar(centro.id, TipoUnidade.aldeao), isFalse);
+      m.unidades.remove(m.unidades.keys.last);
+      expect(m.mundoCheio, isFalse);
+      // Limite de prédios por reino.
+      var i = 0;
+      while (m.prediosDe(Lado.jogador).length < maximoDePrediosDoLivre) {
+        m.porPredio(Lado.jogador, TipoPredio.muro, 3 + i % 20, 30 + i ~/ 20);
+        i++;
+      }
+      expect(m.obrasNoLimite(Lado.jogador), isTrue);
+      final p = m.lugarPara(Lado.jogador, TipoPredio.casa);
+      expect(p == null || !m.podeConstruirEm(Lado.jogador, TipoPredio.casa, p.x, p.y), isTrue);
+    });
+  });
 }
 
 double _dist(double x0, double y0, double x1, double y1) => sqrt((x0 - x1) * (x0 - x1) + (y0 - y1) * (y0 - y1));

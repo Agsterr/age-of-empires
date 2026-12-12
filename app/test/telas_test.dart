@@ -464,6 +464,25 @@ void main() {
       await abrirPartida(tester, s, f, jogoDeExemplo(f, segundos: 150), '73-gelo');
     });
 
+    testWidgets('terras novas: névoa em volta e terra aberta depois de conquistar', (tester) async {
+      telaDeCelular(tester);
+      final s = await servicosDeTeste(valores: progressoDeExemplo);
+      final f = const ModoLivre(vizinhos: 1, era: Era.medieval, semente: 12, tamanho: 1, terras: true).fase;
+      final j = jogoDeExemplo(f, segundos: 150);
+      final m = j.mundo;
+      final casa = m.centroDe(Lado.jogador)!;
+      final estado = await abrirPartida(tester, s, f, j, '89-terras-nevoa');
+      expect(m.temTerras, isTrue);
+      // Conquista simulada: a vila do vizinho abre a terra em volta dela.
+      final c = m.centroDe(Lado.vermelho)!;
+      m.abrirTerras(c.cx, c.cy, Mundo.raioDaConquista);
+      m.abrirTerras(casa.cx, casa.cy + 12, 6);
+      estado.avancar(0.05);
+      await esperar(tester, 900);
+      expect(find.textContaining('Terras novas'), findsWidgets);
+      await capturar(tester, '90-terras-abertas');
+    });
+
     testWidgets('Leo sugere domesticar o lobo que chegou perto', (tester) async {
       telaDeCelular(tester);
       final s = await servicosDeTeste(valores: progressoDeExemplo);

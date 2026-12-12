@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'anuncios.dart';
 import 'progresso.dart';
+import 'som.dart';
 
 /// O que as telas precisam do "mundo lá fora". Passado pelo construtor.
 class Servicos {
@@ -14,6 +15,7 @@ class Servicos {
     this.hoje = _agora,
     this.mostrarDicas = true,
     this.ritmo = const Duration(milliseconds: 520),
+    this.som = const SomMudo(),
   }) : sorte = sorte ?? Random(),
        idioma = ValueNotifier(progresso.idioma == null ? null : Locale(progresso.idioma!));
 
@@ -31,6 +33,9 @@ class Servicos {
 
   /// Duração de cada marcha dos inimigos, para o jogador acompanhar. Zero nos testes.
   final Duration ritmo;
+
+  /// Efeitos e música (mudo nos testes).
+  final Som som;
 
   /// Idioma do jogo (`null` = o do aparelho). O app se redesenha quando muda.
   final ValueNotifier<Locale?> idioma;

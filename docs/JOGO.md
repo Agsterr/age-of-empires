@@ -455,3 +455,8 @@ O Leo guia 10 passos, com a mãozinha apontando no mapa ou no botão: tocar no C
 O inimigo da fase 1 tem só 2 aldeões e um Centro mais fraco, e nunca ataca. Cada novidade (fazenda, torre, ondas,
 juntar, arqueiro, cavaleiro, catapulta, dois inimigos, imperador, rio, três inimigos, poderes, nova era) aparece num balão do Leo, uma vez,
 com o tempo parado.
+
+## Sons e música
+- Tudo é **gerado por código** (`app/tool/gerar_sons.dart`, sem banco de sons nem serviço externo, então sem direitos de terceiros). Para refazer: `cd app && dart run tool/gerar_sons.dart`.
+- 13 efeitos (clique, construir, moeda, treinar, espada, flecha, catapulta, canhão, vitória, derrota, terra nova, conquista, alerta) e uma trilha de ~29 s em laço, que toca durante a partida.
+- Em Opções: **Sons** e **Música** ligam/desligam cada um (e a Vibração continua à parte). Efeitos iguais têm intervalo mínimo de 90 ms; falha de áudio nunca derruba o jogo.

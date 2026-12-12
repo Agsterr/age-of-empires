@@ -71,6 +71,12 @@ class TextosEs extends Textos {
   String get vibracao => 'Vibración';
 
   @override
+  String get sons => 'Sonidos';
+
+  @override
+  String get musica => 'Música';
+
+  @override
   String get reverTutorial => 'Ver el tutorial otra vez';
 
   @override

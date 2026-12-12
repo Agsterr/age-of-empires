@@ -207,6 +207,18 @@ abstract class Textos {
   /// **'Vibração'**
   String get vibracao;
 
+  /// No description provided for @sons.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sons'**
+  String get sons;
+
+  /// No description provided for @musica.
+  ///
+  /// In pt, this message translates to:
+  /// **'Música'**
+  String get musica;
+
   /// No description provided for @reverTutorial.
   ///
   /// In pt, this message translates to:

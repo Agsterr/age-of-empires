@@ -6,6 +6,7 @@ import 'app.dart';
 import 'servicos/anuncios.dart';
 import 'servicos/progresso.dart';
 import 'servicos/servicos.dart';
+import 'servicos/som.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,7 +15,9 @@ Future<void> main() async {
 
   final progresso = await Progresso.carregar();
   final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-  final servicos = Servicos(progresso: progresso, anuncios: android ? AnunciosAdMob() : const SemAnuncios());
+  final som = android ? SomReal(progresso) : const SomMudo();
+  somDosBotoes = som;
+  final servicos = Servicos(progresso: progresso, anuncios: android ? AnunciosAdMob() : const SemAnuncios(), som: som);
   runApp(ReinosApp(servicos: servicos));
 
   // Depois do primeiro quadro, para o jogo abrir rápido.

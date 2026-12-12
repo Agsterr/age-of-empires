@@ -19,6 +19,8 @@
   "idioma": "Language",
   "idiomaAutomatico": "Device",
   "vibracao": "Vibration",
+  "sons": "Sounds",
+  "musica": "Music",
   "reverTutorial": "Replay the tutorial",
   "tutorialVolta": "Leo will explain everything again.",
   "eraPedra": "Stone Age",

@@ -10,6 +10,7 @@ import '../jogo/fases.dart';
 import '../jogo/mundo.dart';
 import '../l10n/l10n.dart';
 import '../servicos/servicos.dart';
+import '../servicos/som.dart';
 import '../tema.dart';
 import '../widgets/botoes.dart';
 import '../widgets/campo.dart';
@@ -108,6 +109,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) salvarAgora();
+    s.som.pausar(state != AppLifecycleState.resumed);
   }
 
   Mundo get m => jogo.mundo;
@@ -162,6 +164,8 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   final _chaveAtacar = GlobalKey();
   final _chaveTreino = <TipoUnidade, GlobalKey>{for (final u in TipoUnidade.values) u: GlobalKey()};
   final _chaveCartao = <TipoPredio, GlobalKey>{for (final p in TipoPredio.values) p: GlobalKey()};
+  int _baixasOuvidas = 0;
+  double _disparoOuvido = -1;
   final _chaveRecursos = GlobalKey();
   final _chaveLeo = GlobalKey();
   final _chavePoderes = GlobalKey();
@@ -171,6 +175,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     super.initState();
     jogo; // monta (ou continua) a partida antes de tudo
     WidgetsBinding.instance.addObserver(this);
+    s.som.musica(true);
     _ticker = createTicker(_quadro);
     if (!widget.parado) _ticker.start();
     conselho = conselheiro.olhar(m);
@@ -191,6 +196,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   @override
   void dispose() {
     salvarAgora();
+    s.som.musica(false);
     WidgetsBinding.instance.removeObserver(this);
     _ticker.dispose();
     relogio.dispose();
@@ -261,6 +267,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
       if (mounted) {
         _aviso(context.t.vilaTomada);
         _vibrar();
+        s.som.tocar(Efeito.alerta);
       }
     }
     final terra = m.abriuTerraEm;
@@ -269,6 +276,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
       if (mounted) {
         _aviso(context.t.terraNova);
         _vibrar();
+        s.som.tocar(Efeito.terraNova);
       }
     }
     final semBarco = m.faltouBarco;
@@ -282,14 +290,30 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
       if (sq.conquista != null && mounted) {
         _aviso(context.t.conquista);
         _vibrar();
+        s.som.tocar(Efeito.conquista);
+      } else if (sq.conquista == null) {
+        s.som.tocar(Efeito.moeda);
       }
     }
+    _sonsDoCombate();
     if (passo != null) _conferirTutorial();
     if (m.fim != Fim.emAndamento) {
       _verificarFim();
     } else if (_redesenhar >= 0.2) {
       _redesenhar = 0;
       if (mounted) setState(() {});
+    }
+  }
+
+  /// Pancadas das baixas e estouro das armadilhas (sons curtos e espaçados, para não virar barulheira).
+  void _sonsDoCombate() {
+    final baixas = m.baixasJogador + m.baixasInimigo;
+    if (baixas > _baixasOuvidas) s.som.tocar(Efeito.espada);
+    _baixasOuvidas = baixas;
+    for (final d in m.disparos) {
+      if (d.tempo <= _disparoOuvido) continue;
+      _disparoOuvido = d.tempo;
+      s.som.tocar(d.tipo == TipoPredio.armadilha ? Efeito.canhao : Efeito.catapulta);
     }
   }
 
@@ -701,7 +725,10 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
     if (m.populacao(Lado.jogador) >= m.limitePopulacao(Lado.jogador)) return _aviso(t.populacaoCheia);
     if (m.mundoCheio) return _aviso(t.mundoCheio);
     if (!m.podePagar(Lado.jogador, dadosDaUnidade[tipo]!.custo)) return _aviso(t.faltaRecurso);
-    if (m.treinar(predio, tipo)) _vibrar();
+    if (m.treinar(predio, tipo)) {
+      _vibrar();
+      s.som.tocar(Efeito.treinar);
+    }
     setState(() {});
   }
 
@@ -747,6 +774,7 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
       return;
     }
     _vibrar();
+    s.som.tocar(Efeito.construir);
     // Muro: continua colocando, um pedaço depois do outro, enquanto houver madeira.
     if ((tipo == TipoPredio.muro || armadilhas.contains(tipo)) &&
         m.podePagar(Lado.jogador, dadosDoPredio[tipo]!.custo)) {
@@ -889,6 +917,8 @@ class PartidaTelaState extends State<PartidaTela> with SingleTickerProviderState
   void _verificarFim() {
     if (m.fim == Fim.emAndamento || _registrado) return;
     _registrado = true;
+    s.som.musica(false);
+    s.som.tocar(m.fim == Fim.vitoria ? Efeito.vitoria : Efeito.derrota);
     if (fase.modoLivre) {
       s.progresso.apagarPartidaLivre();
       if (s.progresso.vibrar) HapticFeedback.heavyImpact();

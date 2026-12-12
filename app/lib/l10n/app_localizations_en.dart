@@ -71,6 +71,12 @@ class TextosEn extends Textos {
   String get vibracao => 'Vibration';
 
   @override
+  String get sons => 'Sounds';
+
+  @override
+  String get musica => 'Music';
+
+  @override
   String get reverTutorial => 'Replay the tutorial';
 
   @override

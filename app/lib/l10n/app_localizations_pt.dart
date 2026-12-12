@@ -71,6 +71,12 @@ class TextosPt extends Textos {
   String get vibracao => 'Vibração';
 
   @override
+  String get sons => 'Sons';
+
+  @override
+  String get musica => 'Música';
+
+  @override
   String get reverTutorial => 'Rever o tutorial';
 
   @override

@@ -1,3 +1,5 @@
+import '../servicos/som.dart';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -62,6 +64,7 @@ class _BotaoGrandeState extends State<BotaoGrande> {
             ? (_) {
                 setState(() => _apertado = false);
                 HapticFeedback.lightImpact();
+                somDosBotoes.tocar(Efeito.clique);
                 widget.onTap!();
               }
             : null,

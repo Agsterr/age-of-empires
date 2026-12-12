@@ -237,6 +237,24 @@ class _AjustesDialogoState extends State<AjustesDialogo> {
                 if (mounted) setState(() {});
               },
             ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(t.sons, style: estilo(17)),
+              value: p.som,
+              onChanged: (v) async {
+                await p.setSom(v);
+                if (mounted) setState(() {});
+              },
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(t.musica, style: estilo(17)),
+              value: p.musica,
+              onChanged: (v) async {
+                await p.setMusica(v);
+                if (mounted) setState(() {});
+              },
+            ),
             const SizedBox(height: 6),
             BotaoGrande(
               texto: t.reverTutorial,

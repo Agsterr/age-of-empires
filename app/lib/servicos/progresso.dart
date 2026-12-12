@@ -75,6 +75,12 @@ class Progresso {
 
   Future<void> apagarPartidaLivre() => _prefs.remove('partidaLivre');
 
+  bool get som => _prefs.getBool('som') ?? true;
+  Future<void> setSom(bool v) => _prefs.setBool('som', v);
+
+  bool get musica => _prefs.getBool('musica') ?? true;
+  Future<void> setMusica(bool v) => _prefs.setBool('musica', v);
+
   bool get vibrar => _prefs.getBool('vibrar') ?? true;
   Future<void> setVibrar(bool v) => _prefs.setBool('vibrar', v);
 
